@@ -1,0 +1,212 @@
+import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router'
+import { AuthProvider } from '../context/AuthContext'
+import { lazy } from 'react'
+import AppLayout from '../layouts/AppLayout'
+import AuthLayout from '../layouts/AuthLayout'
+import ErrorPage from '../pages/ErrorPage'
+import ErrorScreen from '../pages/errors/ErrorScreen'
+import Foundation from '../pages/dev/Foundation'
+import ComingSoon from '../pages/dev/ComingSoon'
+import { registryRoutes } from '../portals/registryRoutes'
+
+// Portal shells are their own chunks (grill Q28): a customer never downloads
+// provider or admin code, and each page inside a portal is lazy on top
+// (react-router's native route.lazy, via the registries).
+const CustomerPortalLayout = lazy(() => import('../layouts/portal/CustomerPortalLayout'))
+const ProviderPortalLayout = lazy(() => import('../layouts/portal/ProviderPortalLayout'))
+const AdminPortalLayout = lazy(() => import('../layouts/portal/AdminPortalLayout'))
+
+/**
+ * One guarded portal subtree (route map + grill Q28). The route ships with
+ * its id, lazy shell, and an index child that loads its home page THROUGH
+ * the registry (so the home page's import path lives only in the registry —
+ * no duplication to drift). The remaining children arrive via
+ * patchRoutesOnNavigation below: only this index config is eager.
+ */
+const portalRoute = (id, role, Shell, loadRegistry) => [
+  {
+    id,
+    path: id,
+    element: (
+      <RequireRole role={role}>
+        <Shell />
+      </RequireRole>
+    ),
+    children: [
+      {
+        index: true,
+        lazy: async () => {
+          const { portalEntries } = await loadRegistry()
+          const home = portalEntries.find((entry) => entry.path === '')
+          return { Component: (await home.lazy()).default }
+        },
+      },
+    ],
+  },
+]
+
+/**
+ * Portal route config arrives with the portal's own chunk (grill Q28's
+ * budget, react-router's fog-of-war discovery): the first navigation into a
+ * portal dynamic-imports its registry and patches the children in. Runs
+ * once per portal per session; boot-time deep links are covered too (the
+ * router runs discovery before the first render).
+ */
+const patchedPortals = new Set()
+async function patchRoutesOnNavigation({ path, patch }) {
+  const portal = ['/app', '/provider', '/admin'].find(
+    (base) => path === base || path.startsWith(`${base}/`),
+  )
+  if (!portal || patchedPortals.has(portal)) return
+  patchedPortals.add(portal)
+  const { portalEntries } = await import(
+    portal === '/app'
+      ? './customerRoutes'
+      : portal === '/provider'
+        ? './providerRoutes'
+        : './adminRoutes'
+  )
+  patch(portal.slice(1), registryRoutes(portalEntries))
+}
+import Login from '../pages/auth/Login'
+import Register from '../pages/auth/Register'
+import RegisterProvider from '../pages/auth/RegisterProvider'
+import Status from '../pages/auth/Status'
+import Verify from '../pages/auth/Verify'
+import ForgotPassword from '../pages/auth/ForgotPassword'
+import ResetPassword from '../pages/auth/ResetPassword'
+import { GuestOnly, RequireRole } from './guards'
+
+/**
+ * Route registry (route map). One pathless root carries the AuthProvider so
+ * every subtree — portal (AppLayout) and auth (AuthLayout) — shares a single
+ * boot restore; cross-subtree navigation never re-runs it. Portal subtrees
+ * are registry-driven (PR #7): children come from the append-only registries
+ * and shells load as their own chunks.
+ */
+export const router = createBrowserRouter([
+  {
+    element: (
+      <AuthProvider>
+        <Outlet />
+      </AuthProvider>
+    ),
+    errorElement: <ErrorPage />,
+    children: [
+      {
+        path: '/',
+        element: <AppLayout />,
+        children: [
+          // Temporary: the customer home (PR #7) takes the index route later.
+          { index: true, element: <Navigate to="/dev/foundation" replace /> },
+          { path: 'dev/foundation', element: <Foundation /> },
+          ...portalRoute(
+            'app',
+            'CUSTOMER',
+            CustomerPortalLayout,
+            () => import('./customerRoutes'),
+          ),
+          ...portalRoute(
+            'provider',
+            'PROVIDER',
+            ProviderPortalLayout,
+            () => import('./providerRoutes'),
+          ),
+          ...portalRoute(
+            'admin',
+            ['ADMIN', 'SUPER_ADMIN'],
+            AdminPortalLayout,
+            () => import('./adminRoutes'),
+          ),
+        ],
+      },
+      {
+        path: '/auth',
+        element: <AuthLayout />,
+        children: [
+          {
+            path: 'login',
+            element: (
+              <GuestOnly>
+                <Login />
+              </GuestOnly>
+            ),
+          },
+          {
+            path: 'register',
+            element: (
+              <GuestOnly>
+                <Register />
+              </GuestOnly>
+            ),
+          },
+          {
+            path: 'register/provider',
+            element: (
+              <GuestOnly>
+                <RegisterProvider />
+              </GuestOnly>
+            ),
+          },
+          {
+            path: 'verify',
+            element: (
+              <GuestOnly>
+                <Verify />
+              </GuestOnly>
+            ),
+          },
+          {
+            path: 'forgot-password',
+            element: (
+              <GuestOnly>
+                <ForgotPassword />
+              </GuestOnly>
+            ),
+          },
+          {
+            path: 'reset-password',
+            element: (
+              <GuestOnly>
+                <ResetPassword />
+              </GuestOnly>
+            ),
+          },
+          { path: 'status/:state', element: <Status /> },
+        ],
+      },
+      // Designed error screens, public and directly addressable.
+      { path: '/401', element: <ErrorScreen status={401} /> },
+      { path: '/403', element: <ErrorScreen status={403} /> },
+      { path: '/404', element: <ErrorScreen status={404} /> },
+      // Legal pages the register consent links to — ComingSoon until the
+      // content task lands them.
+      {
+        path: '/terms',
+        element: (
+          <ComingSoon
+            title="Terms of Service"
+            note="The full terms for using the Handy Grid marketplace."
+          />
+        ),
+      },
+      {
+        path: '/privacy',
+        element: (
+          <ComingSoon
+            title="Privacy Policy"
+            note="How Handy Grid handles your data and your customers' data."
+          />
+        ),
+      },
+    ],
+  },
+], {
+  // Registry-driven portal children arrive with the portal's chunk (see
+  // patchRoutesOnNavigation above); the eager config stays auth + boot only.
+  patchRoutesOnNavigation,
+})
+
+export function AppRoutes() {
+  return <RouterProvider router={router} />
+}

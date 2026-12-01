@@ -1,0 +1,192 @@
+// The shared visual contract — three layers, prefixed --hg- (ADR-002).
+// Layer 1 primitives (raw values, OKLCH) → Layer 2 semantic (purpose) →
+// Layer 3 component. The palette is generated and WCAG-AA-verified by
+// scripts/design_tokens.py (26 contrast checks) — regenerate both this file's
+// values and theme.scss's hex mapping together when the palette changes.
+//
+// Dark theme overrides only Layers 2–3 (primitives stay themeless).
+
+:root {
+  // ===================================================================
+  // Layer 1 — primitives (raw values)
+  // ===================================================================
+
+  // Forest green — primary
+  --hg-green-100: oklch(94% 0.03 152);
+  --hg-green-400: oklch(77% 0.14 155);
+  --hg-green-450: oklch(82% 0.14 155);
+  --hg-green-500: oklch(52% 0.125 152);
+  --hg-green-600: oklch(45% 0.115 155);
+  --hg-green-700: oklch(38% 0.1 158);
+  --hg-green-900: oklch(27% 0.045 158);
+
+  // Kente gold — accent
+  --hg-gold-400: oklch(80% 0.135 80);
+  --hg-gold-600: oklch(66% 0.14 75);
+  --hg-gold-700: oklch(53% 0.12 70);
+
+  // Warm neutrals — light surfaces
+  --hg-sand-50: oklch(98.5% 0.006 90);
+  --hg-sand-100: oklch(95.5% 0.012 88);
+  --hg-sand-300: oklch(80% 0.012 92);
+  --hg-ink-700: oklch(40% 0.015 155);
+  --hg-ink-900: oklch(24% 0.012 155);
+
+  // Warm neutrals — dark surfaces
+  --hg-charcoal-800: oklch(25% 0.012 156);
+  --hg-charcoal-900: oklch(21% 0.01 158);
+  --hg-charcoal-950: oklch(17% 0.008 160);
+
+  // Lines: 300/700 = decorative separators; 400/600 = control boundaries
+  // (WCAG 1.4.11 requires >= 3:1 for control boundaries only)
+  --hg-line-300: oklch(87% 0.012 90);
+  --hg-line-400: oklch(62% 0.012 90);
+  --hg-line-600: oklch(50% 0.014 155);
+  --hg-line-700: oklch(33% 0.012 155);
+
+  // Status scales (600 for light-theme text, 400 for dark-theme text)
+  --hg-success-400: oklch(78% 0.14 152);
+  --hg-success-600: oklch(51% 0.13 150);
+  --hg-danger-400: oklch(72% 0.17 25);
+  --hg-danger-600: oklch(55% 0.2 25);
+  --hg-warning-400: oklch(80% 0.14 80);
+  --hg-warning-600: oklch(55% 0.12 65);
+  --hg-info-400: oklch(78% 0.11 235);
+  --hg-info-600: oklch(55% 0.12 240);
+
+  // Spacing (4px base)
+  --hg-space-1: 0.25rem;
+  --hg-space-2: 0.5rem;
+  --hg-space-3: 0.75rem;
+  --hg-space-4: 1rem;
+  --hg-space-5: 1.25rem;
+  --hg-space-6: 1.5rem;
+  --hg-space-8: 2rem;
+  --hg-space-10: 2.5rem;
+  --hg-space-12: 3rem;
+  --hg-space-16: 4rem;
+
+  // Radii
+  --hg-radius-sm: 0.25rem;
+  --hg-radius-md: 0.5rem;
+  --hg-radius-lg: 0.75rem;
+  --hg-radius-xl: 1rem;
+  --hg-radius-full: 9999px;
+
+  // Elevation (offset + soft blur; never a zero-offset halo)
+  --hg-shadow-1: 0 1px 2px oklch(24% 0.012 155 / 7%), 0 1px 3px oklch(24% 0.012 155 / 6%);
+  --hg-shadow-2: 0 2px 4px oklch(24% 0.012 155 / 8%), 0 6px 16px oklch(24% 0.012 155 / 7%);
+  --hg-shadow-3: 0 4px 8px oklch(24% 0.012 155 / 9%), 0 16px 40px oklch(24% 0.012 155 / 11%);
+
+  // Motion (exponential ease-out; calm alternatives under reduced motion)
+  --hg-motion-fast: 150ms;
+  --hg-motion-normal: 200ms;
+  --hg-motion-slow: 300ms;
+  --hg-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --hg-stagger: 35ms;
+
+  // Type — self-hosted variable fonts (ADR-003), preloaded in index.html
+  // and declared here (the fontsource CSS import left in PR #9: preload +
+  // swap-before-first-paint keeps CLS under the 0.1 budget).
+  // stylelint-disable-next-line scss/at-rule-no-unknown
+
+  --hg-font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --hg-font-text: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hg-text-sm: 0.875rem;
+  --hg-text-md: 1rem;
+  --hg-text-lg: 1.125rem;
+  --hg-text-xl: 1.375rem;
+  --hg-text-2xl: 1.75rem;
+  --hg-text-3xl: 2.25rem;
+  --hg-leading: 1.55;
+  --hg-tracking-tight: -0.02em;
+
+  // ===================================================================
+  // Layer 2 — semantic (light defaults)
+  // ===================================================================
+
+  --hg-bg: var(--hg-sand-50);
+  --hg-bg-muted: var(--hg-sand-100);
+  --hg-surface: var(--hg-sand-50);
+  --hg-surface-raised: #ffffff;
+  --hg-fg: var(--hg-ink-900);
+  --hg-fg-muted: var(--hg-ink-700);
+
+  --hg-primary: var(--hg-green-600);
+  --hg-primary-hover: var(--hg-green-500);
+  --hg-primary-active: var(--hg-green-700);
+  --hg-primary-fg: var(--hg-sand-50);
+  --hg-primary-tint: var(--hg-green-100);
+  --hg-primary-tint-fg: var(--hg-green-700);
+
+  // gold-600 as a background failed AA with sand-50 text (axe, PR #9):
+  // gold-700 is the accent surface in light; gold-600 stays the ring/glow.
+  --hg-accent: var(--hg-gold-700);
+  --hg-accent-text: var(--hg-gold-700);
+  // Accent-tinted surfaces (provider register submit, step indicator) need
+  // their own foreground pair to hold contrast in both themes.
+  --hg-accent-fg: var(--hg-sand-50);
+  --hg-ring: var(--hg-gold-600);
+
+  --hg-success: var(--hg-success-600);
+  --hg-danger: var(--hg-danger-600);
+  --hg-warning: var(--hg-warning-600);
+  --hg-info: var(--hg-info-600);
+
+  --hg-border: var(--hg-line-300);
+  --hg-input-border: var(--hg-line-400);
+
+  --hg-focus-ring-width: 2px;
+  --hg-focus-ring-offset: 2px;
+
+  // ===================================================================
+  // Layer 3 — component
+  // ===================================================================
+
+  --hg-btn-radius: var(--hg-radius-md);
+  --hg-btn-padding-x: var(--hg-space-5);
+  --hg-btn-padding-y: var(--hg-space-3);
+  --hg-btn-font-weight: 500;
+
+  --hg-field-bg: var(--hg-surface-raised);
+  --hg-field-fg: var(--hg-fg);
+  --hg-field-border: var(--hg-input-border);
+  --hg-field-radius: var(--hg-radius-md);
+  --hg-field-padding-x: var(--hg-space-4);
+  --hg-field-padding-y: var(--hg-space-3);
+  --hg-field-label-size: var(--hg-text-sm);
+}
+
+[data-bs-theme='dark'] {
+  // Layer 2 — semantic (dark)
+  --hg-bg: var(--hg-charcoal-950);
+  --hg-bg-muted: var(--hg-charcoal-900);
+  --hg-surface: var(--hg-charcoal-900);
+  --hg-surface-raised: var(--hg-charcoal-800);
+  --hg-fg: var(--hg-sand-50);
+  --hg-fg-muted: var(--hg-sand-300);
+
+  --hg-primary: var(--hg-green-400);
+  --hg-primary-hover: var(--hg-green-450);
+  --hg-primary-active: var(--hg-green-400);
+  --hg-primary-fg: var(--hg-charcoal-950);
+  --hg-primary-tint: var(--hg-green-900);
+  --hg-primary-tint-fg: var(--hg-green-400);
+
+  --hg-accent: var(--hg-gold-400);
+  --hg-accent-text: var(--hg-gold-400);
+  --hg-accent-fg: var(--hg-charcoal-950);
+  --hg-ring: var(--hg-gold-400);
+
+  --hg-success: var(--hg-success-400);
+  --hg-danger: var(--hg-danger-400);
+  --hg-warning: var(--hg-warning-400);
+  --hg-info: var(--hg-info-400);
+
+  --hg-border: var(--hg-line-700);
+  --hg-input-border: var(--hg-line-600);
+
+  // Layer 3 — component (dark)
+  --hg-field-bg: var(--hg-charcoal-900);
+  --hg-field-fg: var(--hg-fg);
+}
