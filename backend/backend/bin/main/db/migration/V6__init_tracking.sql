@@ -1,0 +1,5 @@
+-- Owner: Member 10 / Member 11 | Tables: location_sessions, location_updates, booking_progress_events
+--
+-- DEFERRED (booking-management repair): location_sessions, location_updates and
+-- booking_progress_events all carry a foreign key into bookings(id). They are created
+-- by V10__booking_foundation_reconciliation.sql, after V9 creates bookings.
