@@ -1,9 +1,0 @@
--- Owner: Member 10 / Member 11 | Tables: bookings, booking_status_history, booking_requests, booking_items
---
--- DEFERRED (booking-management repair): every table in this section depends on
--- bookings(id). bookings, booking_status_history and booking_requests are created by
--- V9__booking_management.sql, which was already applied to the live database and must
--- not be edited. booking_items is therefore created by
--- V10__booking_foundation_reconciliation.sql together with the other
--- bookings-dependent tables. On fresh installations V9 runs before V10, so the final
--- schema is complete; on the live database these tables already exist.
