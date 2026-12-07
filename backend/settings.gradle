@@ -1,1 +1,5 @@
-rootProject.name = 'handygrid-api'
+// Owner: Member 1 (Foundation / Integration)
+// Purpose: Root Gradle project name configuration.
+
+rootProject.name = 'handygrid-backend'
+

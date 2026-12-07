@@ -1,0 +1,21 @@
+# Placeholder Docker Compose configuration for HandyGrid local development (MySQL 8)
+# Owner: Foundation / Database & DevOps (Member 1 / Member 10 / Member 11)
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: handygrid-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:-handygrid_db}
+      MYSQL_USER: ${DB_USER:-handygrid_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-changeme}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootchangeme}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - handygrid_mysql_data:/var/lib/mysql
+
+volumes:
+  handygrid_mysql_data:
+

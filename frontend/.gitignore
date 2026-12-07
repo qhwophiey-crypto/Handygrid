@@ -1,26 +1,11 @@
-# dependencies / build output
 node_modules/
 dist/
-coverage/
-test-results/
-playwright-report/
-
-# environment — never commit; .env.example is the committed template
+dist-ssr/
+*.local
 .env
 .env.*
 !.env.example
-*.local
-
-# IDE (IntelliJ) and OS files
-.idea/
-.vscode/*
-!.vscode/extensions.json
+npm-debug.log*
+yarn-error.log*
 .DS_Store
 Thumbs.db
-
-# logs
-npm-debug.log*
-pnpm-debug.log*
-
-# NOTE: public/mockServiceWorker.js IS committed (standard MSW practice — it is
-# the dev-only service worker script; it never ships in a production build).

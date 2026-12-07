@@ -19,8 +19,25 @@
 *.tar.gz
 *.rar
 
+# EXCEPTION: the Gradle wrapper jar must be committed or ./gradlew breaks on fresh clones
+!**/gradle/wrapper/gradle-wrapper.jar
+
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
 .idea/
 *.iml
+
+# Build outputs (Eclipse/Gradle/Node)
+bin/
+build/
+out/
+target/
+.gradle/
+dist/
+node_modules/
+
+# Environment files
+.env
+.env.local
+.env.*.local

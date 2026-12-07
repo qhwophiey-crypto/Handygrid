@@ -1,0 +1,167 @@
+package com.handygrid.auth;
+
+import com.handygrid.user.entity.Role;
+import com.handygrid.user.entity.User;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Date;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import javax.crypto.SecretKey;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+/**
+ * Owner: Member 6
+ * Purpose: JWT generation, signing, parsing, hashing, and validation helper.
+ */
+@Component
+public class JwtTokenProvider {
+
+    private final SecretKey signingKey;
+    private final long accessTokenExpirationMs;
+    private final long refreshTokenExpirationMs;
+    private final Map<String, Long> revokedAccessTokens = new ConcurrentHashMap<>();
+
+    public JwtTokenProvider(
+            @Value("${app.jwt.secret:replace-with-a-strong-256-bit-secret}") String secret,
+            @Value("${app.jwt.expiration-ms:86400000}") long accessTokenExpirationMs,
+            @Value("${app.jwt.refresh-expiration-ms:604800000}") long refreshTokenExpirationMs
+    ) {
+        this.signingKey = Keys.hmacShaKeyFor(derive256BitKey(secret));
+        this.accessTokenExpirationMs = accessTokenExpirationMs;
+        this.refreshTokenExpirationMs = refreshTokenExpirationMs;
+    }
+
+    public String generateAccessToken(User user) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + accessTokenExpirationMs);
+        List<String> roleCodes = user.getRoles().stream()
+                .map(Role::getCode)
+                .collect(Collectors.toList());
+
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .subject(user.getEmail())
+                .claim("userId", user.getId())
+                .claim("publicId", user.getPublicId())
+                .claim("roles", roleCodes)
+                .claim("role", user.getPrimaryFrontendRole())
+                .claim("tokenType", "ACCESS")
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(signingKey)
+                .compact();
+    }
+
+    public String generateRefreshToken(User user) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + refreshTokenExpirationMs);
+
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .subject(user.getEmail())
+                .claim("userId", user.getId())
+                .claim("publicId", user.getPublicId())
+                .claim("tokenType", "REFRESH")
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(signingKey)
+                .compact();
+    }
+
+    public boolean validateToken(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        try {
+            Claims claims = parseClaims(token);
+            String tokenHash = sha256Hex(token);
+            if (revokedAccessTokens.containsKey(tokenHash)) {
+                return false;
+            }
+            return claims.getExpiration().after(new Date());
+        } catch (JwtException | IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    public String getEmailFromToken(String token) {
+        return parseClaims(token).getSubject();
+    }
+
+    public Integer getUserIdFromToken(String token) {
+        Object userId = parseClaims(token).get("userId");
+        if (userId instanceof Number number) {
+            return number.intValue();
+        }
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    public List<String> getRolesFromToken(String token) {
+        Object roles = parseClaims(token).get("roles");
+        if (roles instanceof List<?> list) {
+            return list.stream().map(String::valueOf).collect(Collectors.toList());
+        }
+        return List.of();
+    }
+
+    public void revokeAccessToken(String token) {
+        if (token == null || token.isBlank()) {
+            return;
+        }
+        try {
+            Claims claims = parseClaims(token);
+            revokedAccessTokens.put(sha256Hex(token), claims.getExpiration().getTime());
+            long now = System.currentTimeMillis();
+            revokedAccessTokens.entrySet().removeIf(entry -> entry.getValue() < now);
+        } catch (JwtException | IllegalArgumentException ignored) {
+            // Token is already invalid or expired
+        }
+    }
+
+    public long getAccessTokenExpirationMs() {
+        return accessTokenExpirationMs;
+    }
+
+    public long getRefreshTokenExpirationMs() {
+        return refreshTokenExpirationMs;
+    }
+
+    public String sha256Hex(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashed = digest.digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashed);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm not available", e);
+        }
+    }
+
+    private Claims parseClaims(String token) {
+        return Jwts.parser()
+                .verifyWith(signingKey)
+                .build()
+                .parseSignedClaims(token)
+                .getPayload();
+    }
+
+    private static byte[] derive256BitKey(String secret) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return digest.digest((secret != null ? secret : "handygrid-default-secret").getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 algorithm not available", e);
+        }
+    }
+}

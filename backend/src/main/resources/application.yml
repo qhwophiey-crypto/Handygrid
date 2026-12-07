@@ -1,0 +1,51 @@
+# HandyGrid Spring Boot Configuration
+
+spring:
+  application:
+    name: handygrid-backend
+
+  datasource:
+    url: "jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:handygrid_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 8
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:replace-with-a-strong-256-bit-secret}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+    refresh-expiration-ms: ${JWT_REFRESH_EXPIRATION_MS:604800000}
+
+  integrations:
+    paystack:
+      secret-key: ${PAYSTACK_SECRET_KEY:}
+      webhook-secret: ${PAYSTACK_WEBHOOK_SECRET:}
+
+    cloudinary:
+      cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+      api-key: ${CLOUDINARY_API_KEY:}
+      api-secret: ${CLOUDINARY_API_SECRET:}
+
+    google-maps:
+      api-key: ${GOOGLE_MAPS_API_KEY:}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
