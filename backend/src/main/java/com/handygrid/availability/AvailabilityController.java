@@ -70,22 +70,8 @@ public String deleteProviderHours(@PathVariable Integer id) {
 @GetMapping("/slots/{providerId}")
 public List<LocalDateTime> getAvailableSlots(
         @PathVariable Integer providerId,
-        @RequestParam LocalDate date,
-        @RequestParam(required = false) Integer serviceId,
-        @RequestParam(required = false) Integer pricingOptionId) {
+        @RequestParam LocalDate date) {
 
-    if (serviceId != null || pricingOptionId != null) {
-        return availabilityService.getAvailableSlots(providerId, serviceId, pricingOptionId, date);
-    }
     return availabilityService.getAvailableSlots(providerId, date);
-}
-@GetMapping("/dates/{providerId}")
-public List<LocalDate> getAvailableDates(
-        @PathVariable Integer providerId,
-        @RequestParam(required = false) Integer serviceId,
-        @RequestParam(required = false) Integer pricingOptionId) {
-
-    return availabilityService.getAvailableDates(
-            providerId, serviceId, pricingOptionId);
 }
 }

@@ -1,11 +1,6 @@
 package com.handygrid.booking;
 
 import com.handygrid.booking.entity.Booking;
- develop
-import org.springframework.data.jpa.repository.JpaRepository;
-
-public interface BookingRepository extends JpaRepository<Booking, Long> {
-
 import com.handygrid.booking.entity.BookingStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -53,5 +48,4 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
         @Param("requestedEnd") LocalDateTime requestedEnd,
         @Param("statuses") List<BookingStatus> statuses
     );
-main
 }
