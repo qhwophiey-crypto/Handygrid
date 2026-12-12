@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="cl-bg" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#dff0ff"/>
+      <stop offset="0.6" stop-color="#f2f8ff"/>
+      <stop offset="1" stop-color="#e3eefc"/>
+    </linearGradient>
+    <linearGradient id="cl-floor" x1="0" y1="360" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e9d8c0"/>
+      <stop offset="1" stop-color="#d5be9e"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#cl-bg)"/>
+  <!-- Sunlit Window -->
+  <rect x="90" y="45" width="240" height="230" rx="12" fill="#ffffff" stroke="#b9d2f2" stroke-width="6"/>
+  <rect x="104" y="59" width="100" height="94" rx="4" fill="#bae6fd"/>
+  <rect x="216" y="59" width="100" height="94" rx="4" fill="#bae6fd"/>
+  <rect x="104" y="165" width="100" height="96" rx="4" fill="#e0f2fe"/>
+  <rect x="216" y="165" width="100" height="96" rx="4" fill="#e0f2fe"/>
+  <circle cx="275" cy="96" r="22" fill="#fde047"/>
+  <!-- Floor -->
+  <rect x="0" y="365" width="800" height="135" fill="url(#cl-floor)"/>
+  <line x1="0" y1="365" x2="800" y2="365" stroke="#c3a985" stroke-width="4"/>
+  <!-- Potted Indoor Plant -->
+  <rect x="125" y="295" width="66" height="75" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+  <path d="M158 295C158 245 115 225 115 190C148 195 162 232 158 295Z" fill="#16a34a"/>
+  <path d="M158 295C158 240 202 220 205 182C170 190 156 230 158 295Z" fill="#22c55e"/>
+  <path d="M158 295C158 235 158 190 158 165C172 195 172 240 158 295Z" fill="#15803d"/>
+  <!-- Modern Table & Royal Blue Cleaning Caddy -->
+  <rect x="330" y="310" width="360" height="18" rx="9" fill="#ffffff" stroke="#94a3b8" stroke-width="3"/>
+  <rect x="370" y="328" width="16" height="115" rx="6" fill="#64748b"/>
+  <rect x="634" y="328" width="16" height="115" rx="6" fill="#64748b"/>
+  <!-- Spray Bottles inside Caddy -->
+  <rect x="425" y="175" width="44" height="80" rx="12" fill="#38bdf8"/>
+  <rect x="437" y="150" width="20" height="26" rx="4" fill="#ffffff"/>
+  <path d="M432 152H474L466 166H432V152Z" fill="#0b3d91"/>
+  <rect x="482" y="185" width="44" height="70" rx="12" fill="#fbbf24"/>
+  <rect x="494" y="160" width="20" height="26" rx="4" fill="#ffffff"/>
+  <path d="M490 162H530L522 176H490V162Z" fill="#0b3d91"/>
+  <!-- Royal Blue Caddy Box -->
+  <rect x="395" y="230" width="175" height="80" rx="14" fill="#0b3d91"/>
+  <rect x="410" y="246" width="145" height="14" rx="7" fill="#1d4ed8"/>
+  <path d="M445 230V195C445 186 452 180 460 180H505C513 180 520 186 520 195V230" stroke="#0b3d91" stroke-width="10" stroke-linecap="round"/>
+  <!-- Folded Microfibre Towels -->
+  <rect x="590" y="284" width="84" height="26" rx="8" fill="#0b3d91"/>
+  <rect x="594" y="260" width="80" height="24" rx="8" fill="#3b82f6"/>
+  <rect x="598" y="238" width="76" height="22" rx="8" fill="#ffffff" stroke="#93c5fd" stroke-width="2"/>
+  <!-- Sparkle stars -->
+  <path d="M620 110L626 128L644 134L626 140L620 158L614 140L596 134L614 128L620 110Z" fill="#f59e0b"/>
+  <path d="M385 95L389 107L401 111L389 115L385 127L381 115L369 111L381 107L385 95Z" fill="#3b82f6"/>
+  <path d="M690 175L694 187L706 191L694 195L690 207L686 195L674 191L686 187L690 175Z" fill="#0b3d91"/>
+</svg>
