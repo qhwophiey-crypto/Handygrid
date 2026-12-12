@@ -83,7 +83,9 @@ export default function Verify() {
   const [searchParams] = useSearchParams()
 
   const purpose = searchParams.get('purpose') ?? 'REGISTRATION'
-  const channel = searchParams.get('channel') ?? 'EMAIL'
+  const [channel, setChannel] = useState(
+    () => (searchParams.get('channel') ?? 'EMAIL').toUpperCase(),
+  )
   const target = location.state?.email ?? location.state?.identifier ?? ''
 
   const copy = PURPOSE_COPY[purpose] ?? DEFAULT_COPY
@@ -152,6 +154,14 @@ export default function Verify() {
     } finally {
       setResending(false)
     }
+  }
+
+  // Channel switch (Email/SMS): flips the delivery channel and immediately
+  // sends a fresh code via the new channel (unless cooling down).
+  function switchChannel(nextChannel) {
+    if (nextChannel === channel || succeeded) return
+    setChannel(nextChannel)
+    if (!cooldown.active) handleResend(nextChannel)
   }
 
   // Direct visit without a target: v1 has no deep links (grill Q21) — the
@@ -246,6 +256,40 @@ export default function Verify() {
             }}
             noValidate
           >
+            <div
+              className="d-flex align-items-center gap-2 mb-3 flex-wrap"
+              role="group"
+              aria-label="Code delivery channel"
+            >
+              <span className="small text-muted">Send my code via</span>
+              <button
+                type="button"
+                className={`btn btn-sm ${
+                  channel === 'EMAIL' ? 'btn-primary' : 'btn-outline-primary'
+                }`}
+                aria-pressed={channel === 'EMAIL'}
+                onClick={() => switchChannel('EMAIL')}
+                disabled={resending || succeeded}
+              >
+                Email
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${
+                  channel === 'SMS' ? 'btn-primary' : 'btn-outline-primary'
+                }`}
+                aria-pressed={channel === 'SMS'}
+                onClick={() => switchChannel('SMS')}
+                disabled={resending || succeeded}
+              >
+                Text (SMS)
+              </button>
+            </div>
+            {channel === 'SMS' ? (
+              <p className="small text-muted mb-3">
+                We&apos;ll text the code to the phone number on your account.
+              </p>
+            ) : null}
             <CodeInput
               value={code}
               onChange={setCode}
@@ -276,16 +320,6 @@ export default function Verify() {
                     ? `Resend code in ${cooldown.remaining}s`
                     : 'Send a new code'}
               </button>
-              {channel === 'EMAIL' ? (
-                <button
-                  type="button"
-                  className="btn btn-link hg-resend-link"
-                  onClick={() => handleResend('SMS')}
-                  disabled={resending || cooldown.active || succeeded}
-                >
-                  Or text the code to my phone
-                </button>
-              ) : null}
             </div>
           </form>
         )

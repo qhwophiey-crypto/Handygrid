@@ -15,7 +15,8 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Sends OTP codes by SMS via the configured provider (app.sms.provider):
- * Africa's Talking (AT_USERNAME/AT_API_KEY/AT_SENDER_ID) or Twilio
+ * Hellio Messaging (HELLIO_API_KEY/HELLIO_SENDER_ID), Africa's Talking
+ * (AT_USERNAME/AT_API_KEY/AT_SENDER_ID) or Twilio
  * (TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER). When no provider
  * is configured the send is skipped loudly (the caller may still log the
  * code in local-dev mode). Delivery failures are logged, never thrown, so an
@@ -34,6 +35,8 @@ public class SmsOtpSender {
     private final String twilioAccountSid;
     private final String twilioAuthToken;
     private final String twilioFromNumber;
+    private final String hellioApiKey;
+    private final String hellioSenderId;
 
     @Autowired
     public SmsOtpSender(
@@ -44,9 +47,11 @@ public class SmsOtpSender {
             @Value("${app.sms.africastalking.sender-id:}") String atSenderId,
             @Value("${app.sms.twilio.account-sid:}") String twilioAccountSid,
             @Value("${app.sms.twilio.auth-token:}") String twilioAuthToken,
-            @Value("${app.sms.twilio.from-number:}") String twilioFromNumber) {
+            @Value("${app.sms.twilio.from-number:}") String twilioFromNumber,
+            @Value("${app.sms.hellio.api-key:}") String hellioApiKey,
+            @Value("${app.sms.hellio.sender-id:Hellio}") String hellioSenderId) {
         this(restClientBuilder.build(), provider, atUsername, atApiKey, atSenderId,
-                twilioAccountSid, twilioAuthToken, twilioFromNumber);
+                twilioAccountSid, twilioAuthToken, twilioFromNumber, hellioApiKey, hellioSenderId);
     }
 
     SmsOtpSender(
@@ -57,7 +62,9 @@ public class SmsOtpSender {
             String atSenderId,
             String twilioAccountSid,
             String twilioAuthToken,
-            String twilioFromNumber) {
+            String twilioFromNumber,
+            String hellioApiKey,
+            String hellioSenderId) {
         this.restClient = restClient;
         this.provider = provider == null ? "" : provider.trim().toLowerCase();
         this.atUsername = StringUtils.hasText(atUsername) ? atUsername : "sandbox";
@@ -66,6 +73,8 @@ public class SmsOtpSender {
         this.twilioAccountSid = twilioAccountSid;
         this.twilioAuthToken = twilioAuthToken;
         this.twilioFromNumber = twilioFromNumber;
+        this.hellioApiKey = hellioApiKey;
+        this.hellioSenderId = StringUtils.hasText(hellioSenderId) ? hellioSenderId : "Hellio";
     }
 
     public boolean isConfigured() {
@@ -74,6 +83,7 @@ public class SmsOtpSender {
             case "twilio" -> StringUtils.hasText(twilioAccountSid)
                     && StringUtils.hasText(twilioAuthToken)
                     && StringUtils.hasText(twilioFromNumber);
+            case "hellio" -> StringUtils.hasText(hellioApiKey);
             default -> false;
         };
     }
@@ -85,6 +95,9 @@ public class SmsOtpSender {
             }
             if ("twilio".equals(provider)) {
                 return sendTwilio(toE164, message);
+            }
+            if ("hellio".equals(provider)) {
+                return sendHellio(toE164, message);
             }
             log.warn("SMS provider is not configured (SMS_PROVIDER='{}'); SMS to {} was not sent",
                     provider, toE164);
@@ -115,6 +128,28 @@ public class SmsOtpSender {
                 .retrieve()
                 .toEntity(String.class);
         log.info("Africa's Talking SMS to {} -> HTTP {}", to, response.getStatusCode().value());
+        return response.getStatusCode().is2xxSuccessful();
+    }
+
+    private boolean sendHellio(String to, String message) {
+        if (!StringUtils.hasText(hellioApiKey)) {
+            log.warn("Hellio API key is not set (HELLIO_API_KEY); SMS to {} was not sent", to);
+            return false;
+        }
+        // Hellio Messaging API: POST /v1/sms/send, Bearer auth, JSON body;
+        // success is 202 Accepted with {data:{reference,status:"queued",...}}.
+        var body = java.util.Map.of(
+                "sender", hellioSenderId,
+                "recipients", java.util.List.of(to),
+                "message", message);
+        ResponseEntity<String> response = restClient.post()
+                .uri("https://api.helliomessaging.com/v1/sms/send")
+                .header("Authorization", "Bearer " + hellioApiKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .toEntity(String.class);
+        log.info("Hellio SMS to {} -> HTTP {}", to, response.getStatusCode().value());
         return response.getStatusCode().is2xxSuccessful();
     }
 

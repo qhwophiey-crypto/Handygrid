@@ -21,7 +21,7 @@ class SmsOtpSenderTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
         SmsOtpSender sender = new SmsOtpSender(
-                builder.build(), "africastalking", "sandbox", "test-key", "", "", "", "");
+                builder.build(), "africastalking", "sandbox", "test-key", "", "", "", "", "", "Hellio");
 
         server.expect(requestTo("https://api.africastalking.com/version1/messaging"))
                 .andExpect(method(HttpMethod.POST))
@@ -38,9 +38,40 @@ class SmsOtpSenderTest {
     }
 
     @Test
+    void hellioSendPostsJsonWithBearerAuth() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        SmsOtpSender sender = new SmsOtpSender(
+                builder.build(), "hellio", "sandbox", "", "", "", "", "", "hellio-test-key", "Hellio");
+
+        server.expect(requestTo("https://api.helliomessaging.com/v1/sms/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer hellio-test-key"))
+                .andExpect(content().string(containsString("\"sender\":\"Hellio\"")))
+                .andExpect(content().string(containsString("\"recipients\":[\"+233241112233\"]")))
+                .andExpect(content().string(containsString("Your HandyGrid code is 123456")))
+                .andRespond(withSuccess(
+                        "{\"data\":{\"reference\":\"9f8c1a2b\",\"status\":\"queued\",\"segments\":1,\"currency\":\"GHS\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(sender.isConfigured()).isTrue();
+        assertThat(sender.send("+233241112233", "Your HandyGrid code is 123456")).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void hellioWithoutApiKeyIsNotConfigured() {
+        RestClient client = RestClient.builder().build();
+        SmsOtpSender sender = new SmsOtpSender(client, "hellio", "sandbox", "", "", "", "", "", "", "Hellio");
+
+        assertThat(sender.isConfigured()).isFalse();
+        assertThat(sender.send("+233241112233", "Your HandyGrid code is 123456")).isFalse();
+    }
+
+    @Test
     void unconfiguredProviderReportsNotConfiguredAndDoesNotSend() {
         RestClient client = RestClient.builder().build();
-        SmsOtpSender sender = new SmsOtpSender(client, "", "sandbox", "", "", "", "", "");
+        SmsOtpSender sender = new SmsOtpSender(client, "", "sandbox", "", "", "", "", "", "", "Hellio");
 
         assertThat(sender.isConfigured()).isFalse();
         assertThat(sender.send("+233241112233", "Your HandyGrid code is 123456")).isFalse();
@@ -49,7 +80,7 @@ class SmsOtpSenderTest {
     @Test
     void africastalkingWithoutApiKeyIsNotConfigured() {
         RestClient client = RestClient.builder().build();
-        SmsOtpSender sender = new SmsOtpSender(client, "africastalking", "sandbox", "", "", "", "", "");
+        SmsOtpSender sender = new SmsOtpSender(client, "africastalking", "sandbox", "", "", "", "", "", "", "Hellio");
 
         assertThat(sender.isConfigured()).isFalse();
         assertThat(sender.send("+233241112233", "Your HandyGrid code is 123456")).isFalse();
