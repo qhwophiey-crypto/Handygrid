@@ -20,19 +20,19 @@ public class ProviderDocument {
     private Integer providerId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "document_type", nullable = false)
+    @Column(name = "document_type", nullable = false, length = 30)
     private DocumentType documentType;
 
-    @Column(name = "document_reference", length = 20)
+    @Column(name = "document_reference", length = 120)
     private String documentReference;
 
-    @Column(name = "private_file_url", nullable = false, length = 100)
+    @Column(name = "private_file_url", nullable = false, length = 500)
     private String privateFileUrl;
 
-    @Column(name = "original_file_name", length = 20)
+    @Column(name = "original_file_name", length = 255)
     private String originalFileName;
 
-    @Column(name = "mime_type", length = 20)
+    @Column(name = "mime_type", length = 100)
     private String mimeType;
 
     @Column(name = "uploaded_at", nullable = false, updatable = false)

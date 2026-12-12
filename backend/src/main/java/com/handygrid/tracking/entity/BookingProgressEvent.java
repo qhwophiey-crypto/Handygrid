@@ -21,7 +21,7 @@ public class BookingProgressEvent {
     private Integer actorId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "event_type", nullable = false)
+    @Column(name = "event_type", nullable = false, length = 30)
     private ProgressEventType eventType;
 
     @Column(name = "note", length = 255)

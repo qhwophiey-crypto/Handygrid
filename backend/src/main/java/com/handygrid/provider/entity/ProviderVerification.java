@@ -29,7 +29,7 @@ public class ProviderVerification {
     private LocalDateTime reviewedAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 30)
     private Decision decision = Decision.PENDING;
 
     @Column(name = "reviewer_notes", columnDefinition = "TEXT")

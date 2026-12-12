@@ -19,14 +19,14 @@ public class ProviderPortfolio {
     @Column(name = "provider_id", nullable = false)
     private Integer providerId;
 
-    @Column(name = "media_url", nullable = false, length = 100)
+    @Column(name = "media_url", nullable = false, length = 500)
     private String mediaUrl;
 
-    @Column(length = 50)
+    @Column(length = 160)
     private String caption;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "media_type", nullable = false)
+    @Column(name = "media_type", nullable = false, length = 20)
     private MediaType mediaType = MediaType.IMAGE;
 
     @Column(name = "display_order", nullable = false)

@@ -24,7 +24,7 @@ public class ProviderAvailability {
     private LocalDateTime endsAt;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "availability_status", nullable = false)
+    @Column(name = "availability_status", nullable = false, length = 30)
     private AvailabilityStatus availabilityStatus = AvailabilityStatus.AVAILABLE;
 
     @Column(name = "note", length = 100)

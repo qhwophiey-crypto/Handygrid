@@ -23,7 +23,7 @@ public class LocationSession {
     private Integer startedBy;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
+    @Column(name = "status", nullable = false, length = 20)
     private LocationSessionStatus status = LocationSessionStatus.ACTIVE;
 
     @Column(name = "sharing_started_at", nullable = false, updatable = false)
