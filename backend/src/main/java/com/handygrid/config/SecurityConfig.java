@@ -81,6 +81,12 @@ public class SecurityConfig {
                                 "/api/categories/**",
                                 "/api/services/**",
                                 "/api/providers/*/reviews",
+                                "/api/providers/*/service-areas",
+                                "/api/providers/*/serviceability",
+                                "/api/availability/hours/*",
+                                "/api/availability/slots/*",
+                                "/api/availability/dates/*",
+                                "/api/geography/**",
                                 "/api/search/**"
                         ).permitAll()
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")

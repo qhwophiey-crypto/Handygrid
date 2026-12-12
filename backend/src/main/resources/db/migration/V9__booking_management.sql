@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS service_pricing (
     INDEX idx_service_pricing_service (service_id, is_active)
 ) ENGINE=InnoDB;
 
-CREATE TABLE bookings (
+CREATE TABLE IF NOT EXISTS  bookings (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     public_id VARCHAR(16) NOT NULL UNIQUE,
     booking_reference VARCHAR(20) NOT NULL UNIQUE,
@@ -86,7 +86,7 @@ CREATE TABLE bookings (
     INDEX idx_bookings_service (service_id, scheduled_start)
 ) ENGINE=InnoDB;
 
-CREATE TABLE booking_status_history (
+CREATE TABLE IF NOT EXISTS booking_status_history (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     booking_id INT UNSIGNED NOT NULL,
     old_status VARCHAR(30) NULL,
@@ -104,7 +104,7 @@ CREATE TABLE booking_status_history (
     INDEX idx_booking_history_booking (booking_id, created_at)
 ) ENGINE=InnoDB;
 
-CREATE TABLE booking_requests (
+CREATE TABLE IF NOT EXISTS booking_requests (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     booking_id INT UNSIGNED NOT NULL UNIQUE,
     customer_message TEXT NULL,
