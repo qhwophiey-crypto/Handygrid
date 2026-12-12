@@ -68,7 +68,7 @@ CREATE TABLE IF NOT EXISTS user_addresses (
   area VARCHAR(120) NULL,
   city VARCHAR(120) NOT NULL,
   region VARCHAR(120) NOT NULL,
-  country_code CHAR(2) NOT NULL DEFAULT 'GH',
+  country_code VARCHAR(3) NOT NULL DEFAULT 'GH',
   postal_code VARCHAR(20) NULL,
   latitude DECIMAL(10,7) NULL,
   longitude DECIMAL(10,7) NULL,

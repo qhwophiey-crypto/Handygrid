@@ -31,16 +31,16 @@ import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 /**
  * Owner: Member 8
- * Purpose: Verify the full Flyway migration chain (V1..V10) and Hibernate schema
+ * Purpose: Verify the full Flyway migration chain (V1..V13) and Hibernate schema
  * validation (the same ddl-auto=validate behavior the production configuration uses)
  * on a real MySQL-compatible server.
  *
  * Two paths are covered, mirroring the two real-world installation states:
- * 1. freshInstall_migratesAndValidates: empty database, V1..V10 applied in order.
+ * 1. freshInstall_migratesAndValidates: empty database, V1..V13 applied in order.
  * 2. existingLiveSchema_migratesAndValidates: the live-database simulation fixture
  *    (docs/database/handygrid_db.sql without the booking tables), Flyway-baselined at
  *    version 8 exactly like the production database (spring.flyway.baseline-version:
- *    8), then V9 + V10 applied on top.
+ *    8), then V9..V13 applied on top.
  *
  * HOW TO RUN: requires a reachable MySQL (or MySQL-compatible) server:
  *   ./gradlew test -Dhandygrid.it.mysql=true \
@@ -74,7 +74,7 @@ class MysqlSchemaMigrationIT {
         try {
             executeUpdate("CREATE DATABASE IF NOT EXISTS `" + db + "`");
             applyFlyway(db, false);
-            assertMigrationHistory(db, "1 2 3 4 5 6 7 8 9 10");
+            assertMigrationHistory(db, "1 2 3 4 5 6 7 8 9 10 11 12 13");
             validateSchema(db);
         } finally {
             executeUpdate("DROP DATABASE IF EXISTS `" + db + "`");
@@ -87,9 +87,9 @@ class MysqlSchemaMigrationIT {
         try {
             executeUpdate("CREATE DATABASE IF NOT EXISTS `" + db + "`");
             runScript(db, "/dbfixtures/handygrid_livesim.sql");
-            applyFlyway(db, true); // baseline at 8 like the live database, then V9+V10
-            // The live database baselined at V8, so only 8(baseline), 9 and 10 are recorded.
-            assertMigrationHistory(db, "8 9 10");
+            applyFlyway(db, true); // baseline at 8 like the live database, then V9..V13
+            // The live database baselined at V8, so only 8(baseline) and V9..V13 are recorded.
+            assertMigrationHistory(db, "8 9 10 11 12 13");
             validateSchema(db);
         } finally {
             executeUpdate("DROP DATABASE IF EXISTS `" + db + "`");
