@@ -27,7 +27,7 @@ export function BrandMark({ inverted = false, onClick }) {
           />
           <path
             d="M10.2 7.5V12.5M13.8 7.5V12.5M8.5 9.2H15.5M8.5 11.2H15.5"
-            stroke="#2563EB"
+            stroke="#5569FF"
             strokeWidth="1.4"
             strokeLinecap="round"
           />
