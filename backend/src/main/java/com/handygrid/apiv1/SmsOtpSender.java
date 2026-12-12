@@ -142,15 +142,68 @@ public class SmsOtpSender {
                 "sender", hellioSenderId,
                 "recipients", java.util.List.of(to),
                 "message", message);
-        ResponseEntity<String> response = restClient.post()
-                .uri("https://api.helliomessaging.com/v1/sms/send")
+        ResponseEntity<String> response = exchangeForBody(
+                "https://api.helliomessaging.com/v1/sms/send", body);
+        return logHellioOutcome("SMS", to, response);
+    }
+
+    /**
+     * Voice-call OTP via Hellio Voice (POST /v1/voice/send, text-to-speech).
+     * Needs no registered sender ID — Hellio places the call — which makes it
+     * the workaround while an alphanumeric SMS sender ID is approval-pending.
+     * Recipients are sent without the leading '+' per Hellio's voice docs.
+     */
+    public boolean sendVoice(String toE164, String text) {
+        if (!"hellio".equals(provider)) {
+            log.warn("Voice OTP needs SMS_PROVIDER=hellio (currently '{}'); voice call to {} was not placed",
+                    provider, toE164);
+            return false;
+        }
+        if (!StringUtils.hasText(hellioApiKey)) {
+            log.warn("Hellio API key is not set (HELLIO_API_KEY); voice call to {} was not placed", toE164);
+            return false;
+        }
+        String digits = toE164 != null && toE164.startsWith("+") ? toE164.substring(1) : toE164;
+        var body = java.util.Map.of(
+                "recipients", java.util.List.of(digits),
+                "text", text,
+                "voice", "nova");
+        try {
+            ResponseEntity<String> response = exchangeForBody(
+                    "https://api.helliomessaging.com/v1/voice/send", body);
+            return logHellioOutcome("Voice", toE164, response);
+        } catch (RestClientException ex) {
+            log.error("Failed to place Hellio voice call to {}: {}", toE164, ex.getMessage());
+            return false;
+        }
+    }
+
+    private boolean logHellioOutcome(String channel, String to, ResponseEntity<String> response) {
+        String snippet = response.getBody() == null
+                ? ""
+                : response.getBody().substring(0, Math.min(300, response.getBody().length()));
+        if (response.getStatusCode().is2xxSuccessful()) {
+            log.info("Hellio {} to {} -> HTTP {} {}", channel, to, response.getStatusCode().value(), snippet);
+            return true;
+        }
+        log.error("Hellio {} to {} rejected -> HTTP {} {} (check sender ID approval/balance/key)",
+                channel, to, response.getStatusCode().value(), snippet);
+        return false;
+    }
+
+    /** POSTs JSON with Bearer auth and returns status+body without throwing on error statuses. */
+    private ResponseEntity<String> exchangeForBody(String uri, Object body) {
+        return restClient.post()
+                .uri(uri)
                 .header("Authorization", "Bearer " + hellioApiKey)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
-                .retrieve()
-                .toEntity(String.class);
-        log.info("Hellio SMS to {} -> HTTP {}", to, response.getStatusCode().value());
-        return response.getStatusCode().is2xxSuccessful();
+                .exchange((req, res) -> {
+                    byte[] bytes = res.getBody() == null ? new byte[0] : res.getBody().readAllBytes();
+                    return ResponseEntity.status(res.getStatusCode())
+                            .contentType(res.getHeaders().getContentType())
+                            .body(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                });
     }
 
     private boolean sendTwilio(String to, String message) {

@@ -38,6 +38,7 @@ public class EmailOtpService {
     public static final String PURPOSE_PHONE_CHANGE = "PHONE_CHANGE";
     public static final String CHANNEL_EMAIL = "EMAIL";
     public static final String CHANNEL_SMS = "SMS";
+    public static final String CHANNEL_VOICE = "VOICE";
 
     private static final Logger log = LoggerFactory.getLogger(EmailOtpService.class);
     private static final Duration CODE_TTL = Duration.ofMinutes(10);
@@ -97,9 +98,9 @@ public class EmailOtpService {
     /** Issues a fresh code (invalidating previous active ones for the purpose) and delivers it. */
     @Transactional
     public void sendCode(User user, String purpose, String target, String channel) {
-        String destination = CHANNEL_SMS.equals(channel)
-                ? target.trim()
-                : target.trim().toLowerCase();
+        String destination = CHANNEL_EMAIL.equals(channel)
+                ? target.trim().toLowerCase()
+                : target.trim();
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         for (EmailVerificationCode previous : codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(
                 user.getId(), purpose)) {
@@ -122,6 +123,9 @@ public class EmailOtpService {
         }
         if (CHANNEL_SMS.equals(channel)) {
             smsSender.send(destination, "Your HandyGrid code is " + rawCode + ". It expires in 10 minutes.");
+        } else if (CHANNEL_VOICE.equals(channel)) {
+            smsSender.sendVoice(destination,
+                    "Your HandyGrid verification code is " + rawCode + ". I repeat, " + rawCode + ".");
         } else {
             sendMail(
                     destination,

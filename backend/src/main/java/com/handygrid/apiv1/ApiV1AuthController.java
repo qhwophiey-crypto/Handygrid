@@ -337,20 +337,21 @@ public class ApiV1AuthController {
                 : EmailOtpService.PURPOSE_EMAIL_VERIFICATION;
         String target = body == null || body.target() == null ? "" : body.target().trim().toLowerCase();
 
-        if ("SMS".equals(channel)) {
-            // SMS codes go to the phone already on the account; the request
-            // target remains the account email so the UI needs no extra input.
-            User smsUser = EmailOtpService.PURPOSE_EMAIL_CHANGE.equals(purpose)
+        if ("SMS".equals(channel) || "VOICE".equals(channel)) {
+            // SMS/voice codes go to the phone already on the account; the
+            // request target remains the account email so the UI needs no
+            // extra input. Voice needs no registered SMS sender ID.
+            User phoneUser = EmailOtpService.PURPOSE_EMAIL_CHANGE.equals(purpose)
                     ? ApiV1UserMapper.requireUser(userRepository, authentication)
                     : userRepository.findByEmailIgnoreCase(target).orElse(null);
-            if (smsUser == null || !StringUtils.hasText(smsUser.getPhoneNumber())) {
+            if (phoneUser == null || !StringUtils.hasText(phoneUser.getPhoneNumber())) {
                 // Neutral: never reveal whether the account/number exists.
                 return Map.of("retryAfterSeconds", 30);
             }
-            if (emailOtpService.hasRecentCode(smsUser, purpose, Duration.ofSeconds(30))) {
+            if (emailOtpService.hasRecentCode(phoneUser, purpose, Duration.ofSeconds(30))) {
                 throw ApiV1Exception.rateLimited("Wait a moment before requesting another code.", 30);
             }
-            emailOtpService.sendCode(smsUser, purpose, smsUser.getPhoneNumber(), EmailOtpService.CHANNEL_SMS);
+            emailOtpService.sendCode(phoneUser, purpose, phoneUser.getPhoneNumber(), channel);
             return Map.of("retryAfterSeconds", 30);
         }
         if (!"EMAIL".equals(channel)) {

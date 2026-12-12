@@ -130,8 +130,9 @@ Synced 2026-12-12 from the standalone repositories:
   confirmation, phone-change confirmation and password-reset links use real
   6-digit codes (10-minute expiry, 5-attempt limit, 30s resend cooldown)
   delivered over SMTP (`MAIL_*` env vars) or SMS (Hellio/Africa's
-  Talking/Twilio via `SMS_PROVIDER` — the verify screen has an Email/Text
-  (SMS) toggle). Without a provider configured, the `local` profile logs
+  Talking/Twilio via `SMS_PROVIDER` — the verify screen has an
+  Email/Text (SMS)/Voice call toggle; Hellio voice calls need no
+  registered SMS sender ID). Without a provider configured, the `local` profile logs
   codes to the backend console instead (`app.otp.log-codes`);
   `GET /api/v1/health` reports `mailConfigured`/`smsConfigured`/`otpLogCodes`
   for diagnosis. `backend/run-dev.ps1` prompts securely for Gmail + Hellio

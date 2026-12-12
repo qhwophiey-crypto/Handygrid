@@ -60,6 +60,27 @@ class SmsOtpSenderTest {
     }
 
     @Test
+    void hellioVoiceSendPostsTextWithBearerAuthAndDigitsOnlyRecipient() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        SmsOtpSender sender = new SmsOtpSender(
+                builder.build(), "hellio", "sandbox", "", "", "", "", "", "hellio-test-key", "Hellio");
+
+        server.expect(requestTo("https://api.helliomessaging.com/v1/voice/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", "Bearer hellio-test-key"))
+                .andExpect(content().string(containsString("\"recipients\":[\"233241112233\"]")))
+                .andExpect(content().string(containsString("I repeat, 123456")))
+                .andRespond(withSuccess(
+                        "{\"data\":{\"reference\":\"9f8c1a2b\",\"status\":\"queued\"}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(sender.sendVoice("+233241112233",
+                "Your HandyGrid verification code is 123456. I repeat, 123456.")).isTrue();
+        server.verify();
+    }
+
+    @Test
     void hellioWithoutApiKeyIsNotConfigured() {
         RestClient client = RestClient.builder().build();
         SmsOtpSender sender = new SmsOtpSender(client, "hellio", "sandbox", "", "", "", "", "", "", "Hellio");

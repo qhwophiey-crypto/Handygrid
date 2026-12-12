@@ -103,6 +103,25 @@ class EmailOtpServiceTest {
     }
 
     @Test
+    void sendCodeVoiceStoresChannelAndCallsVoiceSender() {
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+
+        service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_VOICE);
+
+        ArgumentCaptor<EmailVerificationCode> saved = ArgumentCaptor.forClass(EmailVerificationCode.class);
+        verify(codes).save(saved.capture());
+        ArgumentCaptor<String> spoken = ArgumentCaptor.forClass(String.class);
+        verify(smsSender).sendVoice(org.mockito.ArgumentMatchers.eq(PHONE), spoken.capture());
+
+        String voicedCode = extractCode(spoken.getValue());
+        assertThat(saved.getValue().getCodeHash()).isEqualTo(jwt.sha256Hex(voicedCode));
+        assertThat(saved.getValue().getChannel()).isEqualTo("VOICE");
+        assertThat(saved.getValue().getTarget()).isEqualTo(PHONE);
+        assertThat(spoken.getValue()).contains("I repeat, " + voicedCode);
+    }
+
+    @Test
     void verifyCodeAcceptsCorrectCodeAndConsumesIt() {
         EmailVerificationCode code = activeCode("123456", 0, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
         when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(

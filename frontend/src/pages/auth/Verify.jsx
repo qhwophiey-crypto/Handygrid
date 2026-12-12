@@ -143,7 +143,9 @@ export default function Verify() {
       setCodeError(
         resendChannel === 'SMS'
           ? 'New code sent — check your texts.'
-          : 'New code sent — check your inbox.',
+          : resendChannel === 'VOICE'
+            ? 'We are calling you now — listen for the code.'
+            : 'New code sent — check your inbox.',
       )
     } catch (error) {
       if (error.status === 429) {
@@ -284,10 +286,26 @@ export default function Verify() {
               >
                 Text (SMS)
               </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${
+                  channel === 'VOICE' ? 'btn-primary' : 'btn-outline-primary'
+                }`}
+                aria-pressed={channel === 'VOICE'}
+                onClick={() => switchChannel('VOICE')}
+                disabled={resending || succeeded}
+              >
+                Voice call
+              </button>
             </div>
             {channel === 'SMS' ? (
               <p className="small text-muted mb-3">
                 We&apos;ll text the code to the phone number on your account.
+              </p>
+            ) : null}
+            {channel === 'VOICE' ? (
+              <p className="small text-muted mb-3">
+                We&apos;ll call your phone and read the code aloud.
               </p>
             ) : null}
             <CodeInput
