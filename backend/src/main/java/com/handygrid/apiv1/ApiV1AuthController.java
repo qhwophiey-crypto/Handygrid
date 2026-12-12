@@ -56,11 +56,10 @@ import org.springframework.web.server.ResponseStatusException;
  * also accepts a {refreshToken} body for non-browser clients. All business
  * logic is delegated to the existing {@link AuthService}.
  *
- * Demo limitations (documented, no mail/SMS infra yet): verification codes are
- * accepted when 6 digits ("000000" simulates expiry, mirroring the MSW mock),
- * email-change confirmation does not mutate the email (the JWT subject is the
- * old email until tokens are re-issued), and password-reset tokens are logged
- * server-side instead of emailed.
+ * Email OTPs are real: issued, hashed and delivered by EmailOtpService over
+ * SMTP when MAIL_* is configured, and logged to the console in the local
+ * profile (app.otp.log-codes) so the demo works without a mail server.
+ * Phone/SMS codes remain a demo stub (any 6 digits) — no SMS provider yet.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -78,6 +77,7 @@ public class ApiV1AuthController {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
+    private final EmailOtpService emailOtpService;
 
     public ApiV1AuthController(
             AuthService authService,
@@ -86,7 +86,8 @@ public class ApiV1AuthController {
             PasswordResetTokenRepository passwordResetTokenRepository,
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
-            ObjectMapper objectMapper) {
+            ObjectMapper objectMapper,
+            EmailOtpService emailOtpService) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
@@ -94,6 +95,7 @@ public class ApiV1AuthController {
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
         this.objectMapper = objectMapper;
+        this.emailOtpService = emailOtpService;
     }
 
     public record ProviderBody(
@@ -196,6 +198,8 @@ public class ApiV1AuthController {
         // Register never logs the frontend in (it routes to verification);
         // the tokens AuthService mints here are discarded by this adapter.
         authService.register(request, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
+        userRepository.findByEmailIgnoreCase(email).ifPresent(user ->
+                emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email));
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("status", "PENDING");
@@ -273,18 +277,27 @@ public class ApiV1AuthController {
     @PostMapping("/verify-email")
     public ResponseEntity<Void> verifyEmail(@RequestBody VerifyEmailBody body, Authentication authentication) {
         checkCode(body == null ? null : body.code());
+        String email = body == null || body.email() == null ? "" : body.email().trim().toLowerCase();
         if (body != null && "EMAIL_CHANGE".equals(body.purpose())) {
-            ApiV1UserMapper.requireUser(userRepository, authentication);
-            // Demo stub: delivery/re-keying is not wired yet, and mutating the
-            // email would orphan the current JWT (subject = old email).
+            User user = ApiV1UserMapper.requireUser(userRepository, authentication);
+            emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_CHANGE, email, body.code());
+            if (!email.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmailIgnoreCase(email)) {
+                throw new ApiV1Exception(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email address already exists.");
+            }
+            // The access token's subject is the old email; the frontend's
+            // refresh interceptor recovers by minting a fresh token (new
+            // subject) from the refresh cookie on the next 401.
+            user.setEmail(email);
+            user.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
+            userRepository.save(user);
             return ResponseEntity.noContent().build();
         }
-        String email = body == null || body.email() == null ? "" : body.email().trim().toLowerCase();
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> ApiV1Exception.notFound("We could not find that account."));
         if (user.getEmailVerifiedAt() != null) {
             throw new ApiV1Exception(HttpStatus.CONFLICT, "VERIFICATION_ALREADY_USED", "That email is already verified.");
         }
+        emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email, body.code());
         user.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
         userRepository.save(user);
         return ResponseEntity.noContent().build();
@@ -312,8 +325,37 @@ public class ApiV1AuthController {
     }
 
     @PostMapping("/resend")
-    public Map<String, Object> resend(@RequestBody(required = false) ResendBody body) {
-        // Demo stub: no SMS/email provider wired; always arms the cooldown.
+    public Map<String, Object> resend(
+            @RequestBody(required = false) ResendBody body, Authentication authentication) {
+        String channel = body == null || body.channel() == null ? "EMAIL" : body.channel();
+        if (!"EMAIL".equalsIgnoreCase(channel)) {
+            // SMS delivery is not wired; keep the neutral cooldown response.
+            return Map.of("retryAfterSeconds", 30);
+        }
+        String purpose = body != null && "EMAIL_CHANGE".equalsIgnoreCase(body.purpose())
+                ? EmailOtpService.PURPOSE_EMAIL_CHANGE
+                : EmailOtpService.PURPOSE_EMAIL_VERIFICATION;
+        String target = body == null || body.target() == null ? "" : body.target().trim().toLowerCase();
+        User user;
+        if (EmailOtpService.PURPOSE_EMAIL_CHANGE.equals(purpose)) {
+            user = ApiV1UserMapper.requireUser(userRepository, authentication);
+            if (target.isBlank()) {
+                target = user.getEmail();
+            }
+        } else {
+            Optional<User> found = target.isBlank()
+                    ? Optional.empty()
+                    : userRepository.findByEmailIgnoreCase(target);
+            if (found.isEmpty()) {
+                // Neutral: never reveal whether the account exists.
+                return Map.of("retryAfterSeconds", 30);
+            }
+            user = found.get();
+        }
+        if (emailOtpService.hasRecentCode(user, purpose, target, Duration.ofSeconds(30))) {
+            throw ApiV1Exception.rateLimited("Wait a moment before requesting another code.", 30);
+        }
+        emailOtpService.sendCode(user, purpose, target);
         return Map.of("retryAfterSeconds", 30);
     }
 
@@ -329,9 +371,7 @@ public class ApiV1AuthController {
             token.setTokenHash(jwtTokenProvider.sha256Hex(rawToken));
             token.setExpiresAt(LocalDateTime.now(ZoneOffset.UTC).plusMinutes(30));
             passwordResetTokenRepository.save(token);
-            // Dev-only delivery: there is no mail provider yet, so the token
-            // is logged where the developer running the backend can read it.
-            log.info("Password reset token for {}: {} (expires in 30 minutes)", email, rawToken);
+            emailOtpService.sendPasswordResetEmail(user, rawToken);
         });
         // Neutral response either way: never reveal whether the account exists.
         return ResponseEntity.noContent().build();
@@ -389,7 +429,7 @@ public class ApiV1AuthController {
         if (!newEmail.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmailIgnoreCase(newEmail)) {
             throw new ApiV1Exception(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email address already exists.");
         }
-        // Demo stub: code delivery not wired; confirm via /auth/verify-email purpose=EMAIL_CHANGE.
+        emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_CHANGE, newEmail);
         return ResponseEntity.noContent().build();
     }
 
@@ -501,11 +541,10 @@ public class ApiV1AuthController {
     }
 
     private void checkCode(String code) {
+        // Format gate only; expiry/attempt rules live in EmailOtpService for
+        // email purposes. (Phone codes remain a demo stub — no SMS provider.)
         if (code == null || !code.matches("\\d{6}")) {
             throw ApiV1Exception.validationField("code", "Enter the 6-digit code from your email.");
-        }
-        if ("000000".equals(code)) {
-            throw new ApiV1Exception(HttpStatus.GONE, "VERIFICATION_EXPIRED", "That code has expired. Request a new one.");
         }
     }
 

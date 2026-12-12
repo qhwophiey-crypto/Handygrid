@@ -22,3 +22,6 @@ app:
   # and address forms have data on a fresh in-memory database. Local only.
   demo-seed:
     enabled: true
+  otp:
+    # Local demo without SMTP: print OTP codes and reset tokens to the console.
+    log-codes: true

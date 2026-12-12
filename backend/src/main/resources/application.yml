@@ -24,6 +24,18 @@ spring:
     baseline-on-migrate: true
     baseline-version: 8
 
+  # Outbound email for OTP codes and password-reset links. Leave MAIL_HOST
+  # empty to disable real sending (codes are then only logged when
+  # app.otp.log-codes is on, e.g. the local profile).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:true}
+
 server:
   port: ${SERVER_PORT:8080}
 
@@ -45,6 +57,16 @@ app:
 
     google-maps:
       api-key: ${GOOGLE_MAPS_API_KEY:}
+
+  mail-from: ${MAIL_FROM:no-reply@handygrid.gh}
+
+  otp:
+    # Dev-only: log OTP codes (and reset tokens) to the console so the local
+    # demo can be completed without an SMTP server. Never enable in production.
+    log-codes: ${OTP_LOG_CODES:false}
+
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:5173}
 
 springdoc:
   swagger-ui:

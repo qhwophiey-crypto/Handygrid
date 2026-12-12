@@ -30,8 +30,11 @@ public class ApiV1ExceptionHandler {
         for (ApiV1Exception.FieldError fe : ex.getFieldErrors()) {
             errors.add(Map.of("field", fe.field(), "message", fe.message()));
         }
-        return ResponseEntity.status(ex.getStatus())
-                .body(body(ex.getCode(), ex.getMessage(), errors));
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(ex.getStatus());
+        if (ex.getRetryAfterSeconds() != null) {
+            response.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        return response.body(body(ex.getCode(), ex.getMessage(), errors));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

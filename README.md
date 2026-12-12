@@ -70,9 +70,11 @@ To run the UI against the **real backend** instead of the MSW mocks:
 3. Run `npm run dev`, then register/login in the UI. The backend exposes the
    frontend's `/api/v1` contract (auth + cookie refresh, account, addresses,
    geography, catalog search, health) via its `apiv1` adapter package.
-   Local-demo stubs: verification codes accept any 6 digits (`000000`
-   simulates expiry), and password-reset tokens are printed in the backend
-   log instead of emailed (no mail/SMS provider wired yet).
+   Registration sends a real 6-digit OTP code by email when SMTP is
+   configured (`MAIL_*` env vars — see `backend/.env.example`); on the
+   `local` profile the code is printed in the backend console instead, so
+   grab it from the log to complete verification. Password-reset links work
+   the same way. Phone/SMS codes remain a demo stub.
 
 ## Environment variables
 
@@ -108,7 +110,7 @@ Synced 2026-12-12 from the standalone repositories:
 - **Backend** (`HandGrid---Backend` @ `8d62315`): booking, messaging, calls,
   payments, wallet, tracking, plus the completed location-management,
   provider-management and paginated user-search modules. Flyway migrations
-  are reconciled through V13 — **use a fresh database** (or repair Flyway
+  are reconciled through V16 — **use a fresh database** (or repair Flyway
   history) if your local DB still has the old V9/V10 location migrations.
   JWT + Flyway + WebSocket preserved. Central's machine-path-free
   `gradle.properties` is kept (upstream had re-pinned a developer JDK path).
@@ -124,6 +126,12 @@ Synced 2026-12-12 from the standalone repositories:
   `/users/me`, addresses, regions/cities, sessions, catalog search, health)
   delegating to the existing services — set `VITE_USE_MOCKS=false` to run the
   UI against it (see Quick start). Admin UI remains mock/demo-backed.
+- **Email OTP**: registration verification, email-change confirmation and
+  password-reset links are real emailed codes (6-digit, 10-minute expiry,
+  5-attempt limit, 30s resend cooldown) sent over SMTP from `MAIL_*` env vars
+  (see `backend/.env.example`). Without SMTP configured, the `local` profile
+  logs codes to the backend console instead (`app.otp.log-codes`). Phone/SMS
+  codes remain a demo stub — no SMS provider wired yet.
 - **Dashboard TS app** (`dashboard-ts/`): the separate TypeScript customer
   dashboard that lives at the root of the standalone frontend repo, preserved
   as its own Vite app (`npm run build` = `tsc -b && vite build`).

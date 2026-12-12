@@ -17,16 +17,28 @@ public class ApiV1Exception extends RuntimeException {
     private final HttpStatus status;
     private final String code;
     private final List<FieldError> fieldErrors;
+    private final Integer retryAfterSeconds;
 
     public ApiV1Exception(HttpStatus status, String code, String message) {
-        this(status, code, message, List.of());
+        this(status, code, message, List.of(), null);
     }
 
     public ApiV1Exception(HttpStatus status, String code, String message, List<FieldError> fieldErrors) {
+        this(status, code, message, fieldErrors, null);
+    }
+
+    public ApiV1Exception(
+            HttpStatus status, String code, String message, List<FieldError> fieldErrors, Integer retryAfterSeconds) {
         super(message);
         this.status = status;
         this.code = code;
         this.fieldErrors = fieldErrors == null ? List.of() : List.copyOf(fieldErrors);
+        this.retryAfterSeconds = retryAfterSeconds;
+    }
+
+    public static ApiV1Exception rateLimited(String message, int retryAfterSeconds) {
+        return new ApiV1Exception(
+                HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", message, List.of(), retryAfterSeconds);
     }
 
     public static ApiV1Exception validation(List<FieldError> errors) {
@@ -55,5 +67,9 @@ public class ApiV1Exception extends RuntimeException {
 
     public List<FieldError> getFieldErrors() {
         return fieldErrors;
+    }
+
+    public Integer getRetryAfterSeconds() {
+        return retryAfterSeconds;
     }
 }
