@@ -1,18 +1,27 @@
 /**
- * Owner: Member 2 (Design System)
- * Purpose: Browser-synced theme provider.
- * Automatically switches between the White ('light') theme and the Dark Blue ('dark')
- * theme based on the user's browser/OS `prefers-color-scheme` setting in real time,
- * while also allowing the user to toggle or re-sync from the navigation bar.
+ * Owner: Member 2 (Design System) & Member 1 (Integration)
+ * Purpose: Browser-synced theme provider (merged APIs, ADR-007).
+ * Preference-based like hooks/useTheme: 'system' | 'light' | 'dark' persisted
+ * under 'handygrid.theme' (the legacy 'hg-theme' key is mirrored for
+ * components ported from the discovery branch). Exposes the team surface
+ * ({ theme, isDark, mode, toggleTheme, resetToSystem }) and the ported
+ * surface ({ theme, setTheme, toggleTheme }).
  */
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+const STORAGE_KEY = 'handygrid.theme';
+const LEGACY_KEY = 'hg-theme';
+const PREFERENCES = ['system', 'light', 'dark'];
 
 const ThemeContext = createContext({
   theme: 'light',
   isDark: false,
   mode: 'system',
-  toggleTheme: () => { },
-  resetToSystem: () => { },
+  preference: 'system',
+  toggleTheme: () => {},
+  setTheme: () => {},
+  setPreference: () => {},
+  resetToSystem: () => {},
 });
 
 function getSystemTheme() {
@@ -20,62 +29,76 @@ function getSystemTheme() {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+function getStoredPreference() {
+  try {
+    const stored =
+      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_KEY);
+    return PREFERENCES.includes(stored) ? stored : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
 export function ThemeProvider({ children }) {
+  const [preference, setPreferenceState] = useState(getStoredPreference);
   const [systemTheme, setSystemTheme] = useState(getSystemTheme);
-  // `override` is null by default so the site follows the browser theme automatically.
-  const [override, setOverride] = useState(null);
+
+  const theme = preference === 'system' ? systemTheme : preference;
+  const isDark = theme === 'dark';
 
   useEffect(() => {
-    if (!window.matchMedia) return undefined;
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
     const handleChange = (event) => {
-      const nextSystem = event.matches ? 'dark' : 'light';
-      setSystemTheme(nextSystem);
-      // Whenever the user changes their browser/OS theme, follow it automatically.
-      setOverride(null);
+      setSystemTheme(event.matches ? 'dark' : 'light');
     };
-
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
 
-  const theme = override || systemTheme;
-  const isDark = theme === 'dark';
-
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', theme);
     root.setAttribute('data-bs-theme', theme);
+    root.setAttribute('data-theme', theme);
+    root.style.colorScheme = theme;
 
     const themeColorMeta = document.querySelector('meta[name="theme-color"]');
     if (themeColorMeta) {
-      themeColorMeta.setAttribute('content', isDark ? '#071733' : '#0b3d91');
+      themeColorMeta.setAttribute('content', isDark ? '#141a2a' : '#f2f5f9');
     }
   }, [theme, isDark]);
 
-  const toggleTheme = () => {
-    setOverride((current) => {
-      const active = current || systemTheme;
-      return active === 'dark' ? 'light' : 'dark';
-    });
-  };
+  const setPreference = useCallback((next) => {
+    const value = PREFERENCES.includes(next) ? next : 'system';
+    try {
+      if (value === 'system') {
+        window.localStorage.removeItem(STORAGE_KEY);
+        window.localStorage.removeItem(LEGACY_KEY);
+      } else {
+        window.localStorage.setItem(STORAGE_KEY, value);
+        window.localStorage.setItem(LEGACY_KEY, value);
+      }
+    } catch {
+      /* storage unavailable: preference just won't persist */
+    }
+    setPreferenceState(value);
+  }, []);
 
-  const resetToSystem = () => setOverride(null);
-
-  return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        isDark,
-        mode: override ? 'manual' : 'system',
-        toggleTheme,
-        resetToSystem,
-      }}
-    >
-      {children}
-    </ThemeContext.Provider>
+  const value = useMemo(
+    () => ({
+      theme,
+      isDark,
+      mode: preference === 'system' ? 'system' : 'manual',
+      preference,
+      toggleTheme: () => setPreference(theme === 'dark' ? 'light' : 'dark'),
+      setTheme: (next) => setPreference(next),
+      setPreference,
+      resetToSystem: () => setPreference('system'),
+    }),
+    [theme, isDark, preference, setPreference],
   );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {

@@ -1,0 +1,754 @@
+// Global styles beyond Bootstrap: browser surfaces the base theme does not
+// cover (craft floor: selection, caret, scrollbars, focus rings, tabular
+// numerals ship with browser defaults that belong to no design system —
+// theme them from the palette), plus the shared motion helpers.
+
+// Text selection and caret from the palette
+::selection {
+  background: var(--hg-primary);
+  color: var(--hg-primary-fg);
+}
+body {
+  caret-color: var(--hg-accent);
+}
+
+// Scrollbars (WebKit + standard)
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hg-input-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--hg-input-border);
+  border-radius: var(--hg-radius-full);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// Global focus ring: kente gold, 2px, offset — visible on every interactive
+// element (WCAG 2.2 AA focus-appearance; ring vs bg >= 3:1, verified).
+:focus-visible {
+  outline: var(--hg-focus-ring-width) solid var(--hg-ring);
+  outline-offset: var(--hg-focus-ring-offset);
+}
+
+// Session splash (PR #2): the "restoring your session" state guards render
+// while the boot refresh + GET /users/me settle. One authored motion moment —
+// a calm grid pulse; reduced motion gets a still mark (global media block).
+.hg-splash {
+  // A fixed, opaque overlay (PR #9): as in-flow content at 40vh it yielded
+  // to the auth layout with a full reflow (CLS 0.204 on the tall register
+  // card, measured). Overlaying changes nothing beneath it — the swap
+  // cannot shift, and the user never sees a flash of either page.
+  position: fixed;
+  inset: 0;
+  z-index: 1030;
+  background: var(--hg-bg);
+}
+// The showcase's bounded demo: static, transparent, inside its card (the
+// real boot splash is the overlay above).
+.hg-splash--inline {
+  position: static;
+  inset: auto;
+  z-index: auto;
+  background: transparent;
+  min-height: 16rem;
+}
+
+.hg-splash-mark {
+  animation: hg-grid-pulse var(--hg-motion-slow) var(--hg-ease-out) infinite
+    alternate;
+}
+@keyframes hg-grid-pulse {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
+// --- Auth composition (PR #3, AuthLayout): the split-screen memorable detail
+// (ui-spec §1) — a CSS-3D grid panel beside the calm form panel. Desktop-only
+// (< 992px the panel collapses away); the panel carries the surface's one
+// authored motion moment (layer drift + parallax via --hg-parallax-* vars set
+// by AuthLayout). The 3D depth lives on transform/translateZ only.
+.hg-grid-panel {
+  --hg-parallax-x: 0px;
+  --hg-parallax-y: 0px;
+  position: relative;
+  width: 42%;
+  max-width: 30rem;
+  min-height: 30rem;
+  margin-inline-end: 5%;
+  border-radius: var(--hg-radius-lg);
+  overflow: hidden;
+  background: var(--hg-primary);
+  color: var(--hg-primary-fg);
+  perspective: 900px;
+  box-shadow: var(--hg-shadow-3);
+}
+.hg-grid-layer {
+  position: absolute;
+  inset: -12% -8%;
+  background-image:
+    linear-gradient(
+      to right,
+      var(--hg-primary-fg) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, var(--hg-primary-fg) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.3;
+}
+.hg-grid-back {
+  transform: translateZ(-70px) scale(1.06) translate(var(--hg-parallax-x), var(--hg-parallax-y));
+  opacity: 0.14;
+}
+.hg-grid-mid {
+  transform: translateZ(-30px) scale(1.02)
+    translate(calc(var(--hg-parallax-x) * 1.6), calc(var(--hg-parallax-y) * 1.6));
+  opacity: 0.24;
+  animation: hg-grid-drift 16s ease-in-out infinite alternate;
+}
+.hg-grid-front {
+  transform: translateZ(0) translate(calc(var(--hg-parallax-x) * 2.4), calc(var(--hg-parallax-y) * 2.4));
+  opacity: 0.36;
+}
+@keyframes hg-grid-drift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 44px 22px;
+  }
+}
+.hg-grid-panel-brand {
+  position: relative;
+  z-index: 1;
+  margin: auto;
+  padding: var(--hg-space-8);
+  max-width: 26rem;
+}
+
+// Form-panel entrance (ui-spec §5): staggered 35 ms field entrances, one
+// group; reduced motion swaps to the global fade (media block at the bottom).
+.hg-auth-stagger .hg-auth-enter {
+  animation: hg-rise var(--hg-motion-normal) var(--hg-ease-out) backwards;
+}
+.hg-auth-stagger .hg-auth-enter:nth-child(2) {
+  animation-delay: 35ms;
+}
+.hg-auth-stagger .hg-auth-enter:nth-child(3) {
+  animation-delay: 70ms;
+}
+
+// --- Auth form rhythm (registration review: the fields read as one solid
+// stack). Form-level blocks get 1rem; the account field set adds group
+// separation so contact / security / consent scan as distinct parts.
+.hg-form-stack {
+  display: grid;
+  gap: var(--hg-space-4);
+}
+
+.hg-form-stack > .hg-auth-submit {
+  // grid gap + 0.5rem = 1.5rem before the primary action
+  margin-top: var(--hg-space-2);
+}
+
+.hg-auth-submit {
+  margin-top: var(--hg-space-6);
+}
+
+.hg-field-stack {
+  display: grid;
+  gap: var(--hg-space-4);
+}
+
+.hg-auth-section {
+  display: grid;
+  gap: var(--hg-space-4);
+}
+
+.hg-auth-section + .hg-auth-section {
+  margin-top: var(--hg-space-2);
+}
+
+/* Navy + white auth scheme (scoped like /admin): deep navy accents and a
+   navy grid panel in light mode; bright blue accents in dark mode. The
+   dark panel re-points --hg-primary-fg to white locally so its text and
+   grid lines stay readable on the medium-navy panel, without touching
+   button text colors elsewhere in the shell. */
+.hg-auth-shell {
+  --hg-brand: #1b3a6b;
+  --hg-brand-hover: #12294e;
+  --hg-primary: #1b3a6b;
+  --hg-iris-100: #dbe7f7;
+  --hg-iris-400: #2f5aa8;
+  --hg-iris-500: #24508f;
+  --hg-iris-600: #1b3a6b;
+  --hg-brand-soft: #dbe7f7;
+  --hg-border-blue: #bcd2ee;
+  --hg-primary-tint: #dbe7f7;
+  --hg-primary-tint-fg: #24508f;
+  --bs-link-color: #1b3a6b;
+  --bs-link-color-rgb: 27, 58, 107;
+  --bs-link-hover-color: #12294e;
+  --bs-link-hover-color-rgb: 18, 41, 78;
+}
+
+[data-bs-theme='dark'] .hg-auth-shell {
+  --hg-brand: #6ea8fe;
+  --hg-brand-hover: #8fbcff;
+  --hg-primary: #2f5aa8;
+  --hg-iris-400: #8fb0e8;
+  --hg-brand-soft: rgba(110, 168, 254, 0.16);
+  --hg-border-blue: rgba(110, 168, 254, 0.35);
+  --hg-primary-tint: rgba(110, 168, 254, 0.16);
+  --hg-primary-tint-fg: #bcd6ff;
+  --bs-link-color: #6ea8fe;
+  --bs-link-color-rgb: 110, 168, 254;
+  --bs-link-hover-color: #8fbcff;
+  --bs-link-hover-color-rgb: 143, 188, 255;
+}
+
+[data-bs-theme='dark'] .hg-grid-panel {
+  --hg-primary-fg: #ffffff;
+}
+
+/* Dark submit: bright blue with dark text (Bootstrap .btn-primary reads
+   --hg-primary, which stays panel-navy in this scope). */
+[data-bs-theme='dark'] .hg-auth-shell .btn-primary {
+  --bs-btn-bg: #6ea8fe;
+  --bs-btn-border-color: #6ea8fe;
+  --bs-btn-hover-bg: #8fbcff;
+  --bs-btn-hover-border-color: #8fbcff;
+  --bs-btn-active-bg: #6ea8fe;
+  --bs-btn-active-border-color: #6ea8fe;
+  --bs-btn-disabled-bg: #2f5aa8;
+  --bs-btn-disabled-border-color: #2f5aa8;
+  --bs-btn-disabled-color: #bcd6ff;
+}
+
+.hg-consent {
+  margin-top: var(--hg-space-2);
+}
+
+// --- Designed error screens (PR #3): calm, centred, one primary action.
+.hg-error-screen {
+  min-height: 60vh;
+}
+.hg-error-code {
+  line-height: 1;
+}
+
+// --- Registration (PR #4): the shared error summary and its field links.
+.hg-error-summary {
+  ul {
+    padding-inline-start: 1.25rem;
+  }
+}
+.hg-summary-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--hg-danger);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  &:focus-visible {
+    outline: var(--hg-focus-ring-width) solid var(--hg-ring);
+    outline-offset: var(--hg-focus-ring-offset);
+  }
+}
+
+// Live password checklist (ui-spec §4: no composition theatre).
+.hg-password-checklist {
+  font-size: 0.925rem;
+}
+.hg-rule-met {
+  color: var(--hg-success);
+}
+.hg-rule-unmet {
+  color: var(--hg-fg-muted);
+}
+.hg-rule-icon {
+  min-width: 1.1em;
+  text-align: center;
+}
+
+// --- Provider register (PR #4): kente-gold accent + copy (ui-spec §1).
+// `--hg-accent-fg` pairs with `--hg-accent` per theme (tokens.scss) so the
+// gold holds contrast in light and dark.
+.btn-accent {
+  background: var(--hg-accent);
+  color: var(--hg-accent-fg);
+  border: 1px solid transparent;
+  &:hover,
+  &:focus {
+    background: var(--hg-accent);
+    color: var(--hg-accent-fg);
+    filter: brightness(0.94);
+  }
+  &:disabled {
+    background: var(--hg-accent);
+    color: var(--hg-accent-fg);
+    opacity: 0.6;
+  }
+}
+
+// Step indicator (provider register, ui-spec §2): position + both labels,
+// current step announced via aria-current on the <li>.
+.hg-step-indicator {
+  --hg-step-size: 1.75rem;
+}
+.hg-step {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-1) var(--hg-space-3) var(--hg-space-1)
+    var(--hg-space-1);
+  border-radius: 999px;
+  background: var(--hg-surface);
+  color: var(--hg-fg-muted);
+}
+.hg-step-current {
+  background: var(--hg-accent);
+  color: var(--hg-accent-fg);
+}
+.hg-step-done {
+  color: var(--hg-success);
+}
+.hg-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hg-step-size);
+  height: var(--hg-step-size);
+  border-radius: 50%;
+  background: var(--hg-surface);
+  color: var(--hg-accent-text);
+  font-weight: 600;
+  .hg-step-current & {
+    background: var(--hg-accent-fg);
+    color: var(--hg-accent);
+  }
+}
+
+// Provider-type choice cards (step 2): one selection, whole card clickable.
+.hg-choice {
+  padding: var(--hg-space-3);
+  border: 1px solid var(--hg-border);
+  border-radius: var(--hg-radius-md);
+  cursor: pointer;
+  transition: border-color var(--hg-motion-fast) var(--hg-ease-out),
+    background-color var(--hg-motion-fast) var(--hg-ease-out);
+  &:hover {
+    border-color: var(--hg-accent);
+  }
+}
+.hg-choice-selected {
+  border-color: var(--hg-accent);
+  background: var(--hg-primary-tint);
+}
+
+// Step transitions (ui-spec §5): the incoming panel rises once; reduced
+// motion gets the global calm fade.
+.hg-step-panel {
+  animation: hg-rise var(--hg-motion-normal) var(--hg-ease-out);
+}
+
+// --- Verification (PR #5): the 6-box OTP input (ui-spec §4).
+.hg-otp-box {
+  width: 2.75rem;
+  height: 3.25rem;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  border-radius: var(--hg-field-radius, 0.5rem);
+  &:focus {
+    // The focused box carries the strongest affordance in the group.
+    border-color: var(--hg-primary);
+    box-shadow: 0 0 0 var(--hg-focus-ring-width) var(--hg-primary-tint);
+    outline: none;
+  }
+}
+
+// Wrong code: the boxes shake once (transform only, ui-spec §5); reduced
+// motion keeps the colour + aria feedback with no movement.
+.hg-otp-error .hg-otp-box {
+  border-color: var(--hg-danger);
+}
+.hg-otp-error {
+  animation: hg-shake 300ms var(--hg-ease-out);
+}
+
+// Success: the check draws itself next to the copy (stroke-dashoffset).
+.hg-otp-success .hg-otp-box {
+  border-color: var(--hg-success);
+}
+.hg-check-draw {
+  .hg-check-circle,
+  .hg-check-mark {
+    fill: none;
+    stroke: var(--hg-success);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hg-check-circle {
+    stroke-dasharray: 132;
+    stroke-dashoffset: 132;
+    animation: hg-draw 450ms var(--hg-ease-out) forwards;
+  }
+  .hg-check-mark {
+    stroke-dasharray: 36;
+    stroke-dashoffset: 36;
+    animation: hg-draw 300ms var(--hg-ease-out) 300ms forwards;
+  }
+}
+
+// The resend affordance reads as text, not a competing button.
+.hg-resend-link {
+  color: var(--hg-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  &:disabled {
+    color: var(--hg-fg-muted);
+    text-decoration: none;
+  }
+  &:focus-visible {
+    outline: var(--hg-focus-ring-width) solid var(--hg-ring);
+    outline-offset: var(--hg-focus-ring-offset);
+    border-radius: var(--hg-radius-sm, 0.25rem);
+  }
+}
+
+@keyframes hg-shake {
+  20% {
+    transform: translateX(-0.35rem);
+  }
+  40% {
+    transform: translateX(0.35rem);
+  }
+  60% {
+    transform: translateX(-0.2rem);
+  }
+  80% {
+    transform: translateX(0.2rem);
+  }
+}
+
+@keyframes hg-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Reduced motion (ui-spec §5): no shake, no draw animation — state changes
+// land instantly with the calm global fade.
+@media (prefers-reduced-motion: reduce) {
+  .hg-otp-error,
+  .hg-check-draw .hg-check-circle,
+  .hg-check-draw .hg-check-mark {
+    animation: none;
+  }
+  .hg-check-draw .hg-check-circle,
+  .hg-check-draw .hg-check-mark {
+    stroke-dashoffset: 0;
+  }
+}
+
+// Skip link (AppLayout) — visible on focus only
+.hg-skip-link {
+  position: absolute;
+  inset-inline-start: var(--hg-space-4);
+  top: var(--hg-space-4);
+  z-index: 1000;
+  padding: var(--hg-space-2) var(--hg-space-4);
+  background: var(--hg-primary);
+  color: var(--hg-primary-fg);
+  border-radius: var(--hg-radius-sm);
+  text-decoration: none;
+  transform: translateY(-200%);
+
+  &:focus-visible {
+    transform: none;
+  }
+}
+
+// Form fields on our tokens (fields are hand-rolled on Bootstrap's
+// form-floating; these point them at the --hg- component layer)
+.hg-field {
+  .form-control {
+    background: var(--hg-field-bg);
+    color: var(--hg-field-fg);
+    border-color: var(--hg-field-border);
+    border-radius: var(--hg-field-radius);
+    padding: var(--hg-field-padding-y) var(--hg-field-padding-x);
+
+    &:focus {
+      background: var(--hg-field-bg);
+      border-color: var(--hg-primary);
+      box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--hg-ring) 30%, transparent);
+    }
+
+    &.is-invalid {
+      border-color: var(--hg-danger);
+
+      &:focus {
+        box-shadow: 0 0 0 0.25rem color-mix(in oklch, var(--hg-danger) 30%, transparent);
+      }
+    }
+  }
+
+  .hg-field-error {
+    margin-top: var(--hg-space-1);
+    color: var(--hg-danger);
+    font-size: var(--hg-field-label-size);
+  }
+}
+
+// Outline-secondary: OUR tokens, not Bootstrap's default gray — the account
+// menu trigger and the small list-row buttons (Edit / Remove / Sign out)
+// ride this variant, and the stock gray failed AA on the sand surfaces.
+.btn-outline-secondary {
+  --bs-btn-color: var(--hg-fg-muted);
+  --bs-btn-border-color: var(--hg-border);
+  --bs-btn-hover-color: var(--hg-fg);
+  --bs-btn-hover-bg: var(--hg-surface-raised);
+  --bs-btn-hover-border-color: var(--hg-border-strong);
+  --bs-btn-active-color: var(--hg-fg);
+  --bs-btn-active-bg: var(--hg-surface-raised);
+  --bs-btn-active-border-color: var(--hg-border-strong);
+}
+
+// Password toggle inside the input group
+.hg-password-toggle {
+  --bs-btn-color: var(--hg-fg-muted);
+  --bs-btn-hover-color: var(--hg-fg);
+  --bs-btn-active-color: var(--hg-fg);
+  border: 1px solid var(--hg-field-border);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  background: var(--hg-field-bg);
+}
+
+// Submit button spinner breathing room
+.hg-spinner {
+  margin-inline-end: var(--hg-space-2);
+}
+
+// Tabular numerals wherever we show codes, amounts, counts
+.hg-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+// Motion helpers (grill Q29): transform/opacity only, exponential ease-out.
+// Entrances define a default-visible state first so nothing animates in from
+// off-screen under reduced motion.
+@keyframes hg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hg-rise {
+  animation: hg-rise var(--hg-motion-slow) var(--hg-ease-out) both;
+}
+
+// Reduced motion: calm alternatives, not merely "off" — instant state changes
+// with a short opacity cross-fade; no movement at all.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+// ─── Portal shells (PR #7) ────────────────────────────────────────────────
+// Registry-driven nav: a vertical rail beside the content on large screens,
+// a horizontally scrollable strip above it on small ones. NavLink carries
+// aria-current="page" for the active item; the visual state rides the same
+// .active class, so colour and announcement can never disagree.
+
+.hg-portal-nav {
+  // Small screens: one scrollable strip, edges faded so overflow reads as
+  // scrollable.
+  flex-direction: row;
+  overflow-x: auto;
+  padding-bottom: var(--hg-space-1);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+
+  @media (min-width: 992px) {
+    flex-direction: column;
+    width: 12.5rem;
+    overflow-x: visible;
+    position: sticky;
+    top: var(--hg-space-4);
+    padding-bottom: 0;
+  }
+}
+
+// Bootstrap's `.nav-pills .nav-link[.active]` is (0,3,0); these rules scope
+// under `.hg-portal-nav` to match it, and app.scss loads after bootstrap so
+// the token values win the source-order tie (the style check enforces it).
+.hg-portal-nav .hg-portal-nav-link {
+  color: var(--hg-fg-muted);
+  border-radius: var(--hg-radius-md);
+  padding: var(--hg-space-2) var(--hg-space-3);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hg-fg);
+    background: color-mix(in oklab, var(--hg-surface-raised), var(--hg-fg) 6%);
+  }
+
+  // "You are here" is a primary state, not an accent: green like every
+  // primary action (btn-primary); kente gold stays an accent (focus ring,
+  // provider register, the elevated badge) — ADR-017.
+  &.active {
+    color: var(--hg-primary-fg);
+    background: var(--hg-primary);
+  }
+
+  // Focus ring after the active colour, never lost under it.
+  &:focus-visible {
+    outline: 2px solid var(--hg-ring);
+    outline-offset: 2px;
+  }
+}
+
+// Page content beside the rail; never lets a wide table stretch the layout.
+.hg-portal-content {
+  min-width: 0;
+  padding-top: var(--hg-space-2);
+
+  @media (min-width: 992px) {
+    padding-top: 0;
+  }
+}
+
+// Account menu (ui-spec §2: content → account menu).
+.hg-account-menu .dropdown-menu {
+  min-width: 16rem;
+  max-width: 100%;
+}
+
+.hg-account-avatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: 0.8rem;
+  background: color-mix(in oklab, var(--hg-accent), var(--hg-surface-raised) 72%);
+  color: var(--hg-fg);
+}
+
+// Accent badge used by account surfaces ("this device", "default"):
+// readable in both themes, clearly distinct from nav and links.
+.hg-badge-elevated {
+  color: var(--hg-amber-700);
+  background: color-mix(in oklab, var(--hg-amber-400), transparent 78%);
+  border: 1px solid color-mix(in oklab, var(--hg-amber-600), transparent 55%);
+  border-radius: var(--hg-radius-full);
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 0.1rem 0.45rem;
+  text-transform: uppercase;
+}
+
+.hg-verification-banner {
+  border-color: color-mix(in oklab, var(--hg-warning-400), transparent 35%);
+  background: color-mix(in oklab, var(--hg-warning-400), var(--hg-surface-raised) 86%);
+}
+
+// ─── Photo cropper (PR #8) ───────────────────────────────────────────────
+// The crop viewport: the drag surface reads as interactive and bounded.
+.hg-crop-preview {
+  border: 2px solid var(--hg-border);
+  background-repeat: no-repeat;
+  box-shadow: var(--hg-shadow-1);
+}
+
+// ─── Mobile touch targets (PR #9, assignment bar: ≥ 44 px) ────────────────
+// The audit (scripts/audit-touch-targets.mjs, 375 px) found buttons at 38 px,
+// nav items at 40 px and inline links at 20–24 px. On touch screens every
+// interactive element gets a ≥ 44 px hit box; the visual rhythm stays intact
+// (padding absorbs the growth, labels stay put).
+@media (max-width: 767.98px) {
+  .btn {
+    min-height: 44px;
+  }
+
+  // Buttons grow tall AND wide enough for a thumb ("Edit" was 43 px wide).
+  .btn {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  header a[href="/"],
+  .hg-skip-link {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .hg-portal-nav a {
+    min-height: 44px;
+    align-items: center;
+  }
+
+  // Inline text links anywhere in main content (Forgot your password?,
+  // Terms, switch-auth links, account cross-links…): inline-flex keeps them
+  // in-flow while the hit box grows.
+  main a:not(.btn) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  // ...except links inside a sentence. Giving each consent line a 44 px
+  // inline-flex box turned the label into two 44 px-tall rows and opened a
+  // visual gap between "…and the" and "Privacy Policy". Sentence links keep
+  // normal inline flow (WCAG 2.5.8's inline exception); the surrounding
+  // label text isn't a link target.
+  main .form-check-label a:not(.btn) {
+    display: inline;
+    min-height: 0;
+    align-items: initial;
+  }
+}
+
+// ─── Lazy-page skeleton (PR #9) ───────────────────────────────────────────
+// Reserves the auth card's height while the lazy page chunk loads: the
+// panel is vertically centred, so the residual delta splits both ways and
+// CLS stays under the 0.1 budget (measured 0.204 before).
+/** The whole placeholder card in ONE element: form-shaped bars drawn
+with layered gradients, sized to a typical auth card. */
+.hg-auth-skeleton {
+  min-height: 34rem;
+  max-width: 26rem;
+  margin-inline: auto;
+  border: 1px solid var(--hg-border);
+  border-radius: var(--hg-radius-lg);
+  background:
+    linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 62%, transparent 62%) 0 8% / 100% 1.75rem no-repeat,
+    linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 92%, transparent 92%) 0 14% / 100% 0.875rem no-repeat,
+    linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 100%, transparent 100%) 0 20% / 100% 3.5rem no-repeat,
+    linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 100%, transparent 100%) 0 28% / 100% 3.5rem no-repeat,
+    linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 100%, transparent 100%) 0 36% / 100% 3.5rem no-repeat,
+    linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 47%, transparent 47%) 0 46% / 100% 3.5rem no-repeat,
+    var(--hg-surface);
+  box-shadow: var(--hg-shadow-1);
+}

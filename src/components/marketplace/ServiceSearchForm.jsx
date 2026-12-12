@@ -43,7 +43,7 @@ export default function ServiceSearchForm({ initialQuery = '', initialLocation =
                 id={`${uid}-service`}
                 type="text"
                 className="form-control"
-                placeholder="e.g. plumber, photographer, cleaning"
+               
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 list={`${uid}-service-options`}
@@ -68,7 +68,7 @@ export default function ServiceSearchForm({ initialQuery = '', initialLocation =
                 id={`${uid}-location`}
                 type="text"
                 className="form-control"
-                placeholder="e.g. Accra, Kumasi, Tamale"
+               
                 value={location}
                 onChange={(event) => setLocation(event.target.value)}
                 list={`${uid}-location-options`}

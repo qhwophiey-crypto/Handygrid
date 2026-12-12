@@ -1,0 +1,191 @@
+// The shared visual contract — three layers, prefixed --hg- (ADR-002).
+// Layer 1 primitives (raw values) → Layer 2 semantic (purpose) →
+// Layer 3 component. Palette: the Tokyo (tokyo-free-white) scheme from the
+// preferred admin template — periwinkle #5569ff primary, cool mist neutrals,
+// #223354 ink, status colours from the template's themeColors — hand-mapped
+// here and in theme.scss's hex block (keep the two in sync).
+//
+// Dark theme overrides only Layers 2–3 (primitives stay themeless).
+
+:root {
+  // ===================================================================
+  // Layer 1 — primitives (raw values)
+  // ===================================================================
+
+  // Periwinkle — primary (template #5569ff)
+  --hg-iris-100: #e9ecff;
+  --hg-iris-400: #97a5ff;
+  --hg-iris-450: #aab4ff;
+  --hg-iris-500: #6b7dff;
+  --hg-iris-600: #5569ff;
+  --hg-iris-700: #3f51e8;
+  --hg-iris-900: #1e2a7a;
+
+  // Amber — accent (template warning #FFA319, darkened for light-theme text)
+  --hg-amber-400: #ffa319;
+  --hg-amber-600: #e08a00;
+  --hg-amber-700: #a35f00;
+
+  // Cool neutrals — light surfaces (template body #f2f5f9)
+  --hg-mist-50: #f2f5f9;
+  --hg-mist-100: #e6e9ef;
+  --hg-mist-300: #c7ccd6;
+  --hg-slate-700: #4b5563;
+  --hg-slate-900: #223354;
+
+  // Cool neutrals — dark surfaces
+  --hg-charcoal-800: #273149;
+  --hg-charcoal-900: #1c2438;
+  --hg-charcoal-950: #141a2a;
+
+  // Lines: 300/700 = decorative separators; 400/600 = control boundaries
+  // (WCAG 1.4.11 requires >= 3:1 for control boundaries only)
+  --hg-line-300: #e6e9ef;
+  --hg-line-400: #a8b0bd;
+  --hg-line-600: #6b7484;
+  --hg-line-700: #333d54;
+
+  // Status scales (600 for light-theme text, 400 for dark-theme text)
+  --hg-success-400: #57ca22;
+  --hg-success-600: #2a8513;
+  --hg-danger-400: #ff5d78;
+  --hg-danger-600: #d51f42;
+  --hg-warning-400: #ffa319;
+  --hg-warning-600: #9a5b00;
+  --hg-info-400: #33c2ff;
+  --hg-info-600: #0a72b4;
+
+  // Spacing (4px base)
+  --hg-space-1: 0.25rem;
+  --hg-space-2: 0.5rem;
+  --hg-space-3: 0.75rem;
+  --hg-space-4: 1rem;
+  --hg-space-5: 1.25rem;
+  --hg-space-6: 1.5rem;
+  --hg-space-8: 2rem;
+  --hg-space-10: 2.5rem;
+  --hg-space-12: 3rem;
+  --hg-space-16: 4rem;
+
+  // Radii
+  --hg-radius-sm: 0.25rem;
+  --hg-radius-md: 0.5rem;
+  --hg-radius-lg: 0.75rem;
+  --hg-radius-xl: 1rem;
+  --hg-radius-full: 9999px;
+
+  // Elevation (offset + soft blur; never a zero-offset halo)
+  --hg-shadow-1: 0 1px 2px rgba(34, 51, 84, 0.06), 0 1px 3px rgba(34, 51, 84, 0.05);
+  --hg-shadow-2: 0 2px 4px rgba(34, 51, 84, 0.07), 0 6px 16px rgba(34, 51, 84, 0.06);
+  --hg-shadow-3: 0 4px 8px rgba(34, 51, 84, 0.08), 0 16px 40px rgba(34, 51, 84, 0.1);
+
+  // Motion (template standard easing; calm alternatives under reduced motion)
+  --hg-motion-fast: 150ms;
+  --hg-motion-normal: 200ms;
+  --hg-motion-slow: 300ms;
+  --hg-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --hg-stagger: 35ms;
+
+  // Type — self-hosted variable fonts (ADR-003), preloaded in index.html
+  // and declared here (the fontsource CSS import left in PR #9: preload +
+  // swap-before-first-paint keeps CLS under the 0.1 budget).
+  // stylelint-disable-next-line scss/at-rule-no-unknown
+
+  --hg-font-display: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --hg-font-text: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --hg-text-sm: 0.875rem;
+  --hg-text-md: 1rem;
+  --hg-text-lg: 1.125rem;
+  --hg-text-xl: 1.375rem;
+  --hg-text-2xl: 1.75rem;
+  --hg-text-3xl: 2.25rem;
+  --hg-leading: 1.55;
+  --hg-tracking-tight: -0.02em;
+
+  // ===================================================================
+  // Layer 2 — semantic (light defaults)
+  // ===================================================================
+
+  --hg-bg: var(--hg-mist-50);
+  --hg-bg-muted: var(--hg-mist-100);
+  --hg-surface: var(--hg-mist-50);
+  --hg-surface-raised: #ffffff;
+  --hg-fg: var(--hg-slate-900);
+  --hg-fg-muted: var(--hg-slate-700);
+
+  --hg-primary: var(--hg-iris-600);
+  --hg-primary-hover: var(--hg-iris-500);
+  --hg-primary-active: var(--hg-iris-700);
+  --hg-primary-fg: #ffffff;
+  --hg-primary-tint: var(--hg-iris-100);
+  --hg-primary-tint-fg: var(--hg-iris-700);
+
+  // Accent surfaces need their own foreground pair to hold contrast in
+  // both themes (amber-700 + white passes AA on light).
+  --hg-accent: var(--hg-amber-700);
+  --hg-accent-text: var(--hg-amber-700);
+  --hg-accent-fg: #ffffff;
+  --hg-ring: var(--hg-amber-600);
+
+  --hg-success: var(--hg-success-600);
+  --hg-danger: var(--hg-danger-600);
+  --hg-warning: var(--hg-warning-600);
+  --hg-info: var(--hg-info-600);
+
+  --hg-border: var(--hg-line-300);
+  --hg-input-border: var(--hg-line-400);
+
+  --hg-focus-ring-width: 2px;
+  --hg-focus-ring-offset: 2px;
+
+  // ===================================================================
+  // Layer 3 — component
+  // ===================================================================
+
+  --hg-btn-radius: var(--hg-radius-md);
+  --hg-btn-padding-x: var(--hg-space-5);
+  --hg-btn-padding-y: var(--hg-space-3);
+  --hg-btn-font-weight: 500;
+
+  --hg-field-bg: var(--hg-surface-raised);
+  --hg-field-fg: var(--hg-fg);
+  --hg-field-border: var(--hg-input-border);
+  --hg-field-radius: var(--hg-radius-md);
+  --hg-field-padding-x: var(--hg-space-4);
+  --hg-field-padding-y: var(--hg-space-3);
+  --hg-field-label-size: var(--hg-text-sm);
+}
+
+[data-bs-theme='dark'] {
+  // Layer 2 — semantic (dark)
+  --hg-bg: var(--hg-charcoal-950);
+  --hg-bg-muted: var(--hg-charcoal-900);
+  --hg-surface: var(--hg-charcoal-900);
+  --hg-surface-raised: var(--hg-charcoal-800);
+  --hg-fg: var(--hg-mist-50);
+  --hg-fg-muted: var(--hg-mist-300);
+
+  --hg-primary: var(--hg-iris-400);
+  --hg-primary-hover: var(--hg-iris-450);
+  --hg-primary-active: var(--hg-iris-400);
+  --hg-primary-fg: var(--hg-charcoal-950);
+  --hg-primary-tint: var(--hg-iris-900);
+  --hg-primary-tint-fg: var(--hg-iris-400);
+
+  --hg-accent: var(--hg-amber-400);
+  --hg-accent-text: var(--hg-amber-400);
+  --hg-accent-fg: var(--hg-charcoal-950);
+  --hg-ring: var(--hg-amber-400);
+
+  --hg-success: var(--hg-success-400);
+  --hg-danger: var(--hg-danger-400);
+  --hg-warning: var(--hg-warning-400);
+  --hg-info: var(--hg-info-400);
+
+  --hg-border: var(--hg-line-700);
+  --hg-input-border: var(--hg-line-600);
+
+  // Layer 3 — component (dark)
+  --hg-field-bg: var(--hg-charcoal-900);
+  --hg-field-fg: var(--hg-fg);
+}

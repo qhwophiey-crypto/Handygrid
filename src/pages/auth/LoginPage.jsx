@@ -3,9 +3,10 @@
  * Purpose: Sign In route (/sign-in) styled with the preferred handy-grid design.
  */
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import usePageMeta from '../../hooks/usePageMeta.js';
 import { useMarketplace } from '../../context/AuthContext.jsx';
+import { isAdminUser } from '../../services/authService.js';
 
 export default function LoginPage() {
   usePageMeta({
@@ -14,6 +15,7 @@ export default function LoginPage() {
   });
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { signInOrRegister } = useMarketplace();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -24,8 +26,12 @@ export default function LoginPage() {
       setError('Please enter a valid email address.');
       return;
     }
-    signInOrRegister({ email });
-    navigate('/dashboard');
+    const user = signInOrRegister({ email });
+
+    // Return the visitor to the page that triggered sign-in, otherwise send
+    // administrators to the Administration Portal and everyone else to /dashboard.
+    const redirectTo = location.state?.from || (isAdminUser(user) ? '/admin' : '/dashboard');
+    navigate(redirectTo, { replace: true });
   };
 
   return (
@@ -49,7 +55,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
+             
               className="form-control"
             />
           </div>
