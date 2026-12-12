@@ -1,0 +1,6 @@
+-- Owner: Member 10 / Member 11 | Tables: conversations, conversation_participants, messages, message_attachments, calls, call_participants, call_events
+--
+-- DEFERRED (booking-management repair): conversations, conversation_participants,
+-- messages, message_attachments, calls, call_participants and call_events all carry a
+-- foreign key into bookings(id) or into tables that do. They are created by
+-- V10__booking_foundation_reconciliation.sql, after V9 creates bookings.
