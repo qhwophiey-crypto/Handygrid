@@ -126,18 +126,23 @@ export default function Verify() {
     }
   }
 
-  async function handleResend() {
+  async function handleResend(channelOverride) {
     if (resending || cooldown.active || succeeded) return
+    const resendChannel = channelOverride ?? channel
     setResending(true)
     setFormError(null)
     try {
       const { retryAfterSeconds: seconds } = await authService.resend({
-        channel,
+        channel: resendChannel,
         purpose,
         target,
       })
       cooldown.start(seconds)
-      setCodeError('New code sent — check your inbox.')
+      setCodeError(
+        resendChannel === 'SMS'
+          ? 'New code sent — check your texts.'
+          : 'New code sent — check your inbox.',
+      )
     } catch (error) {
       if (error.status === 429) {
         cooldown.start(retryAfterSeconds(error))
@@ -262,7 +267,7 @@ export default function Verify() {
               <button
                 type="button"
                 className="btn btn-link hg-resend-link"
-                onClick={handleResend}
+                onClick={() => handleResend()}
                 disabled={resending || cooldown.active || succeeded}
               >
                 {resending
@@ -271,6 +276,16 @@ export default function Verify() {
                     ? `Resend code in ${cooldown.remaining}s`
                     : 'Send a new code'}
               </button>
+              {channel === 'EMAIL' ? (
+                <button
+                  type="button"
+                  className="btn btn-link hg-resend-link"
+                  onClick={() => handleResend('SMS')}
+                  disabled={resending || cooldown.active || succeeded}
+                >
+                  Or text the code to my phone
+                </button>
+              ) : null}
             </div>
           </form>
         )

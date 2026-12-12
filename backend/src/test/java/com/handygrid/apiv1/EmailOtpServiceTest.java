@@ -10,6 +10,7 @@ import com.handygrid.auth.EmailVerificationCodeRepository;
 import com.handygrid.auth.JwtTokenProvider;
 import com.handygrid.auth.entity.EmailVerificationCode;
 import com.handygrid.user.entity.User;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -31,6 +32,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 class EmailOtpServiceTest {
 
     private static final String EMAIL = "ama@test.gh";
+    private static final String PHONE = "+233241112233";
 
     @Mock
     private EmailVerificationCodeRepository codes;
@@ -41,6 +43,9 @@ class EmailOtpServiceTest {
     @Mock
     private JavaMailSender mailSender;
 
+    @Mock
+    private SmsOtpSender smsSender;
+
     private JwtTokenProvider jwt;
     private EmailOtpService service;
     private User user;
@@ -49,7 +54,8 @@ class EmailOtpServiceTest {
     void setUp() {
         jwt = new JwtTokenProvider("test-secret-for-otp-unit-tests", 60_000, 60_000);
         service = new EmailOtpService(
-                codes, jwt, mailSenderProvider, "no-reply@handygrid.gh", "http://localhost:5173", false);
+                codes, jwt, mailSenderProvider, smsSender,
+                "no-reply@handygrid.gh", "http://localhost:5173", false);
         lenient().when(mailSenderProvider.getIfAvailable()).thenReturn(mailSender);
         user = new User();
         user.setId(7);
@@ -58,35 +64,52 @@ class EmailOtpServiceTest {
 
     @Test
     void sendCodeStoresHashAndEmailsSixDigitCode() {
-        when(codes.findAllByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNull(
-                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL))
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(List.of());
 
-        service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL);
+        service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, EmailOtpService.CHANNEL_EMAIL);
 
         ArgumentCaptor<EmailVerificationCode> saved = ArgumentCaptor.forClass(EmailVerificationCode.class);
         verify(codes).save(saved.capture());
         ArgumentCaptor<SimpleMailMessage> mail = ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(mail.capture());
 
-        Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(mail.getValue().getText());
-        assertThat(matcher.find()).isTrue();
-        String emailedCode = matcher.group(1);
+        String emailedCode = extractCode(mail.getValue().getText());
         assertThat(saved.getValue().getCodeHash()).isEqualTo(jwt.sha256Hex(emailedCode));
         assertThat(saved.getValue().getCodeHash()).isNotEqualTo(emailedCode);
+        assertThat(saved.getValue().getChannel()).isEqualTo("EMAIL");
+        assertThat(saved.getValue().getTarget()).isEqualTo(EMAIL);
         assertThat(saved.getValue().getExpiresAt()).isAfter(LocalDateTime.now(ZoneOffset.UTC));
         assertThat(mail.getValue().getTo()).containsExactly(EMAIL);
         assertThat(mail.getValue().getFrom()).isEqualTo("no-reply@handygrid.gh");
     }
 
     @Test
+    void sendCodeSmsStoresChannelAndCallsSmsSender() {
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+
+        service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_SMS);
+
+        ArgumentCaptor<EmailVerificationCode> saved = ArgumentCaptor.forClass(EmailVerificationCode.class);
+        verify(codes).save(saved.capture());
+        ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
+        verify(smsSender).send(org.mockito.ArgumentMatchers.eq(PHONE), message.capture());
+
+        String textedCode = extractCode(message.getValue());
+        assertThat(saved.getValue().getCodeHash()).isEqualTo(jwt.sha256Hex(textedCode));
+        assertThat(saved.getValue().getChannel()).isEqualTo("SMS");
+        assertThat(saved.getValue().getTarget()).isEqualTo(PHONE);
+    }
+
+    @Test
     void verifyCodeAcceptsCorrectCodeAndConsumesIt() {
         EmailVerificationCode code = activeCode("123456", 0, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
-        when(codes.findTopByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNullOrderByCreatedAtDesc(
-                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL))
+        when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(Optional.of(code));
 
-        service.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, "123456");
+        service.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, "123456");
 
         assertThat(code.getConsumedAt()).isNotNull();
         verify(codes).save(code);
@@ -95,12 +118,11 @@ class EmailOtpServiceTest {
     @Test
     void verifyCodeWrongCodeIs422AndIncrementsAttempts() {
         EmailVerificationCode code = activeCode("123456", 0, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
-        when(codes.findTopByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNullOrderByCreatedAtDesc(
-                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL))
+        when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(Optional.of(code));
 
-        assertThatThrownBy(() -> service.verifyCode(
-                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, "654321"))
+        assertThatThrownBy(() -> service.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, "654321"))
                 .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
                     assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
                     assertThat(ex.getCode()).isEqualTo("VALIDATION_ERROR");
@@ -112,12 +134,11 @@ class EmailOtpServiceTest {
     @Test
     void verifyCodeFifthWrongAttemptIs429AndConsumesCode() {
         EmailVerificationCode code = activeCode("123456", 4, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
-        when(codes.findTopByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNullOrderByCreatedAtDesc(
-                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL))
+        when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(Optional.of(code));
 
-        assertThatThrownBy(() -> service.verifyCode(
-                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, "654321"))
+        assertThatThrownBy(() -> service.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, "654321"))
                 .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
                     assertThat(ex.getStatus()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
                     assertThat(ex.getCode()).isEqualTo("RATE_LIMITED");
@@ -129,12 +150,11 @@ class EmailOtpServiceTest {
     @Test
     void verifyCodeExpiredIs410() {
         EmailVerificationCode code = activeCode("123456", 0, LocalDateTime.now(ZoneOffset.UTC).minusMinutes(1));
-        when(codes.findTopByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNullOrderByCreatedAtDesc(
-                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL))
+        when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(Optional.of(code));
 
-        assertThatThrownBy(() -> service.verifyCode(
-                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, "123456"))
+        assertThatThrownBy(() -> service.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, "123456"))
                 .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
                     assertThat(ex.getStatus()).isEqualTo(HttpStatus.GONE);
                     assertThat(ex.getCode()).isEqualTo("VERIFICATION_EXPIRED");
@@ -145,23 +165,29 @@ class EmailOtpServiceTest {
     void hasRecentCodeDetectsFreshCodeWithinWindow() {
         EmailVerificationCode code = activeCode("123456", 0, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
         code.setCreatedAt(LocalDateTime.now(ZoneOffset.UTC));
-        when(codes.findTopByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNullOrderByCreatedAtDesc(
-                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL))
+        when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(Optional.of(code));
 
-        assertThat(service.hasRecentCode(
-                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, java.time.Duration.ofSeconds(30)))
+        assertThat(service.hasRecentCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, Duration.ofSeconds(30)))
                 .isTrue();
     }
 
     private EmailVerificationCode activeCode(String rawCode, int attempts, LocalDateTime expiresAt) {
         EmailVerificationCode code = new EmailVerificationCode();
         code.setUser(user);
-        code.setTargetEmail(EMAIL);
+        code.setTarget(EMAIL);
         code.setPurpose(EmailOtpService.PURPOSE_EMAIL_VERIFICATION);
+        code.setChannel("EMAIL");
         code.setCodeHash(jwt.sha256Hex(rawCode));
         code.setExpiresAt(expiresAt);
         code.setAttempts(attempts);
         return code;
+    }
+
+    private String extractCode(String text) {
+        Matcher matcher = Pattern.compile("\\b(\\d{6})\\b").matcher(text);
+        assertThat(matcher.find()).isTrue();
+        return matcher.group(1);
     }
 }

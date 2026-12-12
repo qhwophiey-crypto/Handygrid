@@ -9,9 +9,8 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface EmailVerificationCodeRepository extends JpaRepository<EmailVerificationCode, Integer> {
 
-    Optional<EmailVerificationCode> findTopByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNullOrderByCreatedAtDesc(
-            Integer userId, String purpose, String targetEmail);
+    Optional<EmailVerificationCode> findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+            Integer userId, String purpose);
 
-    List<EmailVerificationCode> findAllByUserIdAndPurposeAndTargetEmailAndConsumedAtIsNull(
-            Integer userId, String purpose, String targetEmail);
+    List<EmailVerificationCode> findAllByUserIdAndPurposeAndConsumedAtIsNull(Integer userId, String purpose);
 }

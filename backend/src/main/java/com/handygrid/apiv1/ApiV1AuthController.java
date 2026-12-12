@@ -59,7 +59,8 @@ import org.springframework.web.server.ResponseStatusException;
  * Email OTPs are real: issued, hashed and delivered by EmailOtpService over
  * SMTP when MAIL_* is configured, and logged to the console in the local
  * profile (app.otp.log-codes) so the demo works without a mail server.
- * Phone/SMS codes remain a demo stub (any 6 digits) — no SMS provider yet.
+ * Phone-change codes are real SMS OTPs when an SMS provider is configured
+ * (app.sms.provider), otherwise logged in local dev like email codes.
  */
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -199,7 +200,7 @@ public class ApiV1AuthController {
         // the tokens AuthService mints here are discarded by this adapter.
         authService.register(request, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
         userRepository.findByEmailIgnoreCase(email).ifPresent(user ->
-                emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email));
+                emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email, EmailOtpService.CHANNEL_EMAIL));
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("status", "PENDING");
@@ -280,7 +281,7 @@ public class ApiV1AuthController {
         String email = body == null || body.email() == null ? "" : body.email().trim().toLowerCase();
         if (body != null && "EMAIL_CHANGE".equals(body.purpose())) {
             User user = ApiV1UserMapper.requireUser(userRepository, authentication);
-            emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_CHANGE, email, body.code());
+            emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_CHANGE, body.code());
             if (!email.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmailIgnoreCase(email)) {
                 throw new ApiV1Exception(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email address already exists.");
             }
@@ -297,7 +298,7 @@ public class ApiV1AuthController {
         if (user.getEmailVerifiedAt() != null) {
             throw new ApiV1Exception(HttpStatus.CONFLICT, "VERIFICATION_ALREADY_USED", "That email is already verified.");
         }
-        emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email, body.code());
+        emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, body.code());
         user.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
         userRepository.save(user);
         return ResponseEntity.noContent().build();
@@ -312,6 +313,7 @@ public class ApiV1AuthController {
         }
         if (body != null && "PHONE_CHANGE".equals(body.purpose())) {
             User user = ApiV1UserMapper.requireUser(userRepository, authentication);
+            emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_PHONE_CHANGE, body.code());
             user.setPhoneNumber(phone);
             user.setPhoneVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
             userRepository.save(user);
@@ -327,15 +329,34 @@ public class ApiV1AuthController {
     @PostMapping("/resend")
     public Map<String, Object> resend(
             @RequestBody(required = false) ResendBody body, Authentication authentication) {
-        String channel = body == null || body.channel() == null ? "EMAIL" : body.channel();
-        if (!"EMAIL".equalsIgnoreCase(channel)) {
-            // SMS delivery is not wired; keep the neutral cooldown response.
-            return Map.of("retryAfterSeconds", 30);
-        }
+        String channel = body == null || body.channel() == null
+                ? "EMAIL"
+                : body.channel().trim().toUpperCase();
         String purpose = body != null && "EMAIL_CHANGE".equalsIgnoreCase(body.purpose())
                 ? EmailOtpService.PURPOSE_EMAIL_CHANGE
                 : EmailOtpService.PURPOSE_EMAIL_VERIFICATION;
         String target = body == null || body.target() == null ? "" : body.target().trim().toLowerCase();
+
+        if ("SMS".equals(channel)) {
+            // SMS codes go to the phone already on the account; the request
+            // target remains the account email so the UI needs no extra input.
+            User smsUser = EmailOtpService.PURPOSE_EMAIL_CHANGE.equals(purpose)
+                    ? ApiV1UserMapper.requireUser(userRepository, authentication)
+                    : userRepository.findByEmailIgnoreCase(target).orElse(null);
+            if (smsUser == null || !StringUtils.hasText(smsUser.getPhoneNumber())) {
+                // Neutral: never reveal whether the account/number exists.
+                return Map.of("retryAfterSeconds", 30);
+            }
+            if (emailOtpService.hasRecentCode(smsUser, purpose, Duration.ofSeconds(30))) {
+                throw ApiV1Exception.rateLimited("Wait a moment before requesting another code.", 30);
+            }
+            emailOtpService.sendCode(smsUser, purpose, smsUser.getPhoneNumber(), EmailOtpService.CHANNEL_SMS);
+            return Map.of("retryAfterSeconds", 30);
+        }
+        if (!"EMAIL".equals(channel)) {
+            return Map.of("retryAfterSeconds", 30);
+        }
+
         User user;
         if (EmailOtpService.PURPOSE_EMAIL_CHANGE.equals(purpose)) {
             user = ApiV1UserMapper.requireUser(userRepository, authentication);
@@ -352,10 +373,10 @@ public class ApiV1AuthController {
             }
             user = found.get();
         }
-        if (emailOtpService.hasRecentCode(user, purpose, target, Duration.ofSeconds(30))) {
+        if (emailOtpService.hasRecentCode(user, purpose, Duration.ofSeconds(30))) {
             throw ApiV1Exception.rateLimited("Wait a moment before requesting another code.", 30);
         }
-        emailOtpService.sendCode(user, purpose, target);
+        emailOtpService.sendCode(user, purpose, target, EmailOtpService.CHANNEL_EMAIL);
         return Map.of("retryAfterSeconds", 30);
     }
 
@@ -429,7 +450,7 @@ public class ApiV1AuthController {
         if (!newEmail.equalsIgnoreCase(user.getEmail()) && userRepository.existsByEmailIgnoreCase(newEmail)) {
             throw new ApiV1Exception(HttpStatus.CONFLICT, "EMAIL_TAKEN", "An account with this email address already exists.");
         }
-        emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_CHANGE, newEmail);
+        emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_CHANGE, newEmail, EmailOtpService.CHANNEL_EMAIL);
         return ResponseEntity.noContent().build();
     }
 
@@ -443,7 +464,7 @@ public class ApiV1AuthController {
         if (!phone.equals(user.getPhoneNumber()) && userRepository.existsByPhoneNumber(phone)) {
             throw new ApiV1Exception(HttpStatus.CONFLICT, "PHONE_TAKEN", "An account with this phone number already exists.");
         }
-        // Demo stub: code delivery not wired; confirm via /auth/verify-phone purpose=PHONE_CHANGE.
+        emailOtpService.sendCode(user, EmailOtpService.PURPOSE_PHONE_CHANGE, phone, EmailOtpService.CHANNEL_SMS);
         return ResponseEntity.noContent().build();
     }
 
@@ -541,8 +562,7 @@ public class ApiV1AuthController {
     }
 
     private void checkCode(String code) {
-        // Format gate only; expiry/attempt rules live in EmailOtpService for
-        // email purposes. (Phone codes remain a demo stub — no SMS provider.)
+        // Format gate only; expiry/attempt rules live in EmailOtpService.
         if (code == null || !code.matches("\\d{6}")) {
             throw ApiV1Exception.validationField("code", "Enter the 6-digit code from your email.");
         }

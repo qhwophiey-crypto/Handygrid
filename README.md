@@ -126,12 +126,14 @@ Synced 2026-12-12 from the standalone repositories:
   `/users/me`, addresses, regions/cities, sessions, catalog search, health)
   delegating to the existing services — set `VITE_USE_MOCKS=false` to run the
   UI against it (see Quick start). Admin UI remains mock/demo-backed.
-- **Email OTP**: registration verification, email-change confirmation and
-  password-reset links are real emailed codes (6-digit, 10-minute expiry,
-  5-attempt limit, 30s resend cooldown) sent over SMTP from `MAIL_*` env vars
-  (see `backend/.env.example`). Without SMTP configured, the `local` profile
-  logs codes to the backend console instead (`app.otp.log-codes`). Phone/SMS
-  codes remain a demo stub — no SMS provider wired yet.
+- **OTP delivery (email + SMS)**: registration verification, email-change
+  confirmation, phone-change confirmation and password-reset links use real
+  6-digit codes (10-minute expiry, 5-attempt limit, 30s resend cooldown)
+  delivered over SMTP (`MAIL_*` env vars) or SMS (Africa's Talking/Twilio via
+  `SMS_PROVIDER` — the verify screen offers "text the code to my phone").
+  Without a provider configured, the `local` profile logs codes to the
+  backend console instead (`app.otp.log-codes`); `GET /api/v1/health`
+  reports `mailConfigured`/`smsConfigured`/`otpLogCodes` for diagnosis.
 - **Dashboard TS app** (`dashboard-ts/`): the separate TypeScript customer
   dashboard that lives at the root of the standalone frontend repo, preserved
   as its own Vite app (`npm run build` = `tsc -b && vite build`).

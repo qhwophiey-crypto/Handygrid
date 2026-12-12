@@ -11,9 +11,11 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 
 /**
- * Single-use, expiring 6-digit email OTP. Only the SHA-256 hash of the code is
- * stored. Purpose is EMAIL_VERIFICATION (registration) or EMAIL_CHANGE
- * (confirm a new email address for a signed-in user).
+ * Single-use, expiring 6-digit OTP delivered by email or SMS. Only the
+ * SHA-256 hash of the code is stored. Purpose is EMAIL_VERIFICATION
+ * (registration), EMAIL_CHANGE (confirming a new email) or PHONE_CHANGE
+ * (confirming a new phone number); channel is EMAIL or SMS and target is the
+ * destination address/number the code was sent to.
  */
 @Entity
 @Table(name = "email_verification_codes")
@@ -23,11 +25,14 @@ public class EmailVerificationCode extends BaseEntity {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @Column(name = "target_email", nullable = false, length = 190)
-    private String targetEmail;
+    @Column(name = "target", nullable = false, length = 190)
+    private String target;
 
     @Column(name = "purpose", nullable = false, length = 30)
     private String purpose;
+
+    @Column(name = "channel", nullable = false, length = 10)
+    private String channel = "EMAIL";
 
     @Column(name = "code_hash", nullable = false, length = 255)
     private String codeHash;
@@ -53,12 +58,12 @@ public class EmailVerificationCode extends BaseEntity {
         this.user = user;
     }
 
-    public String getTargetEmail() {
-        return targetEmail;
+    public String getTarget() {
+        return target;
     }
 
-    public void setTargetEmail(String targetEmail) {
-        this.targetEmail = targetEmail;
+    public void setTarget(String target) {
+        this.target = target;
     }
 
     public String getPurpose() {
@@ -67,6 +72,14 @@ public class EmailVerificationCode extends BaseEntity {
 
     public void setPurpose(String purpose) {
         this.purpose = purpose;
+    }
+
+    public String getChannel() {
+        return channel;
+    }
+
+    public void setChannel(String channel) {
+        this.channel = channel;
     }
 
     public String getCodeHash() {

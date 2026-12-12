@@ -68,6 +68,19 @@ app:
   frontend:
     url: ${FRONTEND_URL:http://localhost:5173}
 
+  sms:
+    # africastalking | twilio | (empty = not configured; codes only logged
+    # when app.otp.log-codes is on)
+    provider: ${SMS_PROVIDER:}
+    africastalking:
+      username: ${AT_USERNAME:sandbox}
+      api-key: ${AT_API_KEY:}
+      sender-id: ${AT_SENDER_ID:}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from-number: ${TWILIO_FROM_NUMBER:}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html
