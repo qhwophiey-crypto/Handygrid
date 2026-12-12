@@ -1,5 +1,7 @@
 package com.handygrid.apiv1;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.handygrid.auth.AuthService;
 import com.handygrid.auth.JwtTokenProvider;
 import com.handygrid.auth.PasswordResetTokenRepository;
@@ -75,6 +77,7 @@ public class ApiV1AuthController {
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final ObjectMapper objectMapper;
 
     public ApiV1AuthController(
             AuthService authService,
@@ -82,13 +85,15 @@ public class ApiV1AuthController {
             UserSessionRepository userSessionRepository,
             PasswordResetTokenRepository passwordResetTokenRepository,
             PasswordEncoder passwordEncoder,
-            JwtTokenProvider jwtTokenProvider) {
+            JwtTokenProvider jwtTokenProvider,
+            ObjectMapper objectMapper) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtTokenProvider = jwtTokenProvider;
+        this.objectMapper = objectMapper;
     }
 
     public record ProviderBody(
@@ -106,9 +111,6 @@ public class ApiV1AuthController {
     }
 
     public record LoginBody(String identifier, String password) {
-    }
-
-    public record RefreshBody(String refreshToken) {
     }
 
     public record VerifyEmailBody(String email, String code, String purpose) {
@@ -230,11 +232,10 @@ public class ApiV1AuthController {
     }
 
     @PostMapping("/refresh")
-    public Map<String, Object> refresh(
-            @RequestBody(required = false) RefreshBody body, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+    public Map<String, Object> refresh(HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
         String token = readCookie(httpRequest);
-        if (!StringUtils.hasText(token) && body != null) {
-            token = body.refreshToken();
+        if (!StringUtils.hasText(token)) {
+            token = readBodyRefreshToken(httpRequest);
         }
         if (!StringUtils.hasText(token)) {
             throw new ApiV1Exception(HttpStatus.UNAUTHORIZED, "SESSION_EXPIRED", "Your session has expired. Please sign in again.");
@@ -254,11 +255,11 @@ public class ApiV1AuthController {
 
     @PostMapping("/logout")
     public ResponseEntity<Void> logout(
-            @RequestBody(required = false) RefreshBody body, HttpServletRequest httpRequest,
+            HttpServletRequest httpRequest,
             HttpServletResponse httpResponse, Authentication authentication) {
         String token = readCookie(httpRequest);
-        if (!StringUtils.hasText(token) && body != null) {
-            token = body.refreshToken();
+        if (!StringUtils.hasText(token)) {
+            token = readBodyRefreshToken(httpRequest);
         }
         String bearer = extractBearer(httpRequest);
         authService.logout(bearer, StringUtils.hasText(token) ? new LogoutRequest(token) : null,
@@ -540,6 +541,26 @@ public class ApiV1AuthController {
     private String extractBearer(HttpServletRequest request) {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
         return header != null && header.startsWith("Bearer ") ? header.substring(7).trim() : null;
+    }
+
+    /**
+     * Leniently reads an optional {refreshToken} JSON body for cookie-less
+     * clients. Axios sends body-less POSTs as application/x-www-form-urlencoded,
+     * which @RequestBody would reject with 415 before reaching this controller,
+     * so the body is parsed manually and any parse failure simply means "no token".
+     */
+    private String readBodyRefreshToken(HttpServletRequest request) {
+        try {
+            byte[] bytes = request.getInputStream().readAllBytes();
+            if (bytes.length == 0) {
+                return null;
+            }
+            JsonNode node = objectMapper.readTree(bytes);
+            JsonNode token = node == null ? null : node.get("refreshToken");
+            return token != null && token.isTextual() ? token.asText() : null;
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     private String readCookie(HttpServletRequest request) {
