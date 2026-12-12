@@ -8,7 +8,8 @@ frontend, the Spring Boot backend, and their shared documentation run from here.
 
 ```
 .
-├── frontend/            # React 18 + Vite 6 + Bootstrap 5 (Axios, STOMP over WebSocket)
+├── frontend/            # React 19 + Vite 8 + Bootstrap 5 (Axios, STOMP over WebSocket, MSW mocks)
+├── dashboard-ts/        # Standalone root TS/React customer dashboard from the frontend repo (separate Vite app)
 ├── backend/             # Java 21 + Spring Boot 3.x (JWT auth, Flyway, MySQL 8, WebSocket/STOMP)
 ├── docs/                # Product blueprint, data-flow diagram, reference SQL schema
 ├── docker-compose.yml   # Local MySQL 8 for development
@@ -74,8 +75,9 @@ Frontend (`frontend`):
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `VITE_API_BASE_URL` | `http://localhost:8080` | REST API base URL (Axios) |
-| `VITE_WS_URL` | `ws://localhost:8080/ws` | STOMP WebSocket endpoint |
+| `VITE_API_BASE_URL` | `/api/v1` | REST API base URL (Axios); Vite dev-proxies to `localhost:8080` |
+| `VITE_USE_MOCKS` | `true` | MSW mock handlers in dev while backend is not running |
+| `VITE_WS_URL` | `http://localhost:8080/ws` | STOMP WebSocket endpoint (SockJS) |
 
 CORS for `http://localhost:5173` is already enabled in the backend
 (`CorsConfig`), and the STOMP endpoint at `/ws` authenticates on CONNECT with
@@ -83,9 +85,25 @@ the same JWT (see `WebSocketConfig`).
 
 ## Integration status
 
-- Backend: fully integrated from the standalone repository (booking, messaging,
-  calls, payments, wallet, tracking) — JWT + Flyway + WebSocket preserved.
-- Frontend: UI, routing, and state are integrated. The service layer
-  (`frontend/src/services/*`) is still placeholder stubs owned by the frontend
-  team; wiring it to `apiClient.js` (this repo) is the remaining work item
-  before end-to-end flows work in the browser.
+Synced 2026-12-12 from the standalone repositories:
+
+- **Backend** (`HandGrid---Backend` @ `8d62315`): booking, messaging, calls,
+  payments, wallet, tracking, plus the completed location-management,
+  provider-management and paginated user-search modules. Flyway migrations
+  are reconciled through V13 — **use a fresh database** (or repair Flyway
+  history) if your local DB still has the old V9/V10 location migrations.
+  JWT + Flyway + WebSocket preserved. Central's machine-path-free
+  `gradle.properties` is kept (upstream had re-pinned a developer JDK path).
+- **Frontend** (`HandyGrid---Frontend` @ `a2f014c`, nested `frontend/` app):
+  React 19 + Vite 8 team architecture — complete auth frontend v2
+  (token store, single-flight refresh, route guards), Tokyo navy/white admin
+  portal at `/admin/*`, service-discovery catalog with MSW handlers, and
+  customer account surfaces. `npm test` (249 tests) and `npm run build` pass;
+  `npm run lint` currently reports pre-existing unused-import errors carried
+  over from upstream.
+- **Dashboard TS app** (`dashboard-ts/`): the separate TypeScript customer
+  dashboard that lives at the root of the standalone frontend repo, preserved
+  as its own Vite app (`npm run build` = `tsc -b && vite build`).
+
+Next syncs can reuse the same tree-transplant merge approach (see the
+`sync base:` / `sync:` commits in history).
