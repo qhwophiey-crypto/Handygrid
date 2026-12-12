@@ -16,3 +16,9 @@ spring:
     console:
       enabled: true
       path: /h2-console
+
+app:
+  # Seed demo geography/categories/provider listings so the frontend catalog
+  # and address forms have data on a fresh in-memory database. Local only.
+  demo-seed:
+    enabled: true

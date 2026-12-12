@@ -27,7 +27,9 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api/v1': {
-        target: 'http://localhost:8080',
+        // Override with HANDYGRID_BACKEND_URL if port 8080 is taken on your
+        // machine (e.g. Laragon): $env:HANDYGRID_BACKEND_URL="http://localhost:8081"
+        target: process.env.HANDYGRID_BACKEND_URL || 'http://localhost:8080',
         changeOrigin: true,
       },
     },

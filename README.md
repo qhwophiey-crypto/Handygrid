@@ -56,6 +56,24 @@ npm run dev                # starts on http://localhost:5173
 
 `npm run build` produces the production bundle.
 
+To run the UI against the **real backend** instead of the MSW mocks:
+
+1. Start the backend — MySQL via `docker compose up -d`, or the zero-setup
+   in-memory H2 profile: `cd backend && ./gradlew bootRun --args="--spring.profiles.active=local"`.
+   The local profile seeds demo regions/cities, categories, a demo provider
+   (`provider@handygrid.gh` / `Provider123!`) with published listings, plus the
+   admin seed (`admin@handygrid.gh` / `AdminPassword123`).
+2. Create `frontend/.env.local` containing `VITE_USE_MOCKS=false`. The Vite
+   dev proxy forwards `/api/v1` to `localhost:8080`; if that port is taken
+   (e.g. by Laragon), run the backend on another port and start Vite with
+   `$env:HANDYGRID_BACKEND_URL="http://localhost:8081"`.
+3. Run `npm run dev`, then register/login in the UI. The backend exposes the
+   frontend's `/api/v1` contract (auth + cookie refresh, account, addresses,
+   geography, catalog search, health) via its `apiv1` adapter package.
+   Local-demo stubs: verification codes accept any 6 digits (`000000`
+   simulates expiry), and password-reset tokens are printed in the backend
+   log instead of emailed (no mail/SMS provider wired yet).
+
 ## Environment variables
 
 Secrets are never committed. Everything is provided through environment
@@ -101,6 +119,11 @@ Synced 2026-12-12 from the standalone repositories:
   customer account surfaces. `npm test` (249 tests) and `npm run build` pass;
   `npm run lint` currently reports pre-existing unused-import errors carried
   over from upstream.
+- **Live wiring**: the backend now also serves the frontend's `/api/v1`
+  contract (`com.handygrid.apiv1` adapter: auth with httpOnly-cookie refresh,
+  `/users/me`, addresses, regions/cities, sessions, catalog search, health)
+  delegating to the existing services — set `VITE_USE_MOCKS=false` to run the
+  UI against it (see Quick start). Admin UI remains mock/demo-backed.
 - **Dashboard TS app** (`dashboard-ts/`): the separate TypeScript customer
   dashboard that lives at the root of the standalone frontend repo, preserved
   as its own Vite app (`npm run build` = `tsc -b && vite build`).
