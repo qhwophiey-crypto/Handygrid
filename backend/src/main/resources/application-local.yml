@@ -25,3 +25,8 @@ app:
   otp:
     # Local demo without SMTP: print OTP codes and reset tokens to the console.
     log-codes: true
+  # Brevo API key can be set for local email testing (optional)
+  brevo:
+    api-key: ${BREVTO_API_KEY:}
+    sender-email: ${BREVTO_SENDER_EMAIL:}
+    sender-name: HandyGrid

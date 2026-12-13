@@ -63,6 +63,17 @@ if ($hellioKey) {
   Write-Host 'SMS: not configured (codes logged to this console only)'
 }
 
+# --- Email (Brevo API, optional) ---
+$brevoKey = Read-Secret 'Brevo API key for transactional email (blank = SMTP fallback or console logging)'
+if ($brevoKey) {
+  $env:BREVTO_API_KEY = $brevoKey
+  $senderEmail = Read-Host 'Brevo sender email (e.g., noreply@handygrid.com)'
+  if ($senderEmail) {
+    $env:BREVTO_SENDER_EMAIL = $senderEmail
+  }
+  Write-Host 'Email: Brevo API enabled'
+}
+
 $existing = Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($existing) {
   Write-Host "Stopping existing process on port 8081 (PID $($existing.OwningProcess))..." -ForegroundColor DarkGray

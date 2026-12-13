@@ -22,8 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Real 6-digit OTPs over email or SMS: generation, hashed storage,
- * expiry/attempt limits, and delivery via SMTP (spring.mail.* env config)
- * or an SMS provider (app.sms.provider). At most one active code exists per
+ * expiry/attempt limits, and delivery via Brevo API (app.brevo.api-key)
+ * or SMTP (spring.mail.* env config). At most one active code exists per
  * user + purpose, regardless of channel — sending a new code (by any
  * channel) invalidates the previous one. When app.otp.log-codes is on (the
  * local profile), codes are also written to the server log so the demo can
@@ -48,6 +48,7 @@ public class EmailOtpService {
     private final EmailVerificationCodeRepository codes;
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectProvider<JavaMailSender> mailSenderProvider;
+    private final BrevoEmailService brevoService;
     private final SmsOtpSender smsSender;
     private final String mailFrom;
     private final String frontendUrl;
@@ -57,6 +58,7 @@ public class EmailOtpService {
             EmailVerificationCodeRepository codes,
             JwtTokenProvider jwtTokenProvider,
             ObjectProvider<JavaMailSender> mailSenderProvider,
+            BrevoEmailService brevoService,
             SmsOtpSender smsSender,
             @Value("${app.mail-from:no-reply@handygrid.gh}") String mailFrom,
             @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl,
@@ -64,6 +66,7 @@ public class EmailOtpService {
         this.codes = codes;
         this.jwtTokenProvider = jwtTokenProvider;
         this.mailSenderProvider = mailSenderProvider;
+        this.brevoService = brevoService;
         this.smsSender = smsSender;
         this.mailFrom = mailFrom;
         this.frontendUrl = frontendUrl;
@@ -73,18 +76,25 @@ public class EmailOtpService {
     @PostConstruct
     void logDeliveryStatus() {
         boolean mail = isMailConfigured();
+        boolean brevo = brevoService.isConfigured();
         boolean sms = isSmsConfigured();
-        if (!mail && !sms && !logCodes) {
-            log.warn("OTP DELIVERY NOT CONFIGURED: neither SMTP (MAIL_HOST) nor an SMS provider "
-                    + "(SMS_PROVIDER) is set, and OTP_LOG_CODES is off — codes cannot be delivered. "
-                    + "Set MAIL_* env vars (see backend/.env.example) or enable OTP_LOG_CODES for local demo.");
+        if (!mail && !brevo && !sms && !logCodes) {
+            log.warn("OTP DELIVERY NOT CONFIGURED: Brevo API key, SMTP (MAIL_HOST), "
+                    + "or an SMS provider (SMS_PROVIDER) is set, and OTP_LOG_CODES is off — "
+                    + "codes cannot be delivered. Set BREVTO_API_KEY and BREVTO_SENDER_EMAIL, "
+                    + "or configure SMTP with MAIL_* env vars, or enable OTP_LOG_CODES for local demo.");
         } else {
-            log.info("OTP delivery: mailConfigured={} smsConfigured={} logCodes={}", mail, sms, logCodes);
+            log.info("OTP delivery: brevoConfigured={} mailConfigured={} smsConfigured={} logCodes={}",
+                    brevo, mail, sms, logCodes);
         }
     }
 
     public boolean isMailConfigured() {
         return mailSenderProvider.getIfAvailable() != null;
+    }
+
+    public boolean isBrevoConfigured() {
+        return brevoService.isConfigured();
     }
 
     public boolean isSmsConfigured() {
@@ -185,9 +195,19 @@ public class EmailOtpService {
     }
 
     private void sendMail(String to, String subject, String text) {
+        // Try Brevo API first, then fall back to SMTP
+        if (brevoService.isConfigured()) {
+            boolean sent = brevoService.send(to, subject, text);
+            if (sent) {
+                log.debug("Email sent via Brevo API to {}", to);
+                return;
+            }
+            log.warn("Brevo API send failed for {} to {}, trying SMTP fallback", subject, to);
+        }
+        
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
-            log.warn("Mail is not configured (MAIL_HOST unset); email to {} was not sent. "
+            log.warn("Mail is not configured (MAIL_HOST unset) and Brevo not configured; email to {} was not sent. "
                     + "In the local profile the code is in the log line above.", to);
             return;
         }
@@ -198,10 +218,11 @@ public class EmailOtpService {
             message.setSubject(subject);
             message.setText(text);
             sender.send(message);
+            log.debug("Email sent via SMTP to {}", to);
         } catch (MailException ex) {
             // Never fail the auth request because delivery hiccuped: the code
             // remains valid and can be re-sent. The failure is loud in logs.
-            log.error("Failed to send email to {} (check MAIL_* SMTP settings): {}", to, ex.getMessage());
+            log.error("Failed to send email to {} (check MAIL_* SMTP settings or Brevo API key): {}", to, ex.getMessage());
         }
     }
 

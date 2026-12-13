@@ -24,8 +24,11 @@ spring:
     baseline-on-migrate: true
     baseline-version: 8
 
-  # Outbound email for OTP codes and password-reset links. Leave MAIL_HOST
-  # empty to disable real sending (codes are then only logged when
+  # Outbound email for OTP codes and password-reset links.
+  # Brevo API (preferred) or SMTP fallback via MAIL_*.
+  # When app.brevo.api-key is set, emails go through Brevo's API.
+  # SMTP is used as fallback when Brevo is not configured.
+  # Leave both unset to disable (codes are then only logged when
   # app.otp.log-codes is on, e.g. the local profile).
   mail:
     host: ${MAIL_HOST:}
@@ -35,6 +38,13 @@ spring:
     properties:
       mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
       mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:true}
+
+  # Brevo (Sendinblue) transactional email API
+  brevo:
+    api-key: ${BREVTO_API_KEY:}
+    sender-email: ${BREVTO_SENDER_EMAIL:}
+    sender-name: ${BREVTO_SENDER_NAME:HandyGrid}
+    api-url: https://api.brevo.com/v3/smtp/email
 
 server:
   port: ${SERVER_PORT:8080}

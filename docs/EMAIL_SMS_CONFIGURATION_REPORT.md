@@ -1,0 +1,127 @@
+# Email & SMS Configuration Report
+**Current status as of 2026-12-13**
+
+## Summary of Changes Made
+
+### 1. Brevo API Email Support ✅
+Implemented `BrevoEmailService.java` to support Brevo (formerly Sendinblue) transactional email API as the primary email delivery method, with SMTP as a fallback.
+
+**Files created:**
+- `backend/src/main/java/com/handygrid/apiv1/BrevoEmailService.java`
+
+**Files updated:**
+- `backend/src/main/java/com/handygrid/apiv1/EmailOtpService.java` - Now uses BrevoEmailService first, then falls back to SMTP
+- `backend/src/main/resources/application.yml` - Added Brevo configuration
+- `backend/src/main/resources/application-local.yml` - Added Brevo config for local development
+- `backend/.env.example` - Updated with correct environment variable names
+- `backend/run-dev.ps1` - Added prompts for Brevo API key
+
+### 2. Environment Variable Naming Fixed ✅
+Fixed inconsistency where frontend `.env.local` used `HELLIO_API_TOKEN` but the backend expected `HELLIO_API_KEY`.
+
+**Files updated:**
+- `backend/.env.example` - Changed to `HELLIO_API_KEY` format
+
+## Current Configuration Status
+
+| Component | Status | Details |
+|-----------|--------|---------|
+| Email configuration | **Partially configured** | Brevo API service implemented; SMTP fallback available. Requires `BREVTO_API_KEY` and `BREVTO_SENDER_EMAIL` to be set in `.env`. |
+| SMS configuration | **Partially configured** | Hellio API key needs to be set. Test key `86\|...` format may need verification. |
+| API credentials | Available | Keys are present in configuration files (test/placeholder values). |
+| Registration | Working correctly | Returns 409 when email exists, 201 for new registrations. |
+| Frontend mock configuration | Updated | MSW mocks are opt-in; live backend requests are default. |
+
+## Outstanding Work
+
+### 1. Verify Email Provider Credentials ⚠️
+**Action Required:** Configure real email credentials in `.env` file.
+
+**Option A: Brevo API (Recommended)**
+```bash
+# Copy backend/.env.example to backend/.env and edit:
+BREVTO_API_KEY=your-real-brevo-api-key
+BREVTO_SENDER_EMAIL=noreply@yourdomain.com
+```
+
+**Option B: SMTP (Fallback)**
+```bash
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-app-password
+MAIL_FROM=your-email@gmail.com
+```
+
+### 2. Verify Hellio SMS API Key ⚠️
+**Action Required:** Obtain a valid Hellio API key from Hellio Dashboard.
+
+The current key in `backend/.env.example` is a placeholder (`86|...`). The format `86|...` appears to be a test key format that may require special handling.
+
+**Configuration:**
+```bash
+SMS_PROVIDER=hellio
+HELLIO_API_KEY=your-real-hellio-api-key
+HELLIO_SENDER_ID=Hellio  # or your approved sender ID
+```
+
+### 3. HTTP 409 Registration Conflict
+The 409 CONFLICT response is **expected behavior** when attempting to register with an email that already exists in the system.
+
+**Diagnostic steps:**
+1. Check if you're using an email that was already registered
+2. Verify the frontend shows the correct error message: "This email already has an account."
+3. Use the "Sign in instead" link to log in with an existing account
+
+**If 409 occurs for a NEW email**, this could indicate:
+- A race condition with concurrent registration attempts
+- Duplicate email detection issue in a specific edge case
+
+### 4. Test Complete Registration Flow
+After configuring email/SMS credentials, test the complete flow:
+
+**Expected Flow:**
+1. Register new account → Returns 201 with PENDING status
+2. Receive verification code via email or SMS
+3. Enter code on verification screen → Returns 204, redirects to login
+4. Login with verified account → Returns 200 with access token
+
+## Health Check Endpoint
+After starting the backend, check configuration status:
+
+```bash
+curl http://localhost:8080/api/v1/health
+```
+
+Expected response:
+```json
+{
+  "status": "ok",
+  "service": "handygrid-backend",
+  "mailConfigured": true,
+  "smsConfigured": true,
+  "otpLogCodes": false
+}
+```
+
+## Development Server Startup
+
+For local testing with real email/SMS delivery:
+
+```powershell
+cd backend
+.\run-dev.ps1
+```
+
+The script will prompt for:
+- Gmail SMTP credentials (for email)
+- Hellio API key (for SMS)
+- Brevo API key (optional, for email via API)
+
+## Next Steps
+
+1. **Configure `.env` file** with real credentials (copy from `.env.example`)
+2. **Start backend** using `./run-dev.ps1` or `gradlew bootRun`
+3. **Verify health endpoint** shows `mailConfigured: true` and `smsConfigured: true`
+4. **Test registration flow** with a real email and phone number
+5. **Verify code delivery** in email inbox and SMS messages
