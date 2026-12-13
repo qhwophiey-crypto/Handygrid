@@ -56,15 +56,16 @@ npm run dev                # starts on http://localhost:5173
 
 `npm run build` produces the production bundle.
 
-To run the UI against the **real backend** instead of the MSW mocks:
+To run the UI against the **real backend** (the default; MSW mocks are opt-in):
 
 1. Start the backend — MySQL via `docker compose up -d`, or the zero-setup
    in-memory H2 profile: `cd backend && ./gradlew bootRun --args="--spring.profiles.active=local"`.
    The local profile seeds demo regions/cities, categories, a demo provider
    (`provider@handygrid.gh` / `Provider123!`) with published listings, plus the
    admin seed (`admin@handygrid.gh` / `AdminPassword123`).
-2. Create `frontend/.env.local` containing `VITE_USE_MOCKS=false`. The Vite
-   dev proxy forwards `/api/v1` to `localhost:8080`; if that port is taken
+2. The Vite dev proxy forwards `/api/v1` to `localhost:8080`. You do not need
+   a `.env.local` setting to disable mocks; set `VITE_USE_MOCKS=true` only when
+   you deliberately want mock data. If port 8080 is taken
    (e.g. by Laragon), run the backend on another port and start Vite with
    `$env:HANDYGRID_BACKEND_URL="http://localhost:8081"`.
 3. Run `npm run dev`, then register/login in the UI. The backend exposes the
@@ -96,7 +97,7 @@ Frontend (`frontend`):
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `/api/v1` | REST API base URL (Axios); Vite dev-proxies to `localhost:8080` |
-| `VITE_USE_MOCKS` | `true` | MSW mock handlers in dev while backend is not running |
+| `VITE_USE_MOCKS` | `false` | Set to `true` to explicitly enable MSW mock handlers in development |
 | `VITE_WS_URL` | `http://localhost:8080/ws` | STOMP WebSocket endpoint (SockJS) |
 
 CORS for `http://localhost:5173` is already enabled in the backend
@@ -124,8 +125,8 @@ Synced 2026-12-12 from the standalone repositories:
 - **Live wiring**: the backend now also serves the frontend's `/api/v1`
   contract (`com.handygrid.apiv1` adapter: auth with httpOnly-cookie refresh,
   `/users/me`, addresses, regions/cities, sessions, catalog search, health)
-  delegating to the existing services — set `VITE_USE_MOCKS=false` to run the
-  UI against it (see Quick start). Admin UI remains mock/demo-backed.
+  delegating to the existing services — the UI uses the live backend by default; set `VITE_USE_MOCKS=true` only to
+  opt into MSW. Admin UI remains mock/demo-backed.
 - **OTP delivery (email + SMS)**: registration verification, email-change
   confirmation, phone-change confirmation and password-reset links use real
   6-digit codes (10-minute expiry, 5-attempt limit, 30s resend cooldown)
