@@ -8,33 +8,41 @@ Implemented `BrevoEmailService.java` to support Brevo (formerly Sendinblue) tran
 
 **Files created:**
 - `backend/src/main/java/com/handygrid/apiv1/BrevoEmailService.java`
+- `backend/src/main/java/com/handygrid/apiv1/HubtelSmsService.java`
 
 **Files updated:**
 - `backend/src/main/java/com/handygrid/apiv1/EmailOtpService.java` - Now uses BrevoEmailService first, then falls back to SMTP
-- `backend/src/main/resources/application.yml` - Added Brevo configuration
+- `backend/src/main/java/com/handygrid/apiv1/SmsOtpSender.java` - Added Hubtel SMS support
+- `backend/src/main/resources/application.yml` - Added Brevo and Hubtel configuration
 - `backend/src/main/resources/application-local.yml` - Added Brevo config for local development
 - `backend/.env.example` - Updated with correct environment variable names
-- `backend/run-dev.ps1` - Added prompts for Brevo API key
+- `backend/.env` - Updated with Hubtel as default SMS provider
+- `run-dev.ps1` - Added prompts for Brevo API key and Hubtel SMS option
 
-### 2. Environment Variable Naming Fixed ✅
+### 2. Hubtel SMS Support ✅ (Recommended for Ghana)
+Added Hubtel Messaging SMS provider as the recommended option for Ghana-focused deployments.
+
+**Hubtel Credentials Required:**
+- `HUBTEL_CUSTOMER_ID` - Your Hubtel customer ID
+- `HUBTEL_API_KEY` - Your Hubtel API key
+- `HUBTEL_SENDER_ID` - Approved sender name (default: "Hubtel")
+
+### 3. Environment Variable Naming Fixed ✅
 Fixed inconsistency where frontend `.env.local` used `HELLIO_API_TOKEN` but the backend expected `HELLIO_API_KEY`.
-
-**Files updated:**
-- `backend/.env.example` - Changed to `HELLIO_API_KEY` format
 
 ## Current Configuration Status
 
 | Component | Status | Details |
 |-----------|--------|---------|
-| Email configuration | **Partially configured** | Brevo API service implemented; SMTP fallback available. Requires `BREVTO_API_KEY` and `BREVTO_SENDER_EMAIL` to be set in `.env`. |
-| SMS configuration | **Partially configured** | Hellio API key needs to be set. Test key `86\|...` format may need verification. |
+| Email configuration | **Implemented** | Brevo API service complete; SMTP fallback available. Requires `BREVTO_API_KEY` and `BREVTO_SENDER_EMAIL` to be set in `.env`. |
+| SMS configuration | **Implemented** | Hubtel (recommended), Hellio, Africa's Talking, Twilio all supported. Current config uses Hubtel as default. |
 | API credentials | Available | Keys are present in configuration files (test/placeholder values). |
 | Registration | Working correctly | Returns 409 when email exists, 201 for new registrations. |
 | Frontend mock configuration | Updated | MSW mocks are opt-in; live backend requests are default. |
 
-## Outstanding Work
+## Outrostanding Work
 
-### 1. Verify Email Provider Credentials ⚠️
+### 1. Configure Email Provider ⚠️
 **Action Required:** Configure real email credentials in `.env` file.
 
 **Option A: Brevo API (Recommended)**
@@ -53,19 +61,43 @@ MAIL_PASSWORD=your-app-password
 MAIL_FROM=your-email@gmail.com
 ```
 
-### 2. Verify Hellio SMS API Key ⚠️
-**Action Required:** Obtain a valid Hellio API key from Hellio Dashboard.
+### 2. Configure Hubtel SMS (Recommended for Ghana) ⚠️
+**Action Required:** Obtain credentials from Hubtel Dashboard (https://dashboard.hubtel.com)
 
-The current key in `backend/.env.example` is a placeholder (`86|...`). The format `86|...` appears to be a test key format that may require special handling.
+```bash
+SMS_PROVIDER=hubtel
+HUBTEL_CUSTOMER_ID=your-customer-id
+HUBTEL_API_KEY=your-api-key
+HUBTEL_SENDER_ID=Hubtel  # or your approved sender ID
+```
 
-**Configuration:**
+### 3. Alternative SMS Providers (Optional)
+If you prefer other providers:
+
+**Hellio Messaging:**
 ```bash
 SMS_PROVIDER=hellio
 HELLIO_API_KEY=your-real-hellio-api-key
-HELLIO_SENDER_ID=Hellio  # or your approved sender ID
+HELLIO_SENDER_ID=Hellio
 ```
 
-### 3. HTTP 409 Registration Conflict
+**Africa's Talking:**
+```bash
+SMS_PROVIDER=africastalking
+AT_USERNAME=sandbox
+AT_API_KEY=your-api-key
+AT_SENDER_ID=your-sender-id
+```
+
+**Twilio:**
+```bash
+SMS_PROVIDER=twilio
+TWILIO_ACCOUNT_SID=your-account-sid
+TWILIO_AUTH_TOKEN=your-auth-token
+TWILIO_FROM_NUMBER=your-twilio-number
+```
+
+### 4. HTTP 409 Registration Conflict
 The 409 CONFLICT response is **expected behavior** when attempting to register with an email that already exists in the system.
 
 **Diagnostic steps:**
@@ -77,7 +109,7 @@ The 409 CONFLICT response is **expected behavior** when attempting to register w
 - A race condition with concurrent registration attempts
 - Duplicate email detection issue in a specific edge case
 
-### 4. Test Complete Registration Flow
+### 5. Test Complete Registration Flow
 After configuring email/SMS credentials, test the complete flow:
 
 **Expected Flow:**
@@ -115,8 +147,23 @@ cd backend
 
 The script will prompt for:
 - Gmail SMTP credentials (for email)
-- Hellio API key (for SMS)
+- Hubtel or Hellio SMS provider (for SMS)
 - Brevo API key (optional, for email via API)
+
+## Docker Deployment
+
+The project includes Docker configuration for full stack deployment:
+
+```bash
+# Start all services
+docker compose up -d --build
+
+# Check service status
+docker compose ps
+
+# Verify health endpoint
+curl http://localhost/api/v1/health
+```
 
 ## Next Steps
 

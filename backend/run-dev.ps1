@@ -46,18 +46,40 @@ if ($gmail) {
   Write-Host 'Email: Laragon Mailpit catcher - read codes at http://127.0.0.1:8025'
 }
 
-# --- SMS (Hellio Messaging) ---
-$hellioKey = Read-Secret 'Hellio Messaging API key (blank = SMS codes only logged)'
-if ($hellioKey) {
-  $env:SMS_PROVIDER = 'hellio'
-  $env:HELLIO_API_KEY = $hellioKey
-  $senderId = Read-Host 'Hellio sender ID [Hellio]'
-  if ($senderId) {
-    $env:HELLIO_SENDER_ID = $senderId
-  } else {
-    $env:HELLIO_SENDER_ID = 'Hellio'
+# --- SMS (Hubtel Messaging - Recommended for Ghana) ---
+$hubtelChoice = Read-Host 'Hubtel or Hellio SMS? (h)ubtel or (e)llio or blank to skip'
+if ($hubtelChoice -match '^[hH]$') {
+  $hubtelId = Read-Host 'Hubtel Customer ID'
+  $hubtelKey = Read-Secret 'Hubtel API key'
+  if ($hubtelId -and $hubtelKey) {
+    $env:SMS_PROVIDER = 'hubtel'
+    $env:HUBTEL_CUSTOMER_ID = $hubtelId
+    $env:HUBTEL_API_KEY = $hubtelKey
+    $senderId = Read-Host 'Hubtel sender ID [Hubtel]'
+    if ($senderId) {
+      $env:HUBTEL_SENDER_ID = $senderId
+    } else {
+      $env:HUBTEL_SENDER_ID = 'Hubtel'
+    }
+    Write-Host "SMS: Hubtel Messaging (sender '$env:HUBTEL_SENDER_ID')"
   }
-  Write-Host "SMS: Hellio Messaging (sender '$env:HELLIO_SENDER_ID')"
+} elseif ($hubtelChoice -match '^[eE]$') {
+  # --- SMS (Hellio Messaging) ---
+  $hellioKey = Read-Secret 'Hellio Messaging API key (blank = SMS codes only logged)'
+  if ($hellioKey) {
+    $env:SMS_PROVIDER = 'hellio'
+    $env:HELLIO_API_KEY = $hellioKey
+    $senderId = Read-Host 'Hellio sender ID [Hellio]'
+    if ($senderId) {
+      $env:HELLIO_SENDER_ID = $senderId
+    } else {
+      $env:HELLIO_SENDER_ID = 'Hellio'
+    }
+    Write-Host "SMS: Hellio Messaging (sender '$env:HELLIO_SENDER_ID')"
+  } else {
+    $env:SMS_PROVIDER = ''
+    Write-Host 'SMS: not configured (codes logged to this console only)'
+  }
 } else {
   $env:SMS_PROVIDER = ''
   Write-Host 'SMS: not configured (codes logged to this console only)'

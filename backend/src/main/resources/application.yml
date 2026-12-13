@@ -79,9 +79,14 @@ app:
     url: ${FRONTEND_URL:http://localhost:5173}
 
   sms:
-    # africastalking | twilio | (empty = not configured; codes only logged
+    # hubtel | africastalking | twilio | hellio | (empty = not configured; codes only logged
     # when app.otp.log-codes is on)
     provider: ${SMS_PROVIDER:}
+    hubtel:
+      customer-id: ${HUBTEL_CUSTOMER_ID:}
+      api-key: ${HUBTEL_API_KEY:}
+      sender-id: ${HUBTEL_SENDER_ID:Hubtel}
+      base-url: ${HUBTEL_BASE_URL:http://api.hubtel.com}
     africastalking:
       username: ${AT_USERNAME:sandbox}
       api-key: ${AT_API_KEY:}

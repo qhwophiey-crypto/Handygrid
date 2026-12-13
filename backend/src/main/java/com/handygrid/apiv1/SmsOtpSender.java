@@ -15,10 +15,11 @@ import org.springframework.web.client.RestClientException;
 
 /**
  * Sends OTP codes by SMS via the configured provider (app.sms.provider):
- * Hellio Messaging (HELLIO_API_KEY/HELLIO_SENDER_ID), Africa's Talking
+ * Hubtel (HUBTEL_CUSTOMER_ID/HUBTEL_API_KEY), Hellio Messaging 
+ * (HELLIO_API_KEY/HELLIO_SENDER_ID), Africa's Talking
  * (AT_USERNAME/AT_API_KEY/AT_SENDER_ID) or Twilio
- * (TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER). When no provider
- * is configured the send is skipped loudly (the caller may still log the
+ * (TWILIO_ACCOUNT_SID/TWILIO_AUTH_TOKEN/TWILIO_FROM_NUMBER). 
+ * When no provider is set the send is skipped loudly (the caller may still log the
  * code in local-dev mode). Delivery failures are logged, never thrown, so an
  * SMS outage cannot break the auth request itself.
  */
@@ -37,6 +38,10 @@ public class SmsOtpSender {
     private final String twilioFromNumber;
     private final String hellioApiKey;
     private final String hellioSenderId;
+    private final String hubtelCustomerId;
+    private final String hubtelApiKey;
+    private final String hubtelSenderId;
+    private final String hubtelBaseUrl;
 
     @Autowired
     public SmsOtpSender(
@@ -49,9 +54,14 @@ public class SmsOtpSender {
             @Value("${app.sms.twilio.auth-token:}") String twilioAuthToken,
             @Value("${app.sms.twilio.from-number:}") String twilioFromNumber,
             @Value("${app.sms.hellio.api-key:}") String hellioApiKey,
-            @Value("${app.sms.hellio.sender-id:Hellio}") String hellioSenderId) {
+            @Value("${app.sms.hellio.sender-id:Hellio}") String hellioSenderId,
+            @Value("${app.sms.hubtel.customer-id:}") String hubtelCustomerId,
+            @Value("${app.sms.hubtel.api-key:}") String hubtelApiKey,
+            @Value("${app.sms.hubtel.sender-id:Hubtel}") String hubtelSenderId,
+            @Value("${app.sms.hubtel.base-url:http://api.hubtel.com}") String hubtelBaseUrl) {
         this(restClientBuilder.build(), provider, atUsername, atApiKey, atSenderId,
-                twilioAccountSid, twilioAuthToken, twilioFromNumber, hellioApiKey, hellioSenderId);
+                twilioAccountSid, twilioAuthToken, twilioFromNumber, hellioApiKey, hellioSenderId,
+                hubtelCustomerId, hubtelApiKey, hubtelSenderId, hubtelBaseUrl);
     }
 
     SmsOtpSender(
@@ -64,7 +74,11 @@ public class SmsOtpSender {
             String twilioAuthToken,
             String twilioFromNumber,
             String hellioApiKey,
-            String hellioSenderId) {
+            String hellioSenderId,
+            String hubtelCustomerId,
+            String hubtelApiKey,
+            String hubtelSenderId,
+            String hubtelBaseUrl) {
         this.restClient = restClient;
         this.provider = provider == null ? "" : provider.trim().toLowerCase();
         this.atUsername = StringUtils.hasText(atUsername) ? atUsername : "sandbox";
@@ -75,10 +89,16 @@ public class SmsOtpSender {
         this.twilioFromNumber = twilioFromNumber;
         this.hellioApiKey = hellioApiKey;
         this.hellioSenderId = StringUtils.hasText(hellioSenderId) ? hellioSenderId : "Hellio";
+        this.hubtelCustomerId = hubtelCustomerId;
+        this.hubtelApiKey = hubtelApiKey;
+        this.hubtelSenderId = StringUtils.hasText(hubtelSenderId) ? hubtelSenderId : "Hubtel";
+        this.hubtelBaseUrl = StringUtils.hasText(hubtelBaseUrl) ? hubtelBaseUrl : "http://api.hubtel.com";
     }
 
     public boolean isConfigured() {
         return switch (provider) {
+            case "hubtel" -> StringUtils.hasText(hubtelCustomerId)
+                    && StringUtils.hasText(hubtelApiKey);
             case "africastalking" -> StringUtils.hasText(atApiKey);
             case "twilio" -> StringUtils.hasText(twilioAccountSid)
                     && StringUtils.hasText(twilioAuthToken)
@@ -90,6 +110,9 @@ public class SmsOtpSender {
 
     public boolean send(String toE164, String message) {
         try {
+            if ("hubtel".equals(provider)) {
+                return sendHubtel(toE164, message);
+            }
             if ("africastalking".equals(provider)) {
                 return sendAfricasTalking(toE164, message);
             }
@@ -102,10 +125,60 @@ public class SmsOtpSender {
             log.warn("SMS provider is not configured (SMS_PROVIDER='{}'); SMS to {} was not sent",
                     provider, toE164);
             return false;
-        } catch (RestClientException ex) {
+        } catch (Exception ex) {
             log.error("Failed to send SMS to {}: {}", toE164, ex.getMessage());
             return false;
         }
+    }
+
+    private boolean sendHubtel(String to, String message) {
+        if (!StringUtils.hasText(hubtelCustomerId)) {
+            log.warn("Hubtel Customer ID is not set (HUBTEL_CUSTOMER_ID); SMS to {} was not sent", to);
+            return false;
+        }
+        if (!StringUtils.hasText(hubtelApiKey)) {
+            log.warn("Hubtel API key is not set (HUBTEL_API_KEY); SMS to {} was not sent", to);
+            return false;
+        }
+        
+        try {
+            String uri = hubtelBaseUrl + "/sms/send?" +
+                    "mesmid=handygrid_otp&" +
+                    "from=" + hubtelSenderId + "&" +
+                    "to=" + to + "&" +
+                    "text=" + java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8);
+
+            String auth = hubtelCustomerId + ":" + hubtelApiKey;
+            String encodedAuth = java.util.Base64.getEncoder().encodeToString(auth.getBytes());
+
+            ResponseEntity<String> response = restClient.get()
+                    .uri(uri)
+                    .header("Authorization", "Basic " + encodedAuth)
+                    .exchange((req, res) -> {
+                        byte[] bytes = res.getBody() == null ? new byte[0] : res.getBody().readAllBytes();
+                        return ResponseEntity.status(res.getStatusCode())
+                                .contentType(res.getHeaders().getContentType())
+                                .body(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                    });
+
+            return logHubtelOutcome("SMS", to, response);
+        } catch (Exception ex) {
+            log.error("Failed to send Hubtel SMS to {}: {}", to, ex.getMessage());
+            return false;
+        }
+    }
+
+    private boolean logHubtelOutcome(String channel, String to, ResponseEntity<String> response) {
+        String snippet = response.getBody() == null
+                ? ""
+                : response.getBody().substring(0, Math.min(300, response.getBody().length()));
+        if (response.getStatusCode().is2xxSuccessful()) {
+            log.info("Hubtel {} to {} -> HTTP {} {}", channel, to, response.getStatusCode().value(), snippet);
+            return true;
+        }
+        log.error("Hubtel {} to {} rejected -> HTTP {} {} (check credentials and balance)",
+                channel, to, response.getStatusCode().value(), snippet);
+        return false;
     }
 
     private boolean sendAfricasTalking(String to, String message) {
@@ -149,7 +222,7 @@ public class SmsOtpSender {
 
     /**
      * Voice-call OTP via Hellio Voice (POST /v1/voice/send, text-to-speech).
-     * Needs no registered sender ID — Hellio places the call — which makes it
+     * Needs no registered SMS sender ID — Hellio places the call — which makes it
      * the workaround while an alphanumeric SMS sender ID is approval-pending.
      * Recipients are sent without the leading '+' per Hellio's voice docs.
      */
@@ -199,7 +272,7 @@ public class SmsOtpSender {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .exchange((req, res) -> {
-                    byte[] bytes = res.getBody() == null ? new byte[0] : res.getBody().readAllBytes();
+                    byte[] bytes = res.getBody() == null ? new byte[0) : res.getBody().readAllBytes();
                     return ResponseEntity.status(res.getStatusCode())
                             .contentType(res.getHeaders().getContentType())
                             .body(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
