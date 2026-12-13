@@ -1,0 +1,53 @@
+frontend/src/services/authService.js:41: *   optional provider object for the two-step provider register.
+frontend/src/services/authService.js:67:  async register(payload) {
+frontend/src/services/authService.js:68:    const { data } = await apiClient.post('/auth/register', payload, AUTH_ATTEMPT)
+frontend/src/context/AuthContext.jsx:43: * (registered via setupAuthRefresh) + refresh-on-focus when the token is
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:52: * Frontend-facing auth API under /api/v1/auth, shaped to the contracts in
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:55: * refresh is cookie-based (httpOnly HG_REFRESH_TOKEN, Path=/api/v1/auth) and
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:66:@RequestMapping("/api/v1/auth")
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:143:    // ---------------------------------------------------------------- register
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:145:    @PostMapping("/register")
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:146:    public ResponseEntity<Map<String, Object>> register(
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:201:        authService.register(request, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:343:            // extra input. Voice needs no registered SMS sender ID.
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:642:                .path("/api/v1/auth")
+backend/src/main/java/com/handygrid/apiv1/ApiV1AuthController.java:652:                .path("/api/v1/auth")
+backend/src/main/java/com/handygrid/apiv1/ApiV1UsersController.java:262:                .path("/api/v1/auth")
+backend/src/main/java/com/handygrid/apiv1/SmsOtpSender.java:152:     * Needs no registered sender ID — Hellio places the call — which makes it
+backend/src/main/java/com/handygrid/auth/AuthController.java:24:@RequestMapping("/api/auth")
+backend/src/main/java/com/handygrid/auth/AuthController.java:33:    @PostMapping({"/register", "/signup"})
+backend/src/main/java/com/handygrid/auth/AuthController.java:34:    public ResponseEntity<ApiResponse<AuthResponse>> register(
+backend/src/main/java/com/handygrid/auth/AuthController.java:38:        AuthResponse response = authService.register(
+backend/src/main/java/com/handygrid/auth/AuthService.java:60:    public AuthResponse register(RegisterRequest request, String ipAddress, String userAgent) {
+backend/src/main/java/com/handygrid/auth/dto/LoginRequest.java:9: * Purpose: Request payload for POST /api/auth/login (Log In).
+backend/src/main/java/com/handygrid/auth/dto/LogoutRequest.java:7: * Purpose: Optional request payload for POST /api/auth/logout.
+backend/src/main/java/com/handygrid/auth/dto/RefreshTokenRequest.java:7: * Purpose: Request payload for POST /api/auth/refresh.
+backend/src/main/java/com/handygrid/auth/dto/RegisterRequest.java:11: * Purpose: Request payload for POST /api/auth/register (Sign Up).
+backend/src/main/java/com/handygrid/auth/entity/PasswordResetToken.java:14: * Single-use, expiring password-reset token issued by POST /api/v1/auth/password/forgot.
+backend/src/main/java/com/handygrid/auth/StompJwtChannelInterceptor.java:23: * permitAll on /ws/**: without it, any unauthenticated client could subscribe to
+backend/src/main/java/com/handygrid/config/CorsConfig.java:32:        source.registerCorsConfiguration("/**", configuration);
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:69:                        .requestMatchers(
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:70:                                "/api/auth/register",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:71:                                "/api/auth/signup",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:72:                                "/api/auth/login",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:73:                                "/api/auth/logout",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:74:                                "/api/auth/refresh",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:79:                        ).permitAll()
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:80:                        .requestMatchers(HttpMethod.GET,
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:91:                        ).permitAll()
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:92:                        .requestMatchers("/api/v1/health").permitAll()
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:93:                        .requestMatchers(HttpMethod.POST,
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:94:                                "/api/v1/auth/register",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:95:                                "/api/v1/auth/login",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:96:                                "/api/v1/auth/refresh",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:97:                                "/api/v1/auth/logout",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:98:                                "/api/v1/auth/verify-email",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:99:                                "/api/v1/auth/resend",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:100:                                "/api/v1/auth/password/forgot",
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:101:                                "/api/v1/auth/password/reset"
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:102:                        ).permitAll()
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:103:                        .requestMatchers(HttpMethod.GET,
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:109:                        ).permitAll()
+backend/src/main/java/com/handygrid/config/SecurityConfig.java:110:                        .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+backend/src/main/java/com/handygrid/config/WebSocketConfig.java:17: * if a client needs it). HTTP-level /ws/** is permitAll in SecurityConfig because
+backend/src/main/java/com/handygrid/config/WebSocketConfig.java:53:    public void registerStompEndpoints(StompEndpointRegistry registry) {
