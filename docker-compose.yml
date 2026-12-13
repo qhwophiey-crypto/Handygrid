@@ -1,6 +1,6 @@
-# HandyGrid local development database (MySQL 8)
+# HandyGrid full stack deployment
 # Usage: docker compose up -d
-# Matches the env-var contract in backend/src/main/resources/application.yml
+# Configure secrets in .env file (see .env.example)
 
 services:
   mysql:
@@ -20,7 +20,102 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
       timeout: 5s
+      retries: 10
+    networks:
+      - handygrid-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: handygrid-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      # Database
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-handygrid_db}
+      DB_USERNAME: ${DB_USERNAME:-handygrid_user}
+      DB_PASSWORD: ${DB_PASSWORD:-changeme}
+      
+      # Spring Security & JWT
+      JWT_SECRET: ${JWT_SECRET:-replace-with-a-strong-256-bit-secret}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      
+      # Email - Brevo API
+      BREVTO_API_KEY: ${BREVTO_API_KEY:-}
+      BREVTO_SENDER_EMAIL: ${BREVTO_SENDER_EMAIL:-}
+      BREVTO_SENDER_NAME: ${BREVTO_SENDER_NAME:-HandyGrid}
+      
+      # SMTP fallback
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_SMTP_AUTH: ${MAIL_SMTP_AUTH:-true}
+      MAIL_SMTP_STARTTLS: ${MAIL_SMTP_STARTTLS:-true}
+      
+      # OTP
+      OTP_LOG_CODES: ${OTP_LOG_CODES:-false}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost}
+      
+      # SMS - Hellio
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      HELLIO_API_KEY: ${HELLIO_API_KEY:-}
+      HELLIO_BASE_URL: ${HELLIO_BASE_URL:-https://api.helliomessaging.com/v1}
+      HELLIO_SENDER_ID: ${HELLIO_SENDER_ID:-Hellio}
+      
+      # Alternative SMS providers
+      AT_USERNAME: ${AT_USERNAME:-sandbox}
+      AT_API_KEY: ${AT_API_KEY:-}
+      AT_SENDER_ID: ${AT_SENDER_ID:-}
+      TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
+      TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
+      TWILIO_FROM_NUMBER: ${TWILIO_FROM_NUMBER:-}
+      
+      # Other integrations
+      PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-}
+      PAYSTACK_WEBHOOK_SECRET: ${PAYSTACK_WEBHOOK_SECRET:-}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      
+      # Server
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+    networks:
+      - handygrid-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/v1/health"]
+      interval: 30s
+      timeout: 10s
       retries: 5
+      start_period: 60s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: handygrid-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "80:80"
+    networks:
+      - handygrid-network
+
+networks:
+  handygrid-network:
+    driver: bridge
 
 volumes:
   handygrid_mysql_data:
