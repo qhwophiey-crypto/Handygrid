@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { http, HttpResponse } from 'msw'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { server } from '../../services/mocks/server'
 import { setMockSession } from '../../services/mocks/handlers'
@@ -95,7 +95,9 @@ describe('Verify', () => {
     ).toBeInTheDocument()
     const boxes = screen.getAllByRole('textbox')
     expect(boxes[0]).toHaveValue('')
-    expect(boxes[0]).toHaveFocus()
+    // Focus lands in a CodeInput effect after the error renders; wait for
+    // the condition instead of racing the effect under parallel load.
+    await waitFor(() => expect(boxes[0]).toHaveFocus())
   })
 
   it('explains an expired code and keeps resend as the recovery', async () => {
