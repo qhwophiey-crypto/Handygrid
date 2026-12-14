@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Owner: Member 2 (Design System)
  * Purpose: Sticky top navigation bar using the preferred handy-grid navy canvas style.
  */
@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, UserCheck, X } from './LucideIcons.jsx';
 import { BrandMark } from './Logo.jsx';
 import { useMarketplace } from '../../context/AuthContext.jsx';
+import { useTheme } from '../../context/ThemeContext.jsx';
 
 const NAV_LINKS = [
   { label: 'Home', to: '/', match: (p) => p === '/' },
@@ -22,6 +23,7 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser, signOutUser, setAuthModalMode } = useMarketplace();
+  const { theme, toggleTheme } = useTheme();
 
   const firstName = currentUser?.displayName?.split(' ')[0] || 'Account';
   const isDashboard = location.pathname === '/dashboard';
@@ -68,6 +70,15 @@ export default function Navbar() {
             </ul>
 
             <div className="d-flex flex-wrap align-items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="btn btn-sm border border-white border-opacity-25 text-white px-3 py-2 rounded-3 text-nowrap"
+                aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              >
+                {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+              </button>
               {currentUser ? (
                 <>
                   <button
@@ -78,7 +89,7 @@ export default function Navbar() {
                     }`}
                   >
                     <UserCheck size={16} aria-hidden="true" />
-                    <span>{firstName} · Dashboard</span>
+                    <span>{firstName} Â· Dashboard</span>
                   </button>
                   <button
                     type="button"
@@ -125,3 +136,4 @@ export default function Navbar() {
     </header>
   );
 }
+

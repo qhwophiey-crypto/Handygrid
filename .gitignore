@@ -36,6 +36,7 @@ target/
 .gradle/
 dist/
 node_modules/
+uploads/
 
 # Environment files
 .env

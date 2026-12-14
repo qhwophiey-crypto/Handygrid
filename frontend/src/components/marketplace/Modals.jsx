@@ -140,7 +140,7 @@ export function AuthModal({ initialMode, onClose, onSuccess }) {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. Kofi Boateng"
+             
               className="form-control"
             />
           </div>
@@ -155,7 +155,7 @@ export function AuthModal({ initialMode, onClose, onSuccess }) {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@example.com"
+           
             className="form-control"
           />
         </div>
@@ -443,7 +443,9 @@ export function BookingModal({
   const [selectedService, setSelectedService] = useState(
     provider.servicesMenu[0]?.service || provider.category
   );
-  const [date, setDate] = useState('2026-11-20');
+  const [date, setDate] = useState(
+    new Date().toISOString().split('T')[0]
+  );
   const [timeSlot, setTimeSlot] = useState('09:00 AM – 11:00 AM');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
@@ -452,6 +454,100 @@ export function BookingModal({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [bookingRef, setBookingRef] = useState(null);
+  const [availableTimeSlots, setAvailableTimeSlots] = useState([]);
+  const [bookedSlots, setBookedSlots] = useState([]);
+  const [bookingDate, setBookingDate] = useState(date);
+  
+  useEffect(() => {
+  const savedSchedule = localStorage.getItem('providerSchedule');
+
+  if (!savedSchedule || !date) {
+    setAvailableTimeSlots([]);
+    setTimeSlot('');
+    return;
+  }
+
+  const schedule = JSON.parse(savedSchedule);
+  const savedBookings = JSON.parse(
+  localStorage.getItem('handygrid_bookings_v1') || '[]'
+);
+
+const occupiedBookings = savedBookings.filter(
+  (booking) =>
+    String(booking.providerId) === String(provider.id) &&
+    booking.preferredDate === date &&
+    ['pending', 'accepted'].includes(booking.status)
+);
+
+setBookedSlots(occupiedBookings.map((booking) => booking.timeSlot));
+
+  const selectedDay = new Date(`${date}T00:00:00`).toLocaleDateString(
+    'en-US',
+    { weekday: 'long' }
+  );
+
+  // Check whether the provider works on this day.
+  if (!schedule.workingDays.includes(selectedDay)) {
+    setAvailableTimeSlots([]);
+    setTimeSlot('');
+    return;
+  }
+
+  // Check whether the entire date is unavailable.
+  if (schedule.unavailableDates.includes(date)) {
+    setAvailableTimeSlots([]);
+    setTimeSlot('');
+    return;
+  }
+
+  const toMinutes = (time) => {
+    const [hours, minutes] = time.split(':').map(Number);
+    return hours * 60 + minutes;
+  };
+
+  const formatTime = (minutes) => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    const period = hours >= 12 ? 'PM' : 'AM';
+    const displayHour = hours % 12 || 12;
+
+    return `${String(displayHour).padStart(2, '0')}:${String(mins).padStart(2, '0')} ${period}`;
+  };
+
+  const start = toMinutes(schedule.startWorkingTime);
+  const end = toMinutes(schedule.endWorkingTime);
+
+  const slots = [];
+
+  // Generate two-hour booking slots.
+  for (let time = start; time + 120 <= end; time += 120) {
+    const slotEnd = time + 120;
+
+    const isUnavailable = schedule.unavailablePeriods.some((period) => {
+      if (period.date !== date) return false;
+
+      const blockedStart = toMinutes(period.startTime);
+      const blockedEnd = toMinutes(period.endTime);
+
+      return time < blockedEnd && slotEnd > blockedStart;
+    });
+
+    const currentSlot = `${formatTime(time)} – ${formatTime(slotEnd)}`;
+
+    const isBooked = occupiedBookings.some(
+      (booking) => booking.timeSlot === currentSlot
+   );
+
+    if (!isUnavailable && !isBooked) {
+      slots.push({
+    value: currentSlot,
+   });
+  }
+  }
+
+  setAvailableTimeSlots(slots);
+  setTimeSlot(slots.length > 0 ? slots[0].value : '');
+     }, [date, selectedService]);
 
   const handleConfirm = async (e) => {
     e.preventDefault();
@@ -560,6 +656,7 @@ export function BookingModal({
               <input
                 id="book-date"
                 type="date"
+                min={new Date().toISOString().split('T')[0]}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 className="form-control"
@@ -571,15 +668,22 @@ export function BookingModal({
                 Arrival Window
               </label>
               <select
-                id="book-time"
-                value={timeSlot}
-                onChange={(e) => setTimeSlot(e.target.value)}
-                className="form-select"
+                  id="book-time"
+                  value={timeSlot}
+                  onChange={(e) => setTimeSlot(e.target.value)}
+                  className="form-select"
+                  disabled={availableTimeSlots.length === 0}
               >
-                <option>09:00 AM – 11:00 AM</option>
-                <option>12:00 PM – 02:00 PM</option>
-                <option>03:00 PM – 05:00 PM</option>
-              </select>
+                 {availableTimeSlots.length > 0 ? (
+                  availableTimeSlots.map((slot) => (
+                   <option key={slot.value} value={slot.value}>
+                      {slot.value}
+                   </option>
+                ))
+              ) : (
+                  <option value="">No available time slots</option>
+                )}
+             </select>
             </div>
           </div>
 
@@ -768,7 +872,7 @@ export function ProviderApplicationModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Samuel Tetteh Carpentry"
+             
               className="form-control"
             />
           </div>

@@ -24,6 +24,28 @@ spring:
     baseline-on-migrate: true
     baseline-version: 8
 
+  # Outbound email for OTP codes and password-reset links.
+  # Brevo API (preferred) or SMTP fallback via MAIL_*.
+  # When app.brevo.api-key is set, emails go through Brevo's API.
+  # SMTP is used as fallback when Brevo is not configured.
+  # Leave both unset to disable (codes are then only logged when
+  # app.otp.log-codes is on, e.g. the local profile).
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_SMTP_STARTTLS:true}
+
+  # Brevo (Sendinblue) transactional email API
+  brevo:
+    api-key: ${BREVTO_API_KEY:}
+    sender-email: ${BREVTO_SENDER_EMAIL:}
+    sender-name: ${BREVTO_SENDER_NAME:HandyGrid}
+    api-url: https://api.brevo.com/v3/smtp/email
+
 server:
   port: ${SERVER_PORT:8080}
 
@@ -45,6 +67,37 @@ app:
 
     google-maps:
       api-key: ${GOOGLE_MAPS_API_KEY:}
+
+  mail-from: ${MAIL_FROM:no-reply@handygrid.gh}
+
+  otp:
+    # Dev-only: log OTP codes (and reset tokens) to the console so the local
+    # demo can be completed without an SMTP server. Never enable in production.
+    log-codes: ${OTP_LOG_CODES:false}
+
+  frontend:
+    url: ${FRONTEND_URL:http://localhost:5173}
+
+  sms:
+    # hubtel | africastalking | twilio | hellio | (empty = not configured; codes only logged
+    # when app.otp.log-codes is on)
+    provider: ${SMS_PROVIDER:}
+    hubtel:
+      customer-id: ${HUBTEL_CUSTOMER_ID:}
+      api-key: ${HUBTEL_API_KEY:}
+      sender-id: ${HUBTEL_SENDER_ID:Hubtel}
+      base-url: ${HUBTEL_BASE_URL:http://api.hubtel.com}
+    africastalking:
+      username: ${AT_USERNAME:sandbox}
+      api-key: ${AT_API_KEY:}
+      sender-id: ${AT_SENDER_ID:}
+    twilio:
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      from-number: ${TWILIO_FROM_NUMBER:}
+    hellio:
+      api-key: ${HELLIO_API_KEY:}
+      sender-id: ${HELLIO_SENDER_ID:Hellio}
 
 springdoc:
   swagger-ui:

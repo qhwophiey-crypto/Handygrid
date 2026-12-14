@@ -144,6 +144,10 @@ public class BookingService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The provider is unavailable for the requested time window");
         }
+        if (availabilityService.isOutsideAvailableWindows(provider.getId(), service.getId(), start, end)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The requested time is outside the provider's available windows");
+        }
         if (bookingRepository.hasProviderConflict(provider.getId(), start, end, AvailabilityService.ACTIVE_BOOKING_STATUSES)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "The requested time slot conflicts with an existing booking for this provider");

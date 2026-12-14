@@ -81,7 +81,31 @@ public class SecurityConfig {
                                 "/api/categories/**",
                                 "/api/services/**",
                                 "/api/providers/*/reviews",
+                                "/api/providers/*/service-areas",
+                                "/api/providers/*/serviceability",
+                                "/api/availability/hours/*",
+                                "/api/availability/slots/*",
+                                "/api/availability/dates/*",
+                                "/api/geography/**",
                                 "/api/search/**"
+                        ).permitAll()
+                        .requestMatchers("/api/v1/health").permitAll()
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/v1/auth/register",
+                                "/api/v1/auth/login",
+                                "/api/v1/auth/refresh",
+                                "/api/v1/auth/logout",
+                                "/api/v1/auth/verify-email",
+                                "/api/v1/auth/resend",
+                                "/api/v1/auth/password/forgot",
+                                "/api/v1/auth/password/reset"
+                        ).permitAll()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/categories",
+                                "/api/v1/search/services",
+                                "/api/v1/services/*",
+                                "/api/v1/regions",
+                                "/api/v1/regions/*/cities"
                         ).permitAll()
                         .requestMatchers("/api/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                         .anyRequest().authenticated()
