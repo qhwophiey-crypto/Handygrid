@@ -411,7 +411,8 @@ export const App: React.FC = () => {
       <DashboardRoutes />
     </HashRouter>
   ) : (
-    <BrowserRouter>
+    // Deployed as the /dashboard app inside the single HandyGrid service.
+    <BrowserRouter basename="/dashboard">
       <DashboardRoutes />
     </BrowserRouter>
   );

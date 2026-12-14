@@ -1,0 +1,10 @@
+.git
+.env.neon.local
+.env
+.env.local
+**/node_modules
+backend/build
+backend/.gradle
+frontend/dist
+dashboard-ts/dist
+frontend/test-results
