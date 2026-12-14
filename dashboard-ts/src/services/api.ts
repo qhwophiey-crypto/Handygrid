@@ -16,7 +16,8 @@ export const apiClient = axios.create({
   // Deployed builds set VITE_API_BASE_URL to the backend origin + /api/v1;
   // local dev falls back to the relative path (Vite proxy in dev setups).
   baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api/v1',
-  timeout: 6000,
+  // Free-tier cold starts can exceed a few seconds; 6s aborted real logins.
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },

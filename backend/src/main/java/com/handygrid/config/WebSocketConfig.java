@@ -13,8 +13,8 @@ import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerCo
  * Purpose: WebSocket and STOMP message broker configuration for live chat, call
  * signaling, and tracking.
  *
- * Transport: native WebSocket endpoint at /ws (SockJS fallback can be added later
- * if a client needs it). HTTP-level /ws/** is permitAll in SecurityConfig because
+ * Transport: native WebSocket endpoint at /ws with SockJS fallback for
+ * browser clients that need it. HTTP-level /ws/** is permitAll in SecurityConfig because
  * the handshake itself carries no token; authentication happens on STOMP CONNECT
  * via StompJwtChannelInterceptor, which rejects unauthenticated sessions.
  *
@@ -51,8 +51,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
+        // SockJS fallback included: dashboard-ts connects with a SockJS
+        // client, native WebSocket clients keep working on the same path.
         registry.addEndpoint(ENDPOINT_PATH)
-                .setAllowedOriginPatterns("*");
+                .setAllowedOriginPatterns("*")
+                .withSockJS();
     }
 
     @Override

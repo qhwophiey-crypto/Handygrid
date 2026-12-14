@@ -15,9 +15,11 @@ export class HandyGridStompService {
     onStatusChange: (connected: boolean) => void,
     onMessage: (event: LiveMessageEvent) => void
   ): void {
-    const wsEndpoint =
-      (import.meta as unknown as { env?: Record<string, string> }).env
-        ?.VITE_WS_URL || '/ws';
+    const env = (import.meta as unknown as { env?: Record<string, string> }).env;
+    const apiBase = env?.VITE_API_BASE_URL;
+    const derivedWs = apiBase ? `${apiBase.replace(/\/api\/v1\/?$/, '')}/ws` : '/ws';
+    const wsEndpoint = env?.VITE_WS_URL || derivedWs;
+    const token = window.localStorage.getItem('handygrid.accessToken');
 
     // Only attempt live SockJS/STOMP connection when served over http(s)
     if (
@@ -30,6 +32,7 @@ export class HandyGridStompService {
 
     try {
       this.client = new Client({
+        connectHeaders: token ? { Authorization: `Bearer ${token}` } : {},
         webSocketFactory: () => new SockJS(wsEndpoint),
         reconnectDelay: 8000,
         onConnect: () => {
