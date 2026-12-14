@@ -272,7 +272,7 @@ public class SmsOtpSender {
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
                 .exchange((req, res) -> {
-                    byte[] bytes = res.getBody() == null ? new byte[0) : res.getBody().readAllBytes();
+                    byte[] bytes = res.getBody() == null ? new byte[0] : res.getBody().readAllBytes();
                     return ResponseEntity.status(res.getStatusCode())
                             .contentType(res.getHeaders().getContentType())
                             .body(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
