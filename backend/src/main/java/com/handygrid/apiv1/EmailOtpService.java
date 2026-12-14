@@ -19,6 +19,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 /**
  * Real 6-digit OTPs over email or SMS: generation, hashed storage,
@@ -53,6 +54,7 @@ public class EmailOtpService {
     private final String mailFrom;
     private final String frontendUrl;
     private final boolean logCodes;
+    private final String mailHost;
 
     public EmailOtpService(
             EmailVerificationCodeRepository codes,
@@ -62,7 +64,8 @@ public class EmailOtpService {
             SmsOtpSender smsSender,
             @Value("${app.mail-from:no-reply@handygrid.gh}") String mailFrom,
             @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl,
-            @Value("${app.otp.log-codes:false}") boolean logCodes) {
+            @Value("${app.otp.log-codes:false}") boolean logCodes,
+            @Value("${spring.mail.host:}") String mailHost) {
         this.codes = codes;
         this.jwtTokenProvider = jwtTokenProvider;
         this.mailSenderProvider = mailSenderProvider;
@@ -71,6 +74,7 @@ public class EmailOtpService {
         this.mailFrom = mailFrom;
         this.frontendUrl = frontendUrl;
         this.logCodes = logCodes;
+        this.mailHost = mailHost;
     }
 
     @PostConstruct
@@ -90,7 +94,9 @@ public class EmailOtpService {
     }
 
     public boolean isMailConfigured() {
-        return mailSenderProvider.getIfAvailable() != null;
+        // Spring always creates a JavaMailSender bean, even with an empty
+        // host, so bean presence does not mean delivery is configured.
+        return StringUtils.hasText(mailHost);
     }
 
     public boolean isBrevoConfigured() {
@@ -111,6 +117,18 @@ public class EmailOtpService {
         String destination = CHANNEL_EMAIL.equals(channel)
                 ? target.trim().toLowerCase()
                 : target.trim();
+        // Fail closed before issuing a code nobody can deliver: saving a
+        // code with no working channel would strand the user in PENDING.
+        boolean smsChannel = CHANNEL_SMS.equals(channel) || CHANNEL_VOICE.equals(channel);
+        boolean deliveryAvailable = logCodes || (smsChannel
+                ? smsSender.isConfigured()
+                : brevoService.isConfigured() || StringUtils.hasText(mailHost));
+        if (!deliveryAvailable) {
+            throw new ApiV1Exception(HttpStatus.SERVICE_UNAVAILABLE, "DELIVERY_UNAVAILABLE",
+                    smsChannel
+                            ? "Verification codes are temporarily unavailable. Please try again later."
+                            : "Email verification is temporarily unavailable. Please try again later.");
+        }
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         for (EmailVerificationCode previous : codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(
                 user.getId(), purpose)) {
@@ -137,11 +155,17 @@ public class EmailOtpService {
             smsSender.sendVoice(destination,
                     "Your HandyGrid verification code is " + rawCode + ". I repeat, " + rawCode + ".");
         } else {
-            sendMail(
+            boolean sent = trySendMail(
                     destination,
                     "Your HandyGrid verification code",
                     "Your HandyGrid verification code is " + rawCode + ".\n\n"
                             + "It expires in 10 minutes. If you did not request it, ignore this email.\n");
+            if (!sent) {
+                code.setConsumedAt(LocalDateTime.now(ZoneOffset.UTC));
+                codes.save(code);
+                throw new ApiV1Exception(HttpStatus.SERVICE_UNAVAILABLE, "DELIVERY_UNAVAILABLE",
+                        "Email verification is temporarily unavailable. Please try again later.");
+            }
         }
     }
 
@@ -186,7 +210,7 @@ public class EmailOtpService {
         if (logCodes) {
             log.info("Password reset link for {}: {} (dev-only delivery, expires in 30 minutes)", user.getEmail(), link);
         }
-        sendMail(
+        trySendMail(
                 user.getEmail(),
                 "Reset your HandyGrid password",
                 "We received a request to reset your HandyGrid password.\n\n"
@@ -194,22 +218,30 @@ public class EmailOtpService {
                         + "If you did not request this, ignore this email — your password stays the same.\n");
     }
 
-    private void sendMail(String to, String subject, String text) {
-        // Try Brevo API first, then fall back to SMTP
+    /**
+     * Tries Brevo first, then SMTP. Returns false when nothing was delivered
+     * (no channel configured, or every configured channel failed) so OTP
+     * callers can fail closed; password-reset ignores the result to keep
+     * its neutral response.
+     */
+    private boolean trySendMail(String to, String subject, String text) {
         if (brevoService.isConfigured()) {
             boolean sent = brevoService.send(to, subject, text);
             if (sent) {
                 log.debug("Email sent via Brevo API to {}", to);
-                return;
+                return true;
             }
             log.warn("Brevo API send failed for {} to {}, trying SMTP fallback", subject, to);
         }
-        
+
+        if (!StringUtils.hasText(mailHost)) {
+            log.warn("Mail is not configured (MAIL_HOST unset) and Brevo unavailable; email to {} was not sent.", to);
+            return false;
+        }
         JavaMailSender sender = mailSenderProvider.getIfAvailable();
         if (sender == null) {
-            log.warn("Mail is not configured (MAIL_HOST unset) and Brevo not configured; email to {} was not sent. "
-                    + "In the local profile the code is in the log line above.", to);
-            return;
+            log.warn("Mail sender bean unavailable although MAIL_HOST is set; email to {} was not sent.", to);
+            return false;
         }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
@@ -219,10 +251,10 @@ public class EmailOtpService {
             message.setText(text);
             sender.send(message);
             log.debug("Email sent via SMTP to {}", to);
+            return true;
         } catch (MailException ex) {
-            // Never fail the auth request because delivery hiccuped: the code
-            // remains valid and can be re-sent. The failure is loud in logs.
             log.error("Failed to send email to {} (check MAIL_* SMTP settings or Brevo API key): {}", to, ex.getMessage());
+            return false;
         }
     }
 

@@ -2,7 +2,10 @@ package com.handygrid.apiv1;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -58,7 +61,8 @@ class EmailOtpServiceTest {
         jwt = new JwtTokenProvider("test-secret-for-otp-unit-tests", 60_000, 60_000);
         service = new EmailOtpService(
                 codes, jwt, mailSenderProvider, brevoService, smsSender,
-                "no-reply@handygrid.gh", "http://localhost:5173", false);
+                "no-reply@handygrid.gh", "http://localhost:5173", false, "smtp.test");
+        lenient().when(smsSender.isConfigured()).thenReturn(true);
         lenient().when(mailSenderProvider.getIfAvailable()).thenReturn(mailSender);
         user = new User();
         user.setId(7);
@@ -193,6 +197,47 @@ class EmailOtpServiceTest {
 
         assertThat(service.hasRecentCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, Duration.ofSeconds(30)))
                 .isTrue();
+    }
+
+    @Test
+    void sendCodeFailsClosedWhenNoEmailDeliveryConfigured() {
+        EmailOtpService strict = new EmailOtpService(
+                codes, jwt, mailSenderProvider, brevoService, smsSender,
+                "no-reply@handygrid.gh", "http://localhost:5173", false, "");
+
+        assertThatThrownBy(() -> strict.sendCode(
+                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, EmailOtpService.CHANNEL_EMAIL))
+                .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(ex.getCode()).isEqualTo("DELIVERY_UNAVAILABLE");
+                });
+        verify(codes, never()).save(any());
+    }
+
+    @Test
+    void sendCodeSmsFailsClosedWhenSmsNotConfigured() {
+        SmsOtpSender smsOff = mock(SmsOtpSender.class);
+        EmailOtpService strict = new EmailOtpService(
+                codes, jwt, mailSenderProvider, brevoService, smsOff,
+                "no-reply@handygrid.gh", "http://localhost:5173", false, "smtp.test");
+
+        assertThatThrownBy(() -> strict.sendCode(
+                        user, EmailOtpService.PURPOSE_PHONE_CHANGE, PHONE, EmailOtpService.CHANNEL_SMS))
+                .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(ex.getCode()).isEqualTo("DELIVERY_UNAVAILABLE");
+                });
+        verify(codes, never()).save(any());
+    }
+
+    @Test
+    void mailNotConfiguredWhenHostBlankEvenThoughSenderBeanExists() {
+        EmailOtpService strict = new EmailOtpService(
+                codes, jwt, mailSenderProvider, brevoService, smsSender,
+                "no-reply@handygrid.gh", "http://localhost:5173", false, "");
+
+        assertThat(strict.isMailConfigured()).isFalse();
+        assertThat(service.isMailConfigured()).isTrue();
     }
 
     private EmailVerificationCode activeCode(String rawCode, int attempts, LocalDateTime expiresAt) {
