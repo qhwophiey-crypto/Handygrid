@@ -11,6 +11,8 @@ import com.handygrid.user.UserRepository;
 import com.handygrid.user.entity.Role;
 import com.handygrid.user.entity.User;
 import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashSet;
@@ -159,16 +161,24 @@ public class DataInitializer implements CommandLineRunner {
     private void seedCategories() {
         // The categories table is created by Flyway V3 on MySQL, but the local
         // (H2, Flyway-off) profile has no JPA entity for it — create it if missing.
-        jdbcTemplate.execute(
-                "CREATE TABLE IF NOT EXISTS categories ("
-                        + "id INT AUTO_INCREMENT PRIMARY KEY, "
-                        + "parent_id INT NULL, "
-                        + "name VARCHAR(100) NOT NULL, "
-                        + "slug VARCHAR(190) NOT NULL UNIQUE, "
-                        + "description VARCHAR(255) NULL, "
-                        + "icon_url VARCHAR(500) NULL, "
-                        + "is_active BOOLEAN NOT NULL DEFAULT TRUE, "
-                        + "display_order INT NOT NULL DEFAULT 0)");
+        // On PostgreSQL (Neon profile) the table comes from the Flyway
+        // migration-postgres chain and the DDL below is MySQL dialect
+        // (AUTO_INCREMENT), so skip it entirely: PostgreSQL aborts the whole
+        // transaction on a failed statement, which try/catch cannot contain.
+        // Detection uses connection metadata (database product name), which is
+        // a read-only inspection and cannot poison the transaction.
+        if (!isPostgres()) {
+            jdbcTemplate.execute(
+                    "CREATE TABLE IF NOT EXISTS categories ("
+                            + "id INT AUTO_INCREMENT PRIMARY KEY, "
+                            + "parent_id INT NULL, "
+                            + "name VARCHAR(100) NOT NULL, "
+                            + "slug VARCHAR(190) NOT NULL UNIQUE, "
+                            + "description VARCHAR(255) NULL, "
+                            + "icon_url VARCHAR(500) NULL, "
+                            + "is_active BOOLEAN NOT NULL DEFAULT TRUE, "
+                            + "display_order INT NOT NULL DEFAULT 0)");
+        }
         Integer count = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM categories", Integer.class);
         if (count != null && count > 0) {
             return;
@@ -241,6 +251,22 @@ public class DataInitializer implements CommandLineRunner {
         service.setInstantBookingEnabled(instant);
         service.setStatus("PUBLISHED");
         serviceRepository.save(service);
+    }
+
+    private boolean isPostgres() {
+        try {
+            if (jdbcTemplate.getDataSource() == null) {
+                return false;
+            }
+            try (Connection connection = jdbcTemplate.getDataSource().getConnection()) {
+                DatabaseMetaData metaData = connection.getMetaData();
+                String product = metaData == null ? null : metaData.getDatabaseProductName();
+                return product != null && product.toLowerCase().contains("postgre");
+            }
+        } catch (Exception ex) {
+            log.debug("Could not determine database product; assuming non-PostgreSQL dialect", ex);
+            return false;
+        }
     }
 
     private static String slugify(String value) {

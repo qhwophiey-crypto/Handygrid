@@ -14,6 +14,7 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Renders /api/v1 failures in the frontend's assumed error contract
@@ -35,6 +36,12 @@ public class ApiV1ExceptionHandler {
             response.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
         }
         return response.body(body(ex.getCode(), ex.getMessage(), errors));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleNoResourceFound(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(body("NOT_FOUND", "The requested resource was not found.", List.of()));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

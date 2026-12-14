@@ -3,7 +3,12 @@ package com.handygrid.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.handygrid.auth.JwtAuthenticationFilter;
 import com.handygrid.common.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -18,6 +23,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
  * Owner: Member 1 (Foundation / Integration) & Member 6 (Auth)
@@ -30,10 +36,13 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final ObjectMapper objectMapper;
+    private final ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMapping;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper,
+            ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMapping) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.objectMapper = objectMapper;
+        this.requestMappingHandlerMapping = requestMappingHandlerMapping;
     }
 
     @Bean
@@ -49,6 +58,21 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
+                            // Unknown paths have no controller mapping, so MVC's
+                            // 404 handling (ApiV1ExceptionHandler) never runs and
+                            // anonymous callers would see 401 for a resource that
+                            // does not exist. Render the same NOT_FOUND body here.
+                            if (!hasRequestMapping(request)) {
+                                response.setStatus(HttpServletResponse.SC_NOT_FOUND);
+                                response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+                                Map<String, Object> body = new LinkedHashMap<>();
+                                body.put("code", "NOT_FOUND");
+                                body.put("detail", "The requested resource was not found.");
+                                body.put("title", "The requested resource was not found.");
+                                body.put("errors", List.of());
+                                objectMapper.writeValue(response.getOutputStream(), body);
+                                return;
+                            }
                             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
                             objectMapper.writeValue(
@@ -108,10 +132,48 @@ public class SecurityConfig {
                                 "/api/v1/regions/*/cities"
                         ).permitAll()
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        // Single-origin deployment: both SPAs (main app at /,
+                        // dashboard-ts under /dashboard/**) and their static
+                        // assets are public documents. Route guards run in the
+                        // client; every API under /api/** stays authenticated
+                        // (this matcher deliberately excludes /api/, /ws,
+                        // Swagger and API-docs paths).
+                        .requestMatchers((org.springframework.security.web.util.matcher.RequestMatcher) request -> {
+                            if (!"GET".equals(request.getMethod())) {
+                                return false;
+                            }
+                            String uri = request.getRequestURI();
+                            return !uri.startsWith("/api/") && !uri.equals("/api")
+                                    && !uri.startsWith("/ws")
+                                    && !uri.startsWith("/swagger")
+                                    && !uri.startsWith("/v3")
+                                    && !uri.equals("/error");
+                        }).permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
+    }
+
+    /**
+     * Whether any @RequestMapping handler matches this request's method and
+     * path. Used only to render 404 (instead of 401) for paths that do not
+     * exist at all; protected endpoints that require authentication still
+     * produce 401 via the entry point above. bean may be absent in sliced
+     * tests, in which case we assume a mapping exists (401 behaviour).
+     */
+    private boolean hasRequestMapping(HttpServletRequest request) {
+        RequestMappingHandlerMapping mapping = requestMappingHandlerMapping.getIfAvailable();
+        if (mapping == null) {
+            return true;
+        }
+        try {
+            return mapping.getHandler(request) != null;
+        } catch (Exception ex) {
+            // e.g. path matches a mapping but the HTTP method does not:
+            // the endpoint exists, so keep the 401 behaviour.
+            return true;
+        }
     }
 }

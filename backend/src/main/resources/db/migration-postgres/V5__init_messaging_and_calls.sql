@@ -1,0 +1,11 @@
+-- PostgreSQL port of V5__init_messaging_and_calls.sql (see db/migration/V5__init_messaging_and_calls.sql).
+-- Converted: UNSIGNED ints -> INTEGER/BIGINT identity PKs, ENUM -> VARCHAR(50),
+-- DATETIME -> TIMESTAMP, TINYINT -> SMALLINT/BOOLEAN, inline INDEX -> CREATE INDEX,
+-- ENGINE/COMMENT/ON UPDATE CURRENT_TIMESTAMP dropped (JPA auditing maintains updated_at).
+
+-- Owner: Member 10 / Member 11 | Tables: conversations, conversation_participants, messages, message_attachments, calls, call_participants, call_events
+--
+-- DEFERRED (booking-management repair): conversations, conversation_participants,
+-- messages, message_attachments, calls, call_participants and call_events all carry a
+-- foreign key into bookings(id) or into tables that do. They are created by
+-- V10__booking_foundation_reconciliation.sql, after V9 creates bookings.

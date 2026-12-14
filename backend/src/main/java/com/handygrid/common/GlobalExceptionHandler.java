@@ -1,6 +1,9 @@
 package com.handygrid.common;
 
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Owner: Member 1 (Foundation / Integration)
@@ -66,6 +70,27 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleAccessDeniedException(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error("You do not have permission to perform this action"));
+    }
+
+    /**
+     * Unknown paths (no handler found, authenticated requests pass security and
+     * reach MVC here; anonymous /api/v1 misses are rendered by SecurityConfig).
+     * The apiv1-scoped advice does not apply to the static-resource handler, so
+     * map explicitly: apiv1 shape under /api/v1/**, ApiResponse envelope elsewhere.
+     */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<?> handleNoResourceFound(NoResourceFoundException ex, HttpServletRequest request) {
+        String uri = request == null ? "" : request.getRequestURI();
+        if (uri.startsWith("/api/v1/")) {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("code", "NOT_FOUND");
+            body.put("detail", "The requested resource was not found.");
+            body.put("title", "The requested resource was not found.");
+            body.put("errors", List.of());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
+        }
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error("The requested resource was not found"));
     }
 
     @ExceptionHandler(Exception.class)

@@ -1,0 +1,14 @@
+-- PostgreSQL port of V4__init_bookings.sql (see db/migration/V4__init_bookings.sql).
+-- Converted: UNSIGNED ints -> INTEGER/BIGINT identity PKs, ENUM -> VARCHAR(50),
+-- DATETIME -> TIMESTAMP, TINYINT -> SMALLINT/BOOLEAN, inline INDEX -> CREATE INDEX,
+-- ENGINE/COMMENT/ON UPDATE CURRENT_TIMESTAMP dropped (JPA auditing maintains updated_at).
+
+-- Owner: Member 10 / Member 11 | Tables: bookings, booking_status_history, booking_requests, booking_items
+--
+-- DEFERRED (booking-management repair): every table in this section depends on
+-- bookings(id). bookings, booking_status_history and booking_requests are created by
+-- V9__booking_management.sql, which was already applied to the live database and must
+-- not be edited. booking_items is therefore created by
+-- V10__booking_foundation_reconciliation.sql together with the other
+-- bookings-dependent tables. On fresh installations V9 runs before V10, so the final
+-- schema is complete; on the live database these tables already exist.
