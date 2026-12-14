@@ -44,6 +44,9 @@ class EmailOtpServiceTest {
     private JavaMailSender mailSender;
 
     @Mock
+    private BrevoEmailService brevoService;
+
+    @Mock
     private SmsOtpSender smsSender;
 
     private JwtTokenProvider jwt;
@@ -54,7 +57,7 @@ class EmailOtpServiceTest {
     void setUp() {
         jwt = new JwtTokenProvider("test-secret-for-otp-unit-tests", 60_000, 60_000);
         service = new EmailOtpService(
-                codes, jwt, mailSenderProvider, smsSender,
+                codes, jwt, mailSenderProvider, brevoService, smsSender,
                 "no-reply@handygrid.gh", "http://localhost:5173", false);
         lenient().when(mailSenderProvider.getIfAvailable()).thenReturn(mailSender);
         user = new User();
