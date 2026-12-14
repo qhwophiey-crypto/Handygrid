@@ -8,6 +8,7 @@
  * endpoint in a TODO — wiring the real API means replacing the stub body,
  * never touching page code.
  */
+import { apiClient } from './apiClient.js';
 
 /* ---------- Dashboard ---------- */
 
@@ -16,7 +17,9 @@
  * format money at the UI with formatCedis().
  */
 export async function fetchDashboardStats() {
-  // TODO(Member 1): GET /admin/dashboard/stats (JWT required)
+  // GET /admin/metrics (JWT required, ADMIN/SUPER_ADMIN). Keys match the
+  // backend ApiV1AdminController metrics payload exactly.
+  const { data } = await apiClient.get('/admin/metrics');
   return {
     totalCustomers: 0,
     totalProviders: 0,
@@ -35,6 +38,7 @@ export async function fetchDashboardStats() {
     pendingPayouts: 0,
 
     openDisputes: 0,
+    ...data,
   };
 }
 
