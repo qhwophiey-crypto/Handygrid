@@ -14,6 +14,12 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:}
     password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 5
+      # Neon pooled connections are closed server-side when idle long
+      # before Hikari's 30-minute default lifetime; recycle sooner so the
+      # pool validates against live connections instead of closed ones.
+      max-lifetime: 600000
   jpa:
     hibernate:
       ddl-auto: update
