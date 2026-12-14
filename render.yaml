@@ -1,0 +1,78 @@
+# Render Blueprint for HandyGrid production-like test.
+# Apply from the Render dashboard: New > Blueprint, select this repo.
+# Backend is MySQL-only (Flyway migrations are MySQL), so the database is
+# hosted externally (Aiven / TiDB Cloud free tiers). Never put secret values
+# in this file: entries marked sync:false are filled in the Render dashboard.
+services:
+  - type: web
+    name: handygrid-backend
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: handygrid_db
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRATION_MS
+        value: "86400000"
+      - key: JWT_REFRESH_EXPIRATION_MS
+        value: "604800000"
+      - key: FRONTEND_URL
+        value: https://handygrid-frontend.onrender.com
+      - key: OTP_LOG_CODES
+        value: "false"
+      - key: BREVTO_API_KEY
+        sync: false
+      - key: BREVTO_SENDER_EMAIL
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_WEBHOOK_SECRET
+        sync: false
+
+  - type: web
+    name: handygrid-frontend
+    runtime: static
+    plan: free
+    branch: main
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      # Baked in at build time. Use the deployed backend URL, for example
+      # https://handygrid-backend.onrender.com/api/v1 (adjust if Render
+      # assigns a suffixed service name).
+      - key: VITE_API_BASE_URL
+        sync: false
+
+  - type: web
+    name: handygrid-dashboard
+    runtime: static
+    plan: free
+    branch: main
+    rootDir: dashboard-ts
+    buildCommand: npm install && npm run build
+    staticPublishPath: ./dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false

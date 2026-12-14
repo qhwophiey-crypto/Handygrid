@@ -47,7 +47,8 @@ spring:
     api-url: https://api.brevo.com/v3/smtp/email
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Render injects PORT; local Docker/dev fall back to SERVER_PORT, then 8080.
+  port: ${PORT:${SERVER_PORT:8080}}
 
 app:
   jwt:

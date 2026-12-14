@@ -20,6 +20,7 @@ public class CorsConfig {
         configuration.setAllowedOriginPatterns(List.of(
                 "http://localhost:*",
                 "http://127.0.0.1:*",
+                "https://*.onrender.com", // Render-hosted frontend and dashboard-ts
                 "null" // Supports file:// direct HTML preview mode used by Open-HandyGrid-Website.html
         ));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
