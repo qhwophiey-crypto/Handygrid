@@ -1,8 +1,9 @@
 # Render Blueprint for HandyGrid production-like test.
 # Apply from the Render dashboard: New > Blueprint, select this repo.
-# Backend is MySQL-only (Flyway migrations are MySQL), so the database is
-# hosted externally (Aiven / TiDB Cloud free tiers). Never put secret values
-# in this file: entries marked sync:false are filled in the Render dashboard.
+# Test database is Neon Postgres via the test-only `neon` Spring profile
+# (Hibernate-generated schema, Flyway off). Production stays MySQL/Flyway.
+# Never put secret values in this file: entries marked sync:false are
+# filled in the Render dashboard.
 services:
   - type: web
     name: handygrid-backend
@@ -13,15 +14,17 @@ services:
     dockerContext: ./backend
     healthCheckPath: /api/v1/health
     envVars:
-      - key: DB_HOST
+      - key: SPRING_PROFILES_ACTIVE
+        value: neon
+      # Neon pooled JDBC URL WITHOUT embedded credentials (pgjdbc rejects
+      # user:password@host authority form), for example
+      # jdbc:postgresql://<host>-pooler/<db>?sslmode=require
+      # with username and password in the two variables below.
+      - key: SPRING_DATASOURCE_URL
         sync: false
-      - key: DB_PORT
-        value: "3306"
-      - key: DB_NAME
-        value: handygrid_db
-      - key: DB_USERNAME
+      - key: SPRING_DATASOURCE_USERNAME
         sync: false
-      - key: DB_PASSWORD
+      - key: SPRING_DATASOURCE_PASSWORD
         sync: false
       - key: JWT_SECRET
         generateValue: true
