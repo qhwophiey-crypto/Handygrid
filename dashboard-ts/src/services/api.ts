@@ -13,7 +13,9 @@ import type {
 } from '../types/dashboard';
 
 export const apiClient = axios.create({
-  baseURL: '/api/v1',
+  // Deployed builds set VITE_API_BASE_URL to the backend origin + /api/v1;
+  // local dev falls back to the relative path (Vite proxy in dev setups).
+  baseURL: import.meta.env.VITE_API_BASE_URL ?? '/api/v1',
   timeout: 6000,
   headers: {
     'Content-Type': 'application/json',
