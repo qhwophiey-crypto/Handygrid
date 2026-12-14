@@ -8,7 +8,7 @@ import usePageMeta from '../../hooks/usePageMeta.js';
 
 export default function NotFoundPage() {
   usePageMeta({
-    title: 'Page Not Found — HANDY GRID',
+    title: 'Page Not Found',
     description: 'The requested page could not be found on HANDY GRID.',
   });
 

@@ -19,7 +19,7 @@ import Icon from '../../components/common/Icon.jsx';
 const STATUS_TONE = { OPEN: 'danger', UNDER_REVIEW: 'warning', RESOLVED: 'success', DISMISSED: 'brand' };
 
 export default function DisputeResolutionPage() {
-  usePageMeta({ title: 'Dispute Resolution — Administration' });
+  usePageMeta({ title: 'Dispute Resolution: Administration' });
 
   const { user } = useAuth();
   const actor = user?.email || 'unknown';
@@ -74,7 +74,7 @@ export default function DisputeResolutionPage() {
 
   const handleDecide = async (dispute) => {
     if (!note.trim()) {
-      setError('A decision note is required — it becomes the audit record.');
+      setError('A decision note is required. It becomes the audit record.');
       return;
     }
     setActingId(dispute.id);
@@ -82,7 +82,7 @@ export default function DisputeResolutionPage() {
     setNotice('');
     try {
       await decideDispute(dispute.id, outcome, note, actor);
-      setNotice(`${dispute.id} ${outcome === 'RESOLVED' ? 'resolved' : 'dismissed'} — note recorded in the audit log.`);
+      setNotice(`${dispute.id} ${outcome === 'RESOLVED' ? 'resolved' : 'dismissed'}. Note recorded in the audit log.`);
       setDeciding(null);
       setNote('');
       await load();
@@ -256,7 +256,7 @@ export default function DisputeResolutionPage() {
                       </div>
                     </div>
                     <label htmlFor={`decision-note-${dispute.id}`} className="form-label small fw-bold text-danger mb-1">
-                      Decision note (required — becomes the audit record)
+                      Decision note (required. Becomes the audit record)
                     </label>
                     <textarea
                       id={`decision-note-${dispute.id}`}

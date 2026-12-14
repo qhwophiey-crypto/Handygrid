@@ -21,7 +21,7 @@ const STATUS_TONE = {
 };
 
 export default function FinancialMonitorPage() {
-  usePageMeta({ title: 'Transactions — Administration' });
+  usePageMeta({ title: 'Transactions: Administration' });
 
   const { user } = useAuth();
   const actor = user?.email || 'unknown';
@@ -82,7 +82,7 @@ export default function FinancialMonitorPage() {
     setNotice('');
     try {
       await refundTransaction(tx.id, reason, actor);
-      setNotice(`Refund issued for ${tx.id} — recorded in the audit log.`);
+      setNotice(`Refund issued for ${tx.id}. Recorded in the audit log.`);
       setRefundingId(null);
       setReason('');
       await load();
@@ -191,7 +191,7 @@ export default function FinancialMonitorPage() {
                 {refundingId === tx.id && (
                   <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: 'var(--hg-danger-tint)', border: '1px solid var(--hg-danger-tint-line)' }}>
                     <label htmlFor={`refund-reason-${tx.id}`} className="form-label small fw-bold text-danger mb-1">
-                      Refund reason (required — recorded in the audit log)
+                      Refund reason (required. Recorded in the audit log)
                     </label>
                     <textarea
                       id={`refund-reason-${tx.id}`}

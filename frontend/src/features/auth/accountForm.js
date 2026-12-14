@@ -60,7 +60,7 @@ export function validateAccountForm(form, idPrefix = 'reg') {
   if (!form.password) {
     fieldErrors.password = 'Choose a password.'
   } else if (!isPasswordAcceptable(form.password)) {
-    fieldErrors.password = 'Choose a stronger password — check the list under the field.'
+    fieldErrors.password = 'Choose a stronger password. Check the list under the field.'
   }
   if (form.confirmPassword !== form.password || !form.confirmPassword) {
     fieldErrors.confirmPassword = 'Both passwords must match.'

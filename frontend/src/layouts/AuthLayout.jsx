@@ -99,7 +99,7 @@ export default function AuthLayout() {
       </main>
       <footer className="border-top">
         <div className="container-xxl py-3" style={{ color: 'var(--hg-fg-muted)' }}>
-          {brand.name} — {brand.tagline}
+          {brand.name}. {brand.tagline}
         </div>
       </footer>
     </div>

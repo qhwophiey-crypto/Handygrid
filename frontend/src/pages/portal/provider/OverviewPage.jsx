@@ -7,7 +7,7 @@ import PortalPage from '../PortalPage'
 export default function OverviewPage() {
   return (
     <PortalPage kicker="Provider dashboard" title="Overview">
-      Your dashboard at a glance — requests, jobs and where verification stands.
+      Your dashboard at a glance: requests, jobs and where verification stands.
     </PortalPage>
   )
 }

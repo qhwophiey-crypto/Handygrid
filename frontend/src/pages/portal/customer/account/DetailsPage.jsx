@@ -76,7 +76,7 @@ export default function DetailsPage() {
               {user.profileImageUrl ? 'Change photo' : 'Add a photo'}
             </Button>
             <p className="mb-0 mt-1 small" style={{ color: 'var(--hg-fg-muted)' }}>
-              JPG, PNG or WebP up to 2 MB — cropped to a square.
+              JPG, PNG or WebP up to 2 MB. We crop it to a square.
             </p>
           </div>
         </div>

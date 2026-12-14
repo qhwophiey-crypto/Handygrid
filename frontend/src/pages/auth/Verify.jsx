@@ -24,7 +24,7 @@ const PURPOSE_COPY = {
   REGISTRATION: {
     heading: 'Check your email',
     body: 'We sent a 6-digit code to verify your address. It expires in 10 minutes.',
-    success: 'Email verified — sign in and pick up your craft.',
+    success: 'Email verified. Sign in and pick up your craft.',
   },
   EMAIL_CHANGE: {
     heading: 'Confirm your new email',
@@ -142,10 +142,10 @@ export default function Verify() {
       cooldown.start(seconds)
       setCodeError(
         resendChannel === 'SMS'
-          ? 'New code sent — check your texts.'
+          ? 'New code sent. Check your texts.'
           : resendChannel === 'VOICE'
-            ? 'We are calling you now — listen for the code.'
-            : 'New code sent — check your inbox.',
+            ? 'We are calling you now. Listen for the code.'
+            : 'New code sent. Check your inbox.',
       )
     } catch (error) {
       if (error.status === 429) {
@@ -182,7 +182,7 @@ export default function Verify() {
           {copy.heading}
         </h1>
         <p className="mb-4" style={{ color: 'var(--hg-fg-muted)' }}>
-          Open the verification screen from where you started — we cannot
+          Open the verification screen from where you started. We cannot
           verify an address we do not have.
         </p>
         <Link to="/auth/login" className="btn btn-primary hg-submit">
@@ -219,7 +219,7 @@ export default function Verify() {
 
       {deadEnd === 'already-used' ? (
         <div className="alert alert-info mb-3" role="status">
-          This email is already verified. No new code is needed — sign in and
+          This email is already verified. No new code is needed. Sign in and
           continue where you left off.{' '}
           <Link to="/auth/login">Sign in</Link>
         </div>

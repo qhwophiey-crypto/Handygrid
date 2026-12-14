@@ -12,7 +12,7 @@ import Icon from '../../components/common/Icon.jsx';
 const STATUS_TONE = { PENDING: 'warning', VERIFIED: 'success', REJECTED: 'danger' };
 
 export default function VerificationQueuePage() {
-  usePageMeta({ title: 'Verification Queue — Administration' });
+  usePageMeta({ title: 'Verification Queue: Administration' });
 
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ export default function VerificationQueuePage() {
     setError('');
     try {
       await decideVerification(provider.id, 'APPROVED');
-      setNotice(`${provider.name} approved — now VERIFIED.`);
+      setNotice(`${provider.name} approved. Now VERIFIED.`);
       await load();
     } catch (err) {
       setError(err.message);
@@ -61,7 +61,7 @@ export default function VerificationQueuePage() {
     setError('');
     try {
       await decideVerification(provider.id, 'REJECTED', rejectReason);
-      setNotice(`${provider.name} rejected — provider notified with your reason.`);
+      setNotice(`${provider.name} rejected. Provider notified with your reason.`);
       setRejectingId(null);
       setRejectReason('');
       await load();
@@ -176,7 +176,7 @@ export default function VerificationQueuePage() {
                     {provider.documents.length === 0 && (
                       <span className="small text-danger">
                         <Icon name="exclamation-triangle" className="me-1" />
-                        No documents submitted — approval blocked
+                        No documents submitted. Approval is blocked
                       </span>
                     )}
                     {provider.documents.map((doc) => (
@@ -191,7 +191,7 @@ export default function VerificationQueuePage() {
                 {rejectingId === provider.id && (
                   <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: 'var(--hg-danger-tint)', border: '1px solid var(--hg-danger-tint-line)' }}>
                     <label htmlFor={`reject-reason-${provider.id}`} className="form-label small fw-bold text-danger mb-1">
-                      Rejection reason (required — sent to the provider)
+                      Rejection reason (required. Sent to the provider)
                     </label>
                     <textarea
                       id={`reject-reason-${provider.id}`}

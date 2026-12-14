@@ -7,7 +7,7 @@ import PortalPage from '../PortalPage'
 export default function ProfilePage() {
   return (
     <PortalPage kicker="Provider dashboard" title="Profile">
-      Your public provider profile — trade, bio and service areas.
+      Your public provider profile: trade, bio and service areas.
     </PortalPage>
   )
 }

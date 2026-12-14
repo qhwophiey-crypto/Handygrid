@@ -119,7 +119,7 @@ export default function AddressesPage() {
         <Card style={{ background: 'var(--hg-surface)' }} data-testid="addresses-empty">
           <Card.Body className="text-center py-4">
             <p className="mb-1" style={{ color: 'var(--hg-fg-muted)' }}>
-              No addresses yet. Craftspeople need somewhere to find you — add
+              No addresses yet. Craftspeople need somewhere to find you. Add
               your home or work address and pick a default.
             </p>
             <Button variant="primary" onClick={openAdd}>

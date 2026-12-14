@@ -114,7 +114,7 @@ export default function ProfileSetup() {
       </h1>
       <p className="mb-3" style={{ color: 'var(--hg-fg-muted)' }}>
         A few details help craftspeople find and reach you. Everything here
-        can wait — skip ahead and finish it later from your account.
+        can wait. Skip ahead and finish it later from your account.
       </p>
 
       {/* Step indicator: the shared wizard pattern (ui-spec §2). */}
@@ -216,10 +216,10 @@ export default function ProfileSetup() {
               <p className="mb-2" style={{ color: 'var(--hg-fg-muted)' }}>
                 Your number is <strong>{user.phone}</strong>
                 {user.phoneVerifiedAt ? (
-                  ' — already verified.'
+                  ' Already verified.'
                 ) : (
                   <>
-                    {' — unverified. Changing it sends a code to the new '}
+                    {' Unverified. Changing it sends a code to the new '}
                     {'number; confirming verifies it.'}
                   </>
                 )}
@@ -235,7 +235,7 @@ export default function ProfileSetup() {
               <h2 id="wizard-address" className="h5 mb-2">Default address</h2>
               {hasDefaultAddress ? (
                 <p className="mb-0" style={{ color: 'var(--hg-fg-muted)' }}>
-                  You already have a default address — you can manage the rest
+                  You already have a default address. You can manage the rest
                   in your account.
                 </p>
               ) : (

@@ -416,7 +416,7 @@ export default function RegisterProvider() {
                   {providerErrors.headline}
                 </div>
               ) : (
-                <div className="form-text">Optional — one line about what you do.</div>
+                <div className="form-text">Optional. One line about what you do.</div>
               )}
             </div>
 
@@ -454,7 +454,7 @@ export default function RegisterProvider() {
                   {providerErrors.yearsOfExperience}
                 </div>
               ) : (
-                <div className="form-text">An honest number — customers care.</div>
+                <div className="form-text">An honest number. Customers care.</div>
               )}
             </div>
 

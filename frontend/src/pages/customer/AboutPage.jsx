@@ -11,7 +11,7 @@ import { useMarketplace } from '../../context/AuthContext.jsx';
 
 export default function AboutPage() {
   usePageMeta({
-    title: 'About HANDY GRID — Raising Trust & Reliability Across Sekondi-Takoradi',
+    title: 'About HANDY GRID: Raising Trust & Reliability Across Sekondi-Takoradi',
     description:
       'Learn how HANDY GRID brings verified profiles, Mobile Money escrow protection, and reliable local support to households and businesses in Takoradi.',
   });

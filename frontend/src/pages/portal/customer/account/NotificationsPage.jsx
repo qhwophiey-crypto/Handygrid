@@ -25,7 +25,7 @@ const PREFERENCES = [
   {
     flag: 'emailMarketing',
     label: 'Tips and offers by email',
-    help: 'Occasional news about Handy Grid — never more than monthly.',
+    help: 'Occasional news about Handy Grid, never more than monthly.',
   },
   {
     flag: 'smsMarketing',
@@ -80,7 +80,7 @@ export default function NotificationsPage() {
       <h2 className="h5 mb-2">Notifications</h2>
       <p className="mb-3" style={{ color: 'var(--hg-fg-muted)' }}>
         Choose how Handy Grid reaches you. Booking updates are the ones your
-        jobs depend on — marketing is easy to switch off.
+        jobs depend on. Marketing is easy to switch off.
       </p>
       <ListGroup variant="flush" className="rounded-3 overflow-hidden" data-testid="notification-preferences">
         {PREFERENCES.map((preference) => (

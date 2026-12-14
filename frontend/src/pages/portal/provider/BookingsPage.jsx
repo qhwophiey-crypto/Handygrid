@@ -7,7 +7,7 @@ import PortalPage from '../PortalPage'
 export default function BookingsPage() {
   return (
     <PortalPage kicker="Provider dashboard" title="Bookings">
-      Jobs you are hired for — accept, reschedule and complete.
+      Jobs you are hired for. Accept, reschedule and complete them.
     </PortalPage>
   )
 }

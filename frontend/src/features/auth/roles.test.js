@@ -14,6 +14,7 @@ const customerUser = { roles: ['CUSTOMER'], permissions: [] }
 const multiRoleUser = { roles: ['CUSTOMER', 'PROVIDER'], permissions: [] }
 const providerOnlyUser = { roles: ['PROVIDER'], permissions: [] }
 const adminUser = { roles: ['ADMIN'], permissions: [] }
+const superAdminUser = { roles: ['SUPER_ADMIN'], permissions: [] }
 
 describe('roles', () => {
   it('sends a multi-role user to the customer home by default (Q7)', () => {
@@ -26,6 +27,11 @@ describe('roles', () => {
 
   it('sends admins to the admin portal', () => {
     expect(roleHome(adminUser)).toBe('/admin')
+  })
+
+  it('sends a pure super-admin to the admin portal, not the customer fallback', () => {
+    expect(roleHome(superAdminUser)).toBe('/admin')
+    expect(ROLE_HOME.SUPER_ADMIN).toBe('/admin')
   })
 
   it('falls back to the customer home for unknown or missing roles', () => {

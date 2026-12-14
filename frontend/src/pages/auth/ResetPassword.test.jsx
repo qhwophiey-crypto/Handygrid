@@ -101,7 +101,7 @@ describe('ResetPassword', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set new password' }))
 
     expect(await screen.findByTestId('reset-success')).toHaveTextContent(
-      'Password set — sign in with the new one.',
+      'Password set. Sign in with the new one.',
     )
     expect(
       await screen.findByText('Login Route', {}, { timeout: 3000 }),

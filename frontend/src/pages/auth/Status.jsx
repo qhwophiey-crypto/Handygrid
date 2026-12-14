@@ -20,7 +20,7 @@ const SUPPORT_EMAIL = `support@${brand.name.toLowerCase().replace(/\s+/g, '')}.g
 /** @type {Record<'pending' | 'suspended' | 'banned' | 'deactivated', StatusScreenConfig>} */
 const STATUS_SCREENS = Object.freeze({
   pending: {
-    title: 'One more step — verify your email',
+    title: 'One more step to go. Verify your email.',
     body: 'Your account is waiting for you to confirm your email address. It only takes a minute.',
     primary: { to: '/auth/verify?purpose=REGISTRATION', label: 'Continue to verification' },
   },

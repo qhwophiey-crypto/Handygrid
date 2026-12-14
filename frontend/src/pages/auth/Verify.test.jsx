@@ -76,7 +76,7 @@ describe('Verify', () => {
     enterCode('123456')
 
     expect(await screen.findByTestId('verify-success')).toHaveTextContent(
-      'Email verified — sign in and pick up your craft.',
+      'Email verified. Sign in and pick up your craft.',
     )
     // The redirect fires 900 ms after the check draw — wait it out rather
     // than fake timers (they freeze the async utilities too).

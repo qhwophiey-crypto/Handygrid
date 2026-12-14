@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { brand, appVersion } from '../app/brand'
 import BrandMark from '../components/BrandMark'
 import ThemeToggle from '../components/ThemeToggle'
@@ -11,10 +11,24 @@ import ThemeToggle from '../components/ThemeToggle'
  * The admin portal owns the full viewport (its Tokyo shell fixes a dark
  * sidebar and a topbar), so it renders without this chrome.
  */
+const PUBLIC_NAV_LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/services', label: 'Browse Services' },
+  { to: '/how-it-works', label: 'How It Works' },
+  { to: '/about', label: 'About' },
+  { to: '/for-providers', label: 'For Providers' },
+  { to: '/contact', label: 'Contact' },
+]
+
 export default function AppLayout() {
   const { pathname } = useLocation()
   const isAdminPortal =
     pathname === '/admin' || pathname.startsWith('/admin/')
+  // Public pages (home, browse, static) get the marketing nav; the portal
+  // and auth subtrees keep the bare brand + theme-toggle header exactly.
+  const isPublicPath = !['/app', '/provider', '/admin', '/auth'].some(
+    (base) => pathname === base || pathname.startsWith(`${base}/`),
+  )
 
   if (isAdminPortal) {
     return (
@@ -51,7 +65,31 @@ export default function AppLayout() {
               {brand.name}
             </span>
           </a>
-          <ThemeToggle />
+          <div className="d-flex align-items-center gap-3">
+            {isPublicPath && (
+              <>
+                <nav className="d-none d-lg-flex align-items-center gap-3" aria-label="Public">
+                  {PUBLIC_NAV_LINKS.map((link) => (
+                    <NavLink
+                      key={link.to}
+                      to={link.to}
+                      end={link.end}
+                      className={({ isActive }) =>
+                        `text-decoration-none small fw-semibold${isActive ? ' text-hg-blue' : ''}`
+                      }
+                      style={({ isActive }) => (isActive ? undefined : { color: 'var(--hg-fg)' })}
+                    >
+                      {link.label}
+                    </NavLink>
+                  ))}
+                </nav>
+                <Link to="/auth/login" className="btn btn-sm btn-outline-primary d-none d-md-inline-flex">
+                  Sign in
+                </Link>
+              </>
+            )}
+            <ThemeToggle />
+          </div>
         </div>
       </header>
       {/* Not a main: the portal shells and the Foundation page own their
@@ -63,7 +101,7 @@ export default function AppLayout() {
       <footer className="border-top">
         <div className="container py-3 d-flex flex-wrap justify-content-between gap-2">
           <span style={{ color: 'var(--hg-fg-muted)' }}>
-            {brand.name} — {brand.tagline}
+            {brand.name}. {brand.tagline}
           </span>
           <span className="hg-numeric" style={{ color: 'var(--hg-fg-muted)' }}>
             v{appVersion}

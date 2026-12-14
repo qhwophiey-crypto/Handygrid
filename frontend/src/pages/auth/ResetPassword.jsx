@@ -144,8 +144,8 @@ export default function ResetPassword() {
         {heading}
         <p className="mb-4" style={{ color: 'var(--hg-fg-muted)' }}>
           {deadEnd === 'expired'
-            ? 'This link expired. Reset links are short-lived — request a fresh one.'
-            : 'This link is invalid or was already used. Each link works once — request a fresh one.'}
+            ? 'This link expired. Reset links are short-lived. Request a fresh one.'
+            : 'This link is invalid or was already used. Each link works once. Request a fresh one.'}
         </p>
         <div className="d-grid gap-2">
           <Link to="/auth/forgot-password" className="btn btn-primary hg-submit">
@@ -187,7 +187,7 @@ export default function ResetPassword() {
             <path className="hg-check-mark" d="M14 25l7 7 13-15" />
           </svg>
           <p className="mt-3 mb-0 fw-semibold" data-testid="reset-success">
-            Password set — sign in with the new one.
+            Password set. Sign in with the new one.
           </p>
         </div>
       ) : (

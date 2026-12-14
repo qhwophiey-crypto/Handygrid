@@ -10,7 +10,7 @@ import { useMarketplace } from '../../context/AuthContext.jsx';
 
 export default function RegisterPage() {
   usePageMeta({
-    title: 'Get Started — HANDY GRID',
+    title: 'Get Started',
     description: 'Create an account to book services or offer services on HANDY GRID.',
   });
 

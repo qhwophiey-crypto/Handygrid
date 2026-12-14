@@ -11,7 +11,7 @@ import { fetchCategories, createCategory, updateCategory, archiveCategory } from
 import Icon from '../../components/common/Icon.jsx';
 
 export default function CategoryManagementPage() {
-  usePageMeta({ title: 'Categories & Services — Administration' });
+  usePageMeta({ title: 'Categories & Services: Administration' });
 
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);

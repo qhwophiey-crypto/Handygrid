@@ -80,7 +80,7 @@ export default function PhotoCropper({ open, onClose, onSave }) {
       reset()
       onClose()
     } catch (error) {
-      setFileError(error.message ?? 'Upload failed — try again.')
+      setFileError(error.message ?? 'Upload failed. Try again.')
     } finally {
       setSaving(false)
     }
@@ -116,7 +116,7 @@ export default function PhotoCropper({ open, onClose, onSave }) {
             <div
               ref={previewRef}
               role="application"
-              aria-label="Photo preview — drag to position the crop"
+              aria-label="Photo preview. Drag to position the crop"
               className="hg-crop-preview mx-auto rounded"
               style={{
                 width: '16rem',

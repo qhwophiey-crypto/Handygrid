@@ -13,7 +13,7 @@ import { changePassword } from '../../services/adminService.js';
 import Icon from '../../components/common/Icon.jsx';
 
 export default function AdminProfilePage() {
-  usePageMeta({ title: 'Administrator Profile — Administration' });
+  usePageMeta({ title: 'Administrator Profile: Administration' });
 
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -105,7 +105,7 @@ export default function AdminProfilePage() {
 
           <dt className="col-sm-3 text-secondary">Role</dt>
           <dd className="col-sm-9 text-hg-navy">
-            ADMIN — full access to marketplace operations, financial settings and
+            ADMIN: full access to marketplace operations, financial settings and
             sensitive data
           </dd>
 

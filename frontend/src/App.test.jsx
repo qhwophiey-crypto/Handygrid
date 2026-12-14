@@ -8,12 +8,13 @@ import { router } from './routes'
 describe('App', () => {
   it('renders the foundation showcase at /dev/foundation', async () => {
     render(<RouterProvider router={router} />)
+    await router.navigate('/dev/foundation')
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'The foundation' }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Colour — semantic tokens' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Type — Fraunces and Inter' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Colour: semantic tokens' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Type: Fraunces and Inter' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Buttons and states' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Form primitives' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Session states (PR #2)' })).toBeInTheDocument()

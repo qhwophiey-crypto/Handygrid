@@ -92,8 +92,8 @@ export default function ForgotPassword() {
           <Link to="/auth/forgot-password" onClick={() => setSubmitted(false)}>
             try again
           </Link>{' '}
-          after a moment. Still nothing? The address may not be registered —{' '}
-          <Link to="/auth/register">create an account</Link> or{' '}
+          after a moment. Still nothing? The address may not be registered.{' '}
+          <Link to="/auth/register">Create an account</Link> or{' '}
           <Link to="/auth/login">sign in</Link> instead.
         </p>
       </div>

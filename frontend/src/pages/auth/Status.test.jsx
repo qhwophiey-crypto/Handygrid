@@ -35,7 +35,7 @@ describe('Status screens', () => {
     renderStatus('pending')
 
     expect(
-      screen.getByRole('heading', { name: 'One more step — verify your email' }),
+      screen.getByRole('heading', { name: 'One more step to go. Verify your email.' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Continue to verification' }),

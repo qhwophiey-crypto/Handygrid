@@ -49,7 +49,7 @@ const TRUST_PILLARS = [
 ];
 
 const PROVIDER_BENEFITS = [
-  'Zero subscription fees — pay only on completed bookings',
+  'Zero subscription fees. Pay only on completed bookings',
   'Direct next-day payouts to your MTN MoMo or bank account',
   'Verified digital profile to build lasting customer trust',
 ];

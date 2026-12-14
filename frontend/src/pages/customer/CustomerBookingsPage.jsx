@@ -36,7 +36,7 @@ const STATUS_LABELS = {
 
 export default function CustomerBookingsPage() {
   usePageMeta({
-    title: 'Member Dashboard — HANDY GRID',
+    title: 'Member Dashboard',
     description: 'Manage your Takoradi service bookings and provider applications.',
   });
 

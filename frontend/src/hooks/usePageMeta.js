@@ -19,7 +19,7 @@ function setMeta(selector, attr, value) {
 
 export default function usePageMeta({ title, description }) {
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${siteConfig.name}` : `${siteConfig.name} — ${siteConfig.tagline}`;
+    const fullTitle = title ? `${title} | ${siteConfig.name}` : `${siteConfig.name}. ${siteConfig.tagline}`;
     document.title = fullTitle;
     setMeta('meta[name="description"]', ['name', 'description'], description);
     setMeta('meta[property="og:title"]', ['property', 'og:title'], fullTitle);

@@ -7,7 +7,7 @@ import PortalPage from '../PortalPage'
 export default function VerificationPage() {
   return (
     <PortalPage kicker="Provider dashboard" title="Verification">
-      Your verification status and what is needed for approval — a clean hand-off; no document upload here.
+      Your verification status and what is needed for approval. No document upload here.
     </PortalPage>
   )
 }

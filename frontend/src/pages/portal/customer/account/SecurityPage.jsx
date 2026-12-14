@@ -110,7 +110,7 @@ export default function SecurityPage() {
           <h2 className="h5 mb-1 text-danger">Deactivate account</h2>
           <p className="mb-2" style={{ color: 'var(--hg-fg-muted)' }}>
             Deactivating hides your profile and ends your bookings history
-            access. Your account moves to a deactivated state — sign in again
+            access. Your account moves to a deactivated state. Sign in again
             to ask support about restoring it.
           </p>
           <form onSubmit={submitDeactivate} noValidate className="d-grid gap-2" style={{ maxWidth: '26rem' }}>

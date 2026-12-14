@@ -659,7 +659,7 @@ export const handlers = [
     if (lastName.length < 1 || lastName.length > 60)
       errors.push({ field: 'lastName', message: 'Last name (1–60 characters).' })
     if (body?.phone !== undefined && body.phone !== guard.user.phone)
-      errors.push({ field: 'phone', message: 'Phone changes need a code — use the phone change flow.' })
+      errors.push({ field: 'phone', message: 'Phone changes need a code. Use the phone change flow.' })
     if (errors.length) return badRequest(errors)
     const updated = { ...guard.user, firstName, lastName }
     saveUserOverride(guard.key, updated)

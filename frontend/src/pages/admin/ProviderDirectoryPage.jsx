@@ -21,7 +21,7 @@ const STATUS_TABS = ['ALL', 'PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED'];
 const STATUS_TONE = { PENDING: 'warning', VERIFIED: 'success', REJECTED: 'danger', SUSPENDED: 'brand' };
 
 export default function ProviderDirectoryPage() {
-  usePageMeta({ title: 'Provider Directory — Administration' });
+  usePageMeta({ title: 'Provider Directory: Administration' });
 
   const { user } = useAuth();
   const actor = user?.email || 'unknown';
@@ -66,7 +66,7 @@ export default function ProviderDirectoryPage() {
 
     recordAuditEvent(actor, 'REVEAL', `${label} of ${provider.id} (${provider.name})`);
     setRevealed((prev) => new Set(prev).add(key));
-    setNotice(`Revealed ${provider.name}'s ${label} — recorded in the audit log.`);
+    setNotice(`Revealed ${provider.name}'s ${label}. Recorded in the audit log.`);
     fetchAuditLog().then(setAudit);
   };
 

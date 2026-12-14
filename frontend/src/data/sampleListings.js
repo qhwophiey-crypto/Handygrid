@@ -411,7 +411,7 @@ export const sampleListings = [
     id: 'demo-701',
     slug: 'party-catering-local-dishes',
     categorySlug: 'catering',
-    title: 'Party catering — local favourites',
+    title: 'Party catering: local favourites',
     providerName: 'Sample Auntie Efua Kitchen',
     providerType: 'BUSINESS',
     location: 'Accra',

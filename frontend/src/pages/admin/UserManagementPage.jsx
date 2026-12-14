@@ -14,7 +14,7 @@ const STATUS_TABS = ['ALL', 'ACTIVE', 'SUSPENDED'];
 const STATUS_TONE = { ACTIVE: 'success', SUSPENDED: 'danger' };
 
 export default function UserManagementPage() {
-  usePageMeta({ title: 'Customer Management — Administration' });
+  usePageMeta({ title: 'Customer Management: Administration' });
 
   const { user } = useAuth();
   const actor = user?.email || 'unknown';
@@ -74,7 +74,7 @@ export default function UserManagementPage() {
     setNotice('');
     try {
       const updated = await setCustomerStatus(confirming.id, 'SUSPENDED', reason, actor);
-      setNotice(`${updated.name} suspended — reason recorded in the audit log.`);
+      setNotice(`${updated.name} suspended. Reason recorded in the audit log.`);
       setConfirming(null);
       setReason('');
       await load();
@@ -91,7 +91,7 @@ export default function UserManagementPage() {
     setNotice('');
     try {
       const updated = await setCustomerStatus(customer.id, 'ACTIVE', '', actor);
-      setNotice(`${updated.name} reactivated — audit log updated.`);
+      setNotice(`${updated.name} reactivated. Audit log updated.`);
       await load();
     } catch (err) {
       setError(err.message);
@@ -226,7 +226,7 @@ export default function UserManagementPage() {
                 {confirming && confirming.id === customer.id && (
                   <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: 'var(--hg-danger-tint)', border: '1px solid var(--hg-danger-tint-line)' }}>
                     <label htmlFor={`suspend-reason-${customer.id}`} className="form-label small fw-bold text-danger mb-1">
-                      Suspension reason (required — recorded on the account and in the audit log)
+                      Suspension reason (required. Recorded on the account and in the audit log)
                     </label>
                     <textarea
                       id={`suspend-reason-${customer.id}`}

@@ -49,7 +49,7 @@ const PAGE_META = {
   '': {
     title: 'Dashboard overview',
     subtitle:
-      'Marketplace health at a glance — customers, providers, bookings and money in motion.',
+      'Marketplace health at a glance: customers, providers, bookings and money in motion.',
   },
   customers: {
     title: 'Customer management',
@@ -72,7 +72,7 @@ const PAGE_META = {
   bookings: {
     title: 'Booking management',
     subtitle:
-      'Read-only directory with full status history. Bookings cannot be edited here — '
+      'Read-only directory with full status history. Bookings cannot be edited here. '
       + 'the only available action is escalating a pending or active booking to dispute '
       + 'resolution, which requires a reason and is audited.',
   },
@@ -85,14 +85,14 @@ const PAGE_META = {
   transactions: {
     title: 'Transactions & payment monitoring',
     subtitle:
-      'Money in escrow — collected, released, commission owed and refunded are kept '
+      'Money in escrow: collected, released, commission owed and refunded are kept '
       + 'distinct. Refunds require a reason and are written to the audit trail.',
   },
   disputes: {
     title: 'Dispute resolution',
     subtitle:
-      'Customer–provider disputes with their booking evidence. Every decision — resolve, '
-      + 'dismiss or reopen — requires a written note that becomes the audit record.',
+      'Customer–provider disputes with their booking evidence. Every decision (resolve, '
+      + 'dismiss or reopen) requires a written note that becomes the audit record.',
   },
   reviews: {
     title: 'Reviews & ratings',

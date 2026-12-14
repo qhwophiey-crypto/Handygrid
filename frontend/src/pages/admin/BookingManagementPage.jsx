@@ -21,7 +21,7 @@ const STATUS_TONE = {
 };
 
 export default function BookingManagementPage() {
-  usePageMeta({ title: 'Booking Management — Administration' });
+  usePageMeta({ title: 'Booking Management: Administration' });
 
   const { user } = useAuth();
   const actor = user?.email || 'unknown';
@@ -83,7 +83,7 @@ export default function BookingManagementPage() {
     setNotice('');
     try {
       await escalateBookingToDispute(booking.id, reason, actor);
-      setNotice(`${booking.id} escalated to dispute resolution — recorded in the audit log.`);
+      setNotice(`${booking.id} escalated to dispute resolution. Recorded in the audit log.`);
       setEscalatingId(null);
       setReason('');
       await load();
@@ -208,7 +208,7 @@ export default function BookingManagementPage() {
                             {entry.status}
                           </span>
                           <span className="small text-secondary ms-2">
-                            {entry.at} · {entry.by} — {entry.note}
+                            {entry.at} · {entry.by}: {entry.note}
                           </span>
                         </li>
                       ))}
@@ -219,7 +219,7 @@ export default function BookingManagementPage() {
                 {escalatingId === booking.id && (
                   <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: 'var(--hg-danger-tint)', border: '1px solid var(--hg-danger-tint-line)' }}>
                     <label htmlFor={`escalate-reason-${booking.id}`} className="form-label small fw-bold text-danger mb-1">
-                      Escalation reason (required — sent to dispute resolution and the audit log)
+                      Escalation reason (required. Sent to dispute resolution and the audit log)
                     </label>
                     <textarea
                       id={`escalate-reason-${booking.id}`}

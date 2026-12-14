@@ -274,7 +274,7 @@ export function ProviderProfileModal({
   };
 
   return (
-    <ModalBackdrop title={`${provider.name} — ${provider.category}`} onClose={onClose}>
+    <ModalBackdrop title={`${provider.name}: ${provider.category}`} onClose={onClose}>
       <div className="d-flex flex-column flex-sm-row gap-3 align-items-start">
         <div className="rounded-4 overflow-hidden bg-hg-soft flex-shrink-0 hg-avatar-lg">
           <ResilientImage
@@ -377,9 +377,9 @@ export function ProviderProfileModal({
                   aria-label="Rating"
                   className="form-select form-select-sm"
                 >
-                  <option value={5}>5 Stars — Excellent</option>
-                  <option value={4}>4 Stars — Good</option>
-                  <option value={3}>3 Stars — Fair</option>
+                  <option value={5}>5 Stars: Excellent</option>
+                  <option value={4}>4 Stars: Good</option>
+                  <option value={3}>3 Stars: Fair</option>
                 </select>
               </div>
               <div className="col-6">

@@ -14,9 +14,16 @@ import { ROLE_HOME } from '../../features/auth/roles'
  * @returns {JSX.Element | null}
  */
 export default function RoleSwitcher({ roles = [], currentBasePath }) {
+  const seenHomes = new Set()
   const otherPortals = Object.entries(ROLE_HOME)
     .filter(([role, home]) => roles.includes(role) && home !== currentBasePath)
     .map(([role, home]) => ({ role, home }))
+    // ADMIN and SUPER_ADMIN share the /admin home: offer it once.
+    .filter(({ home }) => {
+      if (seenHomes.has(home)) return false
+      seenHomes.add(home)
+      return true
+    })
 
   if (otherPortals.length === 0) return null
 
@@ -24,6 +31,7 @@ export default function RoleSwitcher({ roles = [], currentBasePath }) {
     CUSTOMER: 'Customer dashboard',
     PROVIDER: 'Provider dashboard',
     ADMIN: 'Admin console',
+    SUPER_ADMIN: 'Admin console',
   }
 
   return (

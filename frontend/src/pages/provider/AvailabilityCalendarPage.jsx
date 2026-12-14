@@ -263,7 +263,7 @@ export default function AvailabilityCalendarPage() {
                key={index}
               >
                <span>
-                  {period.date} — {period.startTime} to {period.endTime}
+                  {period.date}, {period.startTime} to {period.endTime}
                </span>
                 <button
                   type="button"

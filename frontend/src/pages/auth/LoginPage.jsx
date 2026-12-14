@@ -10,7 +10,7 @@ import { isAdminUser } from '../../services/authService.js';
 
 export default function LoginPage() {
   usePageMeta({
-    title: 'Sign In — HANDY GRID',
+    title: 'Sign In',
     description: 'Sign in to manage bookings and Takoradi service requests on HANDY GRID.',
   });
 

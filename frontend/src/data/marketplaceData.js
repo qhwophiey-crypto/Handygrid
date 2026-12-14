@@ -480,6 +480,6 @@ export const TESTIMONIALS = [
     rating: 5,
     image: assetUrl('images/customer_kojo_clean_1794928922460.jpg'),
     quote:
-      'Whenever our Anaji cafe needs urgent carpentry adjustments or backup catering support, HANDY GRID surfaces vetted local professionals with genuine reviews—not guesswork. Our downtime dropped to almost zero.',
+      'Whenever our Anaji cafe needs urgent carpentry adjustments or backup catering support, HANDY GRID surfaces vetted local professionals with genuine reviews, not guesswork. Our downtime dropped to almost zero.',
   },
 ];

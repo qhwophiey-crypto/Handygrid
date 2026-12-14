@@ -2,18 +2,10 @@
  * Owner: Member 3 (Customer UI)
  * Purpose: Hero section with search bar, technician photo, escrow badge, and trust metrics strip.
  */
-import React from 'react';
 import { MapPin, Search, Shield, ShieldCheck } from '../common/LucideIcons.jsx';
 import { GHANA_LOCALITIES } from '../../data/marketplaceData.js';
 import { ResilientImage } from '../common/ResilientImage.jsx';
 import { assetUrl } from '../../utils/assetUrl.js';
-
-const TRUST_METRICS = [
-  { value: '1,100+', label: 'Verified local pros in Takoradi & environs' },
-  { value: '9,400+', label: 'Completed home & business bookings' },
-  { value: '16 Trades', label: 'Covering Sekondi-Takoradi & Tarkwa' },
-  { value: '4.9 / 5', label: 'Average verified customer rating' },
-];
 
 export function HeroSection({
   searchQuery,
@@ -128,19 +120,6 @@ export function HeroSection({
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-
-        <div className="hg-metrics-strip mt-5">
-          <div className="row g-4">
-            {TRUST_METRICS.map((metric) => (
-              <div key={metric.value} className="col-6 col-lg-3">
-                <p className="font-display fs-3 fw-bold text-white mb-1 tabular-nums">
-                  {metric.value}
-                </p>
-                <p className="small text-hg-ice mb-0">{metric.label}</p>
-              </div>
-            ))}
           </div>
         </div>
       </div>

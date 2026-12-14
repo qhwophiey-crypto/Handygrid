@@ -11,10 +11,11 @@ export const ROLE_HOME = Object.freeze({
   CUSTOMER: '/app',
   PROVIDER: '/provider',
   ADMIN: '/admin',
+  SUPER_ADMIN: '/admin',
 })
 
 /** Priority when a multi-role user needs one home (grill Q7: default CUSTOMER). */
-const ROLE_PRIORITY = Object.freeze(['CUSTOMER', 'PROVIDER', 'ADMIN'])
+const ROLE_PRIORITY = Object.freeze(['CUSTOMER', 'PROVIDER', 'ADMIN', 'SUPER_ADMIN'])
 
 /**
  * @param {AuthUser | null | undefined} user

@@ -14,7 +14,7 @@ import StatCard from '../../components/admin/StatCard.jsx';
 
 export default function AdminDashboardPage() {
   usePageMeta({
-    title: 'Dashboard Overview — Administration',
+    title: 'Dashboard Overview: Administration',
     description: 'HandyGrid Administration Portal overview for marketplace operators.',
   });
 

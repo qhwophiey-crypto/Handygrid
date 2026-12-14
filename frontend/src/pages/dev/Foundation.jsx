@@ -51,7 +51,7 @@ export default function Foundation() {
     // Simulated async submit so the loading state is real in review.
     window.setTimeout(() => {
       setDemoLoading(false)
-      setDemoResult('Saved to the grid. (Demo — no data was sent.)')
+      setDemoResult('Saved to the grid. (Demo only. No data was sent.)')
     }, 1200)
   }
 
@@ -71,7 +71,7 @@ export default function Foundation() {
         </h1>
         <p className="mb-2" style={{ color: 'var(--hg-fg-muted)', fontSize: 'var(--hg-text-lg)' }}>
           The shared contract for every HANDY GRID screen: {brand.name}&apos;s tokens,
-          type, and the base form primitives — currently in{' '}
+          type, and the base form primitives. Right now they are in{' '}
           <strong>{theme} theme</strong> (toggle in the header).
         </p>
         <p style={{ color: 'var(--hg-fg-muted)' }}>
@@ -86,7 +86,7 @@ export default function Foundation() {
           className="mb-3"
           style={{ fontFamily: 'var(--hg-font-display)', fontSize: 'var(--hg-text-xl)' }}
         >
-          Colour — semantic tokens
+          Colour: semantic tokens
         </h2>
         <div className="row g-3">
           {SWATCHES.map(([name, token]) => (
@@ -120,7 +120,7 @@ export default function Foundation() {
           className="mb-3"
           style={{ fontFamily: 'var(--hg-font-display)', fontSize: 'var(--hg-text-xl)' }}
         >
-          Type — Fraunces and Inter
+          Type: Fraunces and Inter
         </h2>
         <div className="d-flex flex-column gap-3">
           {TYPE_SPECIMENS.map(([name, size, family, text]) => (
@@ -244,7 +244,7 @@ export default function Foundation() {
         </h2>
         <p className="mb-3" style={{ color: 'var(--hg-fg-muted)', maxWidth: '70ch' }}>
           While the boot refresh and <code>GET /users/me</code> settle, guards render
-          the session splash — never a flash of a login form or protected content.
+          the session splash, never a flash of a login form or protected content.
           Below is the live splash inside a bordered panel.
         </p>
         <div className="border rounded-3" style={{ minHeight: '16rem' }}>

@@ -7,7 +7,15 @@ import AuthLayout from '../layouts/AuthLayout'
 import ErrorPage from '../pages/ErrorPage'
 import ErrorScreen from '../pages/errors/ErrorScreen'
 import Foundation from '../pages/dev/Foundation'
-import ComingSoon from '../pages/dev/ComingSoon'
+import PublicHomePage from '../pages/public/PublicHomePage'
+import PublicBrowsePage from '../pages/public/PublicBrowsePage'
+import PublicServicePage from '../pages/public/PublicServicePage'
+import HowItWorksPage from '../pages/public/HowItWorksPage'
+import AboutPage from '../pages/public/AboutPage'
+import ContactPage from '../pages/public/ContactPage'
+import ForProvidersPage from '../pages/public/ForProvidersPage'
+import TermsOfService from '../pages/legal/TermsOfService'
+import PrivacyPolicy from '../pages/legal/PrivacyPolicy'
 import { registryRoutes } from '../portals/registryRoutes'
 
 // Portal shells are their own chunks (grill Q28): a customer never downloads
@@ -101,9 +109,14 @@ export const router = createBrowserRouter([
         path: '/',
         element: <AppLayout />,
         children: [
-          // Temporary: the customer home (PR #7) takes the index route later.
-          { index: true, element: <Navigate to="/dev/foundation" replace /> },
+          { index: true, element: <PublicHomePage /> },
           { path: 'dev/foundation', element: <Foundation /> },
+          { path: 'services', element: <PublicBrowsePage /> },
+          { path: 'services/:slug', element: <PublicServicePage /> },
+          { path: 'how-it-works', element: <HowItWorksPage /> },
+          { path: 'about', element: <AboutPage /> },
+          { path: 'contact', element: <ContactPage /> },
+          { path: 'for-providers', element: <ForProvidersPage /> },
           ...portalRoute(
             'app',
             'CUSTOMER',
@@ -118,10 +131,12 @@ export const router = createBrowserRouter([
           ),
           ...portalRoute(
             'admin',
-            'ADMIN',
+            ['ADMIN', 'SUPER_ADMIN'],
             AdminPortalLayout,
             () => import('./adminRoutes'),
           ),
+          // Unknown UI paths land on the designed Not Found screen.
+          { path: '*', element: <Navigate to="/404" replace /> },
         ],
       },
       {
@@ -183,26 +198,9 @@ export const router = createBrowserRouter([
       { path: '/401', element: <ErrorScreen status={401} /> },
       { path: '/403', element: <ErrorScreen status={403} /> },
       { path: '/404', element: <ErrorScreen status={404} /> },
-      // Legal pages the register consent links to — ComingSoon until the
-      // content task lands them.
-      {
-        path: '/terms',
-        element: (
-          <ComingSoon
-            title="Terms of Service"
-            note="The full terms for using the Handy Grid marketplace."
-          />
-        ),
-      },
-      {
-        path: '/privacy',
-        element: (
-          <ComingSoon
-            title="Privacy Policy"
-            note="How Handy Grid handles your data and your customers' data."
-          />
-        ),
-      },
+      // Legal pages the register consent links to.
+      { path: '/terms', element: <TermsOfService /> },
+      { path: '/privacy', element: <PrivacyPolicy /> },
     ],
   },
 ], {

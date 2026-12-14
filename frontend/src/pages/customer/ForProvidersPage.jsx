@@ -9,7 +9,7 @@ import { useMarketplace } from '../../context/AuthContext.jsx';
 
 export default function ForProvidersPage() {
   usePageMeta({
-    title: 'For Providers — Grow Your Trade Across Takoradi, Sekondi & Tarkwa',
+    title: 'For Providers: Grow Your Trade Across Takoradi, Sekondi & Tarkwa',
     description:
       'Receive verified customer bookings, build a trusted reputation, and get paid promptly via Mobile Money or bank transfer on HANDY GRID.',
   });

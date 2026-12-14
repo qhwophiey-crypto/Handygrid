@@ -17,7 +17,7 @@ import Icon from '../../components/common/Icon.jsx';
 const STATUS_TONE = { PUBLISHED: 'success', FLAGGED: 'warning', HIDDEN: 'danger' };
 
 export default function ReviewModerationPage() {
-  usePageMeta({ title: 'Reviews & Ratings — Administration' });
+  usePageMeta({ title: 'Reviews & Ratings: Administration' });
 
   const { user } = useAuth();
   const actor = user?.email || 'unknown';
@@ -70,7 +70,7 @@ export default function ReviewModerationPage() {
 
   const handleHide = async (review) => {
     if (!reason.trim()) {
-      setError('A reason is required to hide a review — it becomes the audit record.');
+      setError('A reason is required to hide a review. It becomes the audit record.');
       return;
     }
     setActingId(review.id);
@@ -78,7 +78,7 @@ export default function ReviewModerationPage() {
     setNotice('');
     try {
       await setReviewStatus(review.id, 'HIDDEN', reason, actor);
-      setNotice(`Review ${review.id} hidden — reason recorded in the audit log.`);
+      setNotice(`Review ${review.id} hidden. Reason recorded in the audit log.`);
       setHidingId(null);
       setReason('');
       await load();
@@ -226,7 +226,7 @@ export default function ReviewModerationPage() {
                 {hidingId === review.id && (
                   <div className="mt-3 p-3 rounded-3" style={{ backgroundColor: 'var(--hg-danger-tint)', border: '1px solid var(--hg-danger-tint-line)' }}>
                     <label htmlFor={`hide-reason-${review.id}`} className="form-label small fw-bold text-danger mb-1">
-                      Reason for hiding (required — shown to the author and the audit log)
+                      Reason for hiding (required. Shown to the author and the audit log)
                     </label>
                     <textarea
                       id={`hide-reason-${review.id}`}
