@@ -51,18 +51,29 @@ work. The ABK repo itself is not modified by this deployment.
   hash in the database was rotated to match. The value is recorded only
   in the gitignored local `.env.neon.local` on the ops machine)
 - `FRONTEND_URL=https://handygrid.onrender.com`
-- `OTP_LOG_CODES=true` is a **test-mode setting**. Flip it to `false`
-  only after the Brevo steps below are done.
-- `BREVTO_API_KEY`, `BREVTO_SENDER_EMAIL`: not yet set. Email delivery
-  fails SMTP auth until a rotated Brevo key is pasted in. The key found
-  in the ABK repo history must be considered compromised and revoked in
-  Brevo before creating the replacement.
+- `OTP_LOG_CODES=false` (set after live delivery was proven; health
+  reports `otpLogCodes:false`). The `neon` profile previously hardcoded
+  `log-codes: true` and overrode this env var; it now reads
+  `${OTP_LOG_CODES:false}`.
+- `BREVTO_API_KEY`, `BREVTO_SENDER_EMAIL`: set in Render. The key is a
+  restricted transactional-email-only Brevo key (`handygrid-render`) in
+  the new Brevo account; the verified sender is
+  `HandyGrid <qhwophiey@gmail.com>`. Delivery goes over the Brevo HTTPS
+  API (`api-key` header, `textContent` body) because outbound SMTP port
+  587 times out on Render free instances. The `MAIL_*` variables are
+  still present as SMTP fallback but are unreachable on the free tier.
+- Proven live (2026-12-14): registration returns 201, Render logs show
+  Brevo HTTP 201 with a messageId, the emailed code verified (204) with
+  log codes on, and a fresh registration then returned 201 with log
+  codes off and no OTP code anywhere in the backend logs.
 
 ## Remaining launch blockers
 
-1. Brevo: revoke the exposed key, create a new one, verify the sender
-   domain, set both variables in Render, set `OTP_LOG_CODES=false`, and
-   prove a real registration email arrives.
+1. Brevo housekeeping: revoke the historical exposed key (ends
+   `D4n46H`) in its owning (old) Brevo account if still active, and
+   delete the unused `handygrid-render` investigation key generated in
+   that old account. The scoped key actually used by Render lives in
+   the new account.
 2. Admin password default: the seeded admin account in any pre-existing
    database uses the code default unless `APP_ADMIN_PASSWORD` was set
    before first boot. On `handygrid_launch` the hash has been rotated.
