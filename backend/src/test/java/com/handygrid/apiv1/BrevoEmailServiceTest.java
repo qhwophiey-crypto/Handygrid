@@ -1,6 +1,8 @@
 package com.handygrid.apiv1;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -41,6 +43,7 @@ class BrevoEmailServiceTest {
         server.expect(requestTo("https://api.brevo.com/v3/smtp/email"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(header("api-key", "test-key"))
+                .andExpect(content().string(containsString("\"textContent\"")))
                 .andRespond(withSuccess("{\"messageId\":\"abc\"}", MediaType.APPLICATION_JSON));
 
         assertThat(service.send("user@example.com", "Subject", "Body")).isTrue();

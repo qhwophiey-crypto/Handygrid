@@ -14,7 +14,7 @@ import org.springframework.web.client.RestClient;
  * When BREVIO_API_KEY is configured, emails are sent through their REST API
  * instead of SMTP. Falls back to SMTP (mailSenderProvider) when not configured.
  * 
- * Brevo API: POST /v3/smtp/email with Bearer authentication.
+ * Brevo API: POST /v3/smtp/email with the api-key header authentication.
  * Doc: https://developers.brevo.com/docs/sendtransactionalemail
  */
 @Component
@@ -70,7 +70,8 @@ public class BrevoEmailService {
                     "sender", sender,
                     "to", java.util.List.of(java.util.Map.of("email", to)),
                     "subject", subject,
-                    "text", text
+                    // Brevo requires textContent/htmlContent; "text" is rejected 400.
+                    "textContent", text
             );
 
             ResponseEntity<String> response = restClient.post()
