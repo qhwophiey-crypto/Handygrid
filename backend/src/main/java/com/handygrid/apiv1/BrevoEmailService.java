@@ -75,7 +75,9 @@ public class BrevoEmailService {
 
             ResponseEntity<String> response = restClient.post()
                     .uri(brevoApiUrl)
-                    .header("Authorization", "Bearer " + brevoApiKey)
+                    // Brevo v3 personal API keys authenticate via the api-key
+                    // header; an Authorization Bearer token is rejected 401.
+                    .header("api-key", brevoApiKey)
                     .contentType(MediaType.APPLICATION_JSON)
                     .body(body)
                     .exchange((req, res) -> {
