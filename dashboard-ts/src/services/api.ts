@@ -22,6 +22,48 @@ export const apiClient = axios.create({
   },
 });
 
+export const ACCESS_TOKEN_KEY = 'handygrid.accessToken';
+
+apiClient.interceptors.request.use((config) => {
+  const token = window.localStorage.getItem(ACCESS_TOKEN_KEY);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const url = String(error?.config?.url ?? '');
+    if (error?.response?.status === 401 && !url.includes('/auth/login')) {
+      window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+    }
+    return Promise.reject(error);
+  },
+);
+
+export interface DashboardLoginResult {
+  accessToken: string;
+  user?: Record<string, unknown>;
+}
+
+export async function loginDashboard(identifier: string, password: string): Promise<DashboardLoginResult> {
+  const { data } = await apiClient.post<DashboardLoginResult>('/auth/login', { identifier, password });
+  if (data.accessToken) {
+    window.localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
+  }
+  return data;
+}
+
+export function logoutDashboard(): void {
+  window.localStorage.removeItem(ACCESS_TOKEN_KEY);
+}
+
+export function hasDashboardToken(): boolean {
+  return Boolean(window.localStorage.getItem(ACCESS_TOKEN_KEY));
+}
+
 export interface CustomerDashboardResponse {
   profile: CustomerProfile;
   addresses: SavedAddress[];

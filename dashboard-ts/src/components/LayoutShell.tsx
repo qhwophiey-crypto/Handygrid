@@ -23,6 +23,7 @@ interface LayoutShellProps {
   wsConnected: boolean;
   onMarkAllRead: () => void;
   onOpenNewBooking: () => void;
+  onSignOut?: () => void;
   children: React.ReactNode;
 }
 
@@ -44,6 +45,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
   wsConnected,
   onMarkAllRead,
   onOpenNewBooking,
+  onSignOut,
   children,
 }) => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -197,6 +199,15 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               <div className="small text-white-muted text-truncate">
                 {profile.tier.trim() || 'Awaiting sign-in'}
               </div>
+              {onSignOut && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-light mt-1"
+                  onClick={onSignOut}
+                >
+                  Sign out
+                </button>
+              )}
             </div>
           </div>
         </div>

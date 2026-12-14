@@ -40,6 +40,7 @@ export const NewBookingModal: React.FC<NewBookingModalProps> = ({
       await onSubmit({
         title: title.trim(),
         category: category.trim(),
+        serviceId: categories.find((c) => c.name === category.trim())?.serviceId,
         scheduledDate,
         scheduledWindow: scheduledWindow.trim(),
         addressLabel: addressLabel.trim(),

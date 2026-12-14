@@ -25,7 +25,13 @@ import {
   initialThreads,
   serviceCategories,
 } from './data/mockData';
-import { createCustomerBooking, fetchCustomerDashboard } from './services/api';
+import {
+  ACCESS_TOKEN_KEY,
+  createCustomerBooking,
+  fetchCustomerDashboard,
+  loginDashboard,
+  logoutDashboard,
+} from './services/api';
 import { HandyGridStompService } from './services/wsClient';
 import type {
   BookingItem,
@@ -40,6 +46,74 @@ import type {
   ServiceCategory,
 } from './types/dashboard';
 
+const LoginGate: React.FC<{ onLoggedIn: (token: string) => void }> = ({ onLoggedIn }) => {
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setError('');
+    try {
+      const result = await loginDashboard(identifier.trim(), password);
+      onLoggedIn(result.accessToken);
+    } catch {
+      setError('Sign-in failed. Check your email or phone number and password, then try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="container py-5" style={{ maxWidth: '26rem' }}>
+      <h1 className="h4 fw-bold mb-2">HandyGrid Customer Portal</h1>
+      <p className="text-navy-muted mb-4">
+        Sign in with your HandyGrid account to load your bookings, quotes, and messages.
+      </p>
+      <form onSubmit={handleSubmit} className="d-flex flex-column gap-3">
+        {error && (
+          <div className="alert alert-danger py-2" role="alert">
+            {error}
+          </div>
+        )}
+        <div>
+          <label className="form-label fw-semibold" htmlFor="dash-login-id">
+            Email or phone number
+          </label>
+          <input
+            id="dash-login-id"
+            type="text"
+            className="form-control"
+            value={identifier}
+            onChange={(e) => setIdentifier(e.target.value)}
+            autoComplete="username"
+            required
+          />
+        </div>
+        <div>
+          <label className="form-label fw-semibold" htmlFor="dash-login-password">
+            Password
+          </label>
+          <input
+            id="dash-login-password"
+            type="password"
+            className="form-control"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
+        </div>
+        <button type="submit" className="btn btn-hg-navy" disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
+    </div>
+  );
+};
+
 const DashboardRoutes: React.FC = () => {
   const [profile, setProfile] = useState<CustomerProfile>(initialProfile);
   const [addresses, setAddresses] = useState<SavedAddress[]>(initialAddresses);
@@ -51,6 +125,9 @@ const DashboardRoutes: React.FC = () => {
   const [payments, setPayments] = useState<PaymentRecord[]>(initialPayments);
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(initialNotifications);
+  const [token, setToken] = useState<string | null>(() =>
+    window.localStorage.getItem(ACCESS_TOKEN_KEY),
+  );
 
   const [wsConnected, setWsConnected] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -59,6 +136,7 @@ const DashboardRoutes: React.FC = () => {
   const stompRef = useRef<HandyGridStompService | null>(null);
 
   useEffect(() => {
+    if (!token) return undefined;
     let active = true;
     void fetchCustomerDashboard().then((data) => {
       if (!active || !data) return;
@@ -75,7 +153,21 @@ const DashboardRoutes: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [token]);
+
+  const handleSignOut = () => {
+    logoutDashboard();
+    setToken(null);
+    setProfile(initialProfile);
+    setAddresses(initialAddresses);
+    setCategories(serviceCategories);
+    setBookings(initialBookings);
+    setQuotes(initialQuotes);
+    setThreads(initialThreads);
+    setMessages(initialMessages);
+    setPayments(initialPayments);
+    setNotifications(initialNotifications);
+  };
 
   useEffect(() => {
     const service = new HandyGridStompService();
@@ -213,6 +305,10 @@ const DashboardRoutes: React.FC = () => {
   const pendingQuotesCount = quotes.filter((q) => q.status === 'Pending').length;
   const unreadMessagesCount = threads.reduce((sum, t) => sum + t.unreadCount, 0);
 
+  if (!token) {
+    return <LoginGate onLoggedIn={setToken} />;
+  }
+
   return (
     <>
       <LayoutShell
@@ -226,6 +322,7 @@ const DashboardRoutes: React.FC = () => {
           setNotifications((prev) => prev.map((n) => ({ ...n, read: true })))
         }
         onOpenNewBooking={() => handleOpenBookingModal()}
+        onSignOut={handleSignOut}
       >
         <Routes>
           <Route

@@ -35,6 +35,8 @@ export interface ServiceCategory {
   description: string;
   startingRate: number;
   estimatedDuration: string;
+  /** First published service in this category, when the backend has one. */
+  serviceId?: string;
 }
 
 export interface BookingItem {
@@ -117,6 +119,7 @@ export interface NotificationItem {
 export interface NewBookingPayload {
   title: string;
   category: string;
+  serviceId?: string;
   scheduledDate: string;
   scheduledWindow: string;
   addressLabel: string;
