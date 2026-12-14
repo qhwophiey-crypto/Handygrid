@@ -24,7 +24,7 @@ public class ApiV1HealthController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("status", "ok");
         out.put("service", "handygrid-backend");
-        out.put("mailConfigured", emailOtpService.isMailConfigured());
+        out.put("mailConfigured", emailOtpService.isMailConfigured() || emailOtpService.isBrevoConfigured());
         out.put("smsConfigured", emailOtpService.isSmsConfigured());
         out.put("otpLogCodes", emailOtpService.isLogCodes());
         return out;

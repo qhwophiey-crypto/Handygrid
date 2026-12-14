@@ -30,10 +30,13 @@ public class BrevoEmailService {
 
     public BrevoEmailService(
             RestClient.Builder restClientBuilder,
-            @Value("${app.brevo.api-key:}") String brevoApiKey,
-            @Value("${app.brevo.sender-email:}") String brevoSenderEmail,
-            @Value("${app.brevo.sender-name:HandyGrid}") String brevoSenderName,
-            @Value("${app.brevo.api-url:https://api.brevo.com/v3/smtp/email}") String brevoApiUrl) {
+            // application.yml defines these under spring.brevo.* (env BREVTO_*).
+            // Reading app.brevo.* here left Brevo permanently unconfigured
+            // outside the local profile, which redefines them under app.*.
+            @Value("${spring.brevo.api-key:}") String brevoApiKey,
+            @Value("${spring.brevo.sender-email:}") String brevoSenderEmail,
+            @Value("${spring.brevo.sender-name:HandyGrid}") String brevoSenderName,
+            @Value("${spring.brevo.api-url:https://api.brevo.com/v3/smtp/email}") String brevoApiUrl) {
         this.restClient = restClientBuilder.build();
         this.brevoApiKey = brevoApiKey;
         this.brevoSenderEmail = brevoSenderEmail;
