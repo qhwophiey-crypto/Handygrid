@@ -24,4 +24,6 @@ public interface ServiceRepository extends JpaRepository<ServiceListing, Integer
     Optional<ServiceListing> findBySlugAndStatus(String slug, String status);
 
     boolean existsByIdAndProviderId(Integer id, Integer providerId);
+
+    boolean existsBySlug(String slug);
 }

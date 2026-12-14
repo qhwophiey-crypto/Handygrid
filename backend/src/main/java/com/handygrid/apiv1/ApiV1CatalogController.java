@@ -2,6 +2,8 @@ package com.handygrid.apiv1;
 
 import com.handygrid.location.LocationManagementService;
 import com.handygrid.location.dto.GeographyResponse;
+import com.handygrid.provider.ProviderRepository;
+import com.handygrid.provider.entity.ProviderProfile;
 import com.handygrid.service.ServiceRepository;
 import com.handygrid.service.entity.ServiceListing;
 import com.handygrid.user.UserRepository;
@@ -42,16 +44,19 @@ public class ApiV1CatalogController {
     private final JdbcTemplate jdbcTemplate;
     private final ServiceRepository serviceRepository;
     private final UserRepository userRepository;
+    private final ProviderRepository providerRepository;
     private final LocationManagementService locationService;
 
     public ApiV1CatalogController(
             JdbcTemplate jdbcTemplate,
             ServiceRepository serviceRepository,
             UserRepository userRepository,
+            ProviderRepository providerRepository,
             LocationManagementService locationService) {
         this.jdbcTemplate = jdbcTemplate;
         this.serviceRepository = serviceRepository;
         this.userRepository = userRepository;
+        this.providerRepository = providerRepository;
         this.locationService = locationService;
     }
 
@@ -156,13 +161,17 @@ public class ApiV1CatalogController {
         }
         String providerName = "HandyGrid Provider";
         String locationName = "Ghana";
-        if (provider != null) {
-            if (StringUtils.hasText(provider.getFullName())) {
-                providerName = provider.getFullName();
-            }
-            if (StringUtils.hasText(provider.getLocality())) {
-                locationName = provider.getLocality();
-            }
+        // ServiceListing.providerId is a provider_profiles id; resolve the
+        // profile first, then its owning user for name/locality.
+        ProviderProfile profile = s.getProviderId() == null ? null
+                : providerRepository.findById(s.getProviderId()).orElse(null);
+        if (profile != null && StringUtils.hasText(profile.getDisplayName())) {
+            providerName = profile.getDisplayName();
+        } else if (provider != null && StringUtils.hasText(provider.getFullName())) {
+            providerName = provider.getFullName();
+        }
+        if (provider != null && StringUtils.hasText(provider.getLocality())) {
+            locationName = provider.getLocality();
         }
 
         Map<String, Object> pricing = new LinkedHashMap<>();
