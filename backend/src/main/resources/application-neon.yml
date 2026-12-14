@@ -35,5 +35,7 @@ app:
     enabled: false
   otp:
     # Print OTP codes to the backend log so flows are testable without
-    # Brevo/SMTP credentials. Test only.
-    log-codes: true
+    # Brevo/SMTP credentials. Test only. Controlled by OTP_LOG_CODES env
+    # (Render sets false once real email delivery works); a hardcoded true
+    # here overrode the env var and kept codes in production logs.
+    log-codes: ${OTP_LOG_CODES:false}
