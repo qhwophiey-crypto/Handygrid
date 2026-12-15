@@ -61,7 +61,7 @@ test('a valid token resets the password and signs in with the NEW one', async ({
   await expect(page).toHaveURL(/\/auth\/reset-password$/)
 
   await page.getByLabel(/New password/).fill('serene-kente-gold-9')
-  await expect(page.getByText('Use 8–64 characters')).toBeVisible()
+  await expect(page.getByText('Use 8 to 64 characters')).toBeVisible()
   await page.getByRole('button', { name: 'Set new password' }).click()
 
   // Check draw, then the login gate with the reset note.

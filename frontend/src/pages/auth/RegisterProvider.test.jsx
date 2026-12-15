@@ -249,7 +249,7 @@ describe('RegisterProvider (two-step form)', () => {
       screen.getByText('Enter the name customers will see.'),
     ).toBeInTheDocument()
     expect(
-      screen.getByText('Enter your years of experience (0–60).'),
+      screen.getByText('Enter your years of experience (0 to 60).'),
     ).toBeInTheDocument()
     // Still on the craft step: its fields (and the errors) are intact.
     expect(screen.getByText('Step 2 of 2')).toBeInTheDocument()

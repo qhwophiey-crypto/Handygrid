@@ -19,7 +19,7 @@ test('a customer registers and lands on the verification hand-off', async ({
     .getByLabel('Password', { exact: true })
     .fill('serene-kente-gold-9')
   // The live checklist is present while typing.
-  await expect(page.getByText('Use 8–64 characters')).toBeVisible()
+  await expect(page.getByText('Use 8 to 64 characters')).toBeVisible()
   await page
     .getByLabel('Confirm password', { exact: true })
     .fill('serene-kente-gold-9')

@@ -5,7 +5,7 @@ import { INITIAL_WEEKLY_HOURS } from '../../../data/providerDashboardData'
 
 export default function AvailabilityPage() {
   usePageMeta({
-    title: 'Provider Availability — HANDY GRID',
+    title: 'Provider Availability: HANDY GRID',
     description: 'Configure your weekly schedule, instant booking, and blocked dates.',
   })
 

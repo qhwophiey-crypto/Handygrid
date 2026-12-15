@@ -154,7 +154,7 @@ export function validateAddress(body, existing = {}) {
   if (!/^\+233\d{9}$/.test(value.phone))
     errors.push({ field: 'phone', message: 'Enter a Ghana phone number, e.g. +233 24 123 4567.' })
   if (value.addressLine1.length < 4 || value.addressLine1.length > 200)
-    errors.push({ field: 'addressLine1', message: 'The street and number (4–200 characters).' })
+    errors.push({ field: 'addressLine1', message: 'The street and number (4 to 200 characters).' })
   if (!value.city) errors.push({ field: 'city', message: 'Pick your city or town.' })
   if (!value.region) errors.push({ field: 'region', message: 'Pick your region.' })
   if (!REGIONS.some((r) => r.name === value.region))

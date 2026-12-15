@@ -16,7 +16,7 @@ const EMPTY_FORM = {
 
 export default function ServicesPage() {
   usePageMeta({
-    title: 'Provider Services — HANDY GRID',
+    title: 'Provider Services: HANDY GRID',
     description: 'Manage your HandyGrid service catalog and pricing.',
   })
 

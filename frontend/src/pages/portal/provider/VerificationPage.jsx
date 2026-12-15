@@ -12,7 +12,7 @@ const DOC_BADGES = {
 
 export default function VerificationPage() {
   usePageMeta({
-    title: 'Provider Verification — HANDY GRID',
+    title: 'Provider Verification: HANDY GRID',
     description: 'Upload your Ghana Card and trade documents for HandyGrid verification.',
   })
 

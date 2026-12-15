@@ -6,7 +6,7 @@ import useCountUp from '../../../hooks/useCountUp'
 
 export default function ReviewsPage() {
   usePageMeta({
-    title: 'Provider Reviews — HANDY GRID',
+    title: 'Provider Reviews: HANDY GRID',
     description: 'Read verified customer ratings and publish replies.',
   })
 

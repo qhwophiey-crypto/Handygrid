@@ -228,7 +228,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
               <h1 className="h5 mb-0 fw-bold">{pageTitle}</h1>
               <div className="small text-navy-muted d-none d-sm-block">
                 {firstName
-                  ? `Welcome back, ${firstName} — manage bookings, quotes, and live technician updates.`
+                  ? `Welcome back, ${firstName}. Manage bookings, quotes, and live technician updates.`
                   : 'Connect your HandyGrid backend API to load customer bookings, quotes, and messages.'}
               </div>
             </div>

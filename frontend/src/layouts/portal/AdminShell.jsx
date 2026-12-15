@@ -93,7 +93,7 @@ const PAGE_META = {
   disputes: {
     title: 'Dispute resolution',
     subtitle:
-      'Customer–provider disputes with their booking evidence. Every decision (resolve, '
+      'Customer and provider disputes with their booking evidence. Every decision (resolve, '
       + 'dismiss or reopen) requires a written note that becomes the audit record.',
   },
   reviews: {

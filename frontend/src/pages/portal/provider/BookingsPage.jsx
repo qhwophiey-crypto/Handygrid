@@ -23,7 +23,7 @@ const STATUS_BADGES = {
 
 export default function BookingsPage() {
   usePageMeta({
-    title: 'Provider Bookings — HANDY GRID',
+    title: 'Provider Bookings: HANDY GRID',
     description: 'Accept, start, and complete customer service bookings.',
   })
 

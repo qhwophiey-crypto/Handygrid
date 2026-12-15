@@ -21,7 +21,7 @@ const STATUS_LABELS = {
 
 export default function OverviewPage() {
   usePageMeta({
-    title: 'Provider Overview — HANDY GRID',
+    title: 'Provider Overview: HANDY GRID',
     description: 'Manage your HandyGrid bookings, services, availability, and earnings.',
   })
 

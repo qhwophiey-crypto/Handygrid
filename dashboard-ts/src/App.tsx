@@ -205,7 +205,7 @@ const DashboardRoutes: React.FC = () => {
     setNotifications((prev) => [
       {
         id: `not-${Date.now()}`,
-        title: `Booking Requested — ${created.id}`,
+        title: `Booking Requested: ${created.id}`,
         detail: `${created.title} submitted for ${created.scheduledDate}.`,
         time: 'Just now',
         read: false,

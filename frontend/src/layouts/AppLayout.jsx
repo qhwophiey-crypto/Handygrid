@@ -220,7 +220,7 @@ export default function AppLayout() {
                 {brand.tagline} {brand.description}
               </p>
               <p className="small mb-0" style={{ color: 'var(--hg-fg-muted)' }}>
-                Based in Takoradi, Ghana — serving Sekondi-Takoradi and beyond.
+                Based in Takoradi, Ghana, serving Sekondi-Takoradi and beyond.
               </p>
             </div>
             {FOOTER_COLUMNS.map((column) => (

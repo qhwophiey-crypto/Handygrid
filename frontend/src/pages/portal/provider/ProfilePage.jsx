@@ -6,7 +6,7 @@ import { INITIAL_PROVIDER_PROFILE } from '../../../data/providerDashboardData'
 
 export default function ProfilePage() {
   usePageMeta({
-    title: 'Provider Profile — HANDY GRID',
+    title: 'Provider Profile: HANDY GRID',
     description: 'Edit your public HandyGrid provider profile and service areas.',
   })
 

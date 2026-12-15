@@ -83,7 +83,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <div>
               <div className="small text-navy-muted fw-semibold">Active Bookings</div>
               <div className="fs-3 fw-bold lh-sm">
-                {bookings.length > 0 ? activeBookings.length : '—'}
+                {bookings.length > 0 ? activeBookings.length : 'N/A'}
               </div>
             </div>
           </div>
@@ -97,7 +97,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <div>
               <div className="small text-navy-muted fw-semibold">Pending Quotes</div>
               <div className="fs-3 fw-bold lh-sm">
-                {quotes.length > 0 ? pendingQuotes.length : '—'}
+                {quotes.length > 0 ? pendingQuotes.length : 'N/A'}
               </div>
             </div>
           </div>
@@ -111,7 +111,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <div>
               <div className="small text-navy-muted fw-semibold">Completed Jobs</div>
               <div className="fs-3 fw-bold lh-sm">
-                {bookings.length > 0 ? completedCount : '—'}
+                {bookings.length > 0 ? completedCount : 'N/A'}
               </div>
             </div>
           </div>
@@ -125,7 +125,7 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             <div>
               <div className="small text-navy-muted fw-semibold">Total Paid</div>
               <div className="fs-3 fw-bold lh-sm">
-                {payments.length > 0 ? `$${totalSpent.toLocaleString()}` : '—'}
+                {payments.length > 0 ? `$${totalSpent.toLocaleString()}` : 'N/A'}
               </div>
             </div>
           </div>

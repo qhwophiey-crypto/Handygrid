@@ -11,7 +11,7 @@ const QUICK_REPLIES = [
 
 export default function InboxPage() {
   usePageMeta({
-    title: 'Provider Inbox — HANDY GRID',
+    title: 'Provider Inbox: HANDY GRID',
     description: 'Message customers about bookings, arrival times, and quotes.',
   })
 

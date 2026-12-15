@@ -36,7 +36,7 @@ export function formatPrice(pricing) {
     case 'HOURLY':
       return `${formatCedis(pricing.amount)} / ${pricing.unit || 'hour'}`;
     case 'PRICE_RANGE':
-      return `${formatCedis(pricing.min)} – ${formatCedis(pricing.max)}`;
+      return `${formatCedis(pricing.min)} to ${formatCedis(pricing.max)}`;
     case 'QUOTE_REQUIRED':
     default:
       return 'Quote on request';

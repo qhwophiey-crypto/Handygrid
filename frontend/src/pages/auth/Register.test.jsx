@@ -192,11 +192,11 @@ describe('Register (customer)', () => {
   it('shows the live password checklist while typing', () => {
     renderRegister()
 
-    expect(screen.queryByText(/Use 8–64 characters/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Use 8 to 64 characters/)).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Password', { exact: true }), {
       target: { value: 'short' },
     })
-    expect(screen.getByText(/Use 8–64 characters/)).toBeInTheDocument()
+    expect(screen.getByText(/Use 8 to 64 characters/)).toBeInTheDocument()
     expect(screen.getByText(/Avoid common or guessed passwords/)).toBeInTheDocument()
   })
 

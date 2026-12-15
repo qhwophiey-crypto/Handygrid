@@ -13,7 +13,7 @@ const DashboardCard = ({
   value,
   subtitle,
 }: DashboardCardProps) => {
-  const displayValue = value !== undefined && value !== null ? value : '—';
+  const displayValue = value !== undefined && value !== null ? value : 'N/A';
   const displaySubtitle =
     subtitle ??
     (value !== undefined && value !== null

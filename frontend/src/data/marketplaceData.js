@@ -182,7 +182,7 @@ export const FEATURED_PROVIDERS = [
     responseTime: 'Replies within 15 mins',
     languages: ['English', 'Fante', 'Twi'],
     servicesMenu: [
-      { service: 'Pressure Pump Diagnostics & Servicing', duration: '1–2 hrs' },
+      { service: 'Pressure Pump Diagnostics & Servicing', duration: '1 to 2 hrs' },
       { service: 'Kitchen & Bathroom Mixer Installation', duration: '2 hrs' },
       { service: 'Polytank Float Valve & Piping Overhaul', duration: '3 hrs' },
     ],

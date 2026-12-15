@@ -113,13 +113,13 @@ public class ApiV1UsersController {
         String lastName = body != null && body.lastName() != null ? body.lastName().trim() : user.getLastName();
         List<ApiV1Exception.FieldError> errors = new ArrayList<>();
         if (firstName == null || firstName.isEmpty() || firstName.length() > 60) {
-            errors.add(new ApiV1Exception.FieldError("firstName", "First name (1–60 characters)."));
+            errors.add(new ApiV1Exception.FieldError("firstName", "First name (1 to 60 characters)."));
         }
         if (lastName == null || lastName.isEmpty() || lastName.length() > 60) {
-            errors.add(new ApiV1Exception.FieldError("lastName", "Last name (1–60 characters)."));
+            errors.add(new ApiV1Exception.FieldError("lastName", "Last name (1 to 60 characters)."));
         }
         if (body != null && body.phone() != null && !body.phone().equals(user.getPhoneNumber())) {
-            errors.add(new ApiV1Exception.FieldError("phone", "Phone changes need a code — use the phone change flow."));
+            errors.add(new ApiV1Exception.FieldError("phone", "Phone changes need a code. Use the phone change flow."));
         }
         if (!errors.isEmpty()) {
             throw ApiV1Exception.validation(errors);

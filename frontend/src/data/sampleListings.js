@@ -64,7 +64,7 @@ export const sampleListings = [
     area: 'East Legon',
     summary: 'Short promotional videos for businesses, products and social media campaigns.',
     description:
-      'Concept, filming and editing for 30–90 second promotional videos. Pricing depends on locations, crew size and editing requirements.',
+      'Concept, filming and editing for 30 to 90 second promotional videos. Pricing depends on locations, crew size and editing requirements.',
     included: ['Concept and script support', 'Filming crew', 'Edited video with music', 'Social media cut-downs'],
     pricing: { type: 'QUOTE_REQUIRED' },
     bookingType: 'REQUEST',

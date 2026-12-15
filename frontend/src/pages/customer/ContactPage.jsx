@@ -112,7 +112,7 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="fw-semibold text-hg-navy mb-1">Operating Hours</p>
-                      <p className="mb-0 text-secondary">Monday – Sunday, 7:30 AM – 8:00 PM GMT</p>
+                      <p className="mb-0 text-secondary">Monday to Sunday, 7:30 AM to 8:00 PM GMT</p>
                     </div>
                   </div>
                 </div>

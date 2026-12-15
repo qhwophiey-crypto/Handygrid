@@ -7,7 +7,7 @@ import { INITIAL_TRANSACTIONS } from '../../../data/providerDashboardData'
 
 export default function EarningsPage() {
   usePageMeta({
-    title: 'Provider Earnings — HANDY GRID',
+    title: 'Provider Earnings: HANDY GRID',
     description: 'Track payouts, escrow balance, and commission history.',
   })
 

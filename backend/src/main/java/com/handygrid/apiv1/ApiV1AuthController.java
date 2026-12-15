@@ -161,7 +161,7 @@ public class ApiV1AuthController {
             errors.add(new ApiV1Exception.FieldError("phone", "Enter a valid Ghana phone number."));
         }
         if (body == null || body.password() == null || body.password().length() < 8 || body.password().length() > 64) {
-            errors.add(new ApiV1Exception.FieldError("password", "Use 8–64 characters."));
+            errors.add(new ApiV1Exception.FieldError("password", "Use 8 to 64 characters."));
         }
         if (body == null || !StringUtils.hasText(body.consentAcceptedAt())) {
             errors.add(new ApiV1Exception.FieldError("consent", "Accept the terms to continue."));
@@ -178,7 +178,7 @@ public class ApiV1AuthController {
                 errors.add(new ApiV1Exception.FieldError("businessName", "Enter your business name."));
             }
             if (p.yearsOfExperience() == null || p.yearsOfExperience() < 0 || p.yearsOfExperience() > 60) {
-                errors.add(new ApiV1Exception.FieldError("yearsOfExperience", "Enter your years of experience (0–60)."));
+                errors.add(new ApiV1Exception.FieldError("yearsOfExperience", "Enter your years of experience (0 to 60)."));
             }
         }
         if (!errors.isEmpty()) {
@@ -405,7 +405,7 @@ public class ApiV1AuthController {
             throw ApiV1Exception.validationField("token", "Enter the reset code from your email.");
         }
         if (body.newPassword() == null || body.newPassword().length() < 8 || body.newPassword().length() > 64) {
-            throw ApiV1Exception.validationField("newPassword", "New password: 8–64 characters.");
+            throw ApiV1Exception.validationField("newPassword", "New password: 8 to 64 characters.");
         }
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         PasswordResetToken token = passwordResetTokenRepository
@@ -431,7 +431,7 @@ public class ApiV1AuthController {
             errors.add(new ApiV1Exception.FieldError("currentPassword", "That password is not right."));
         }
         if (body == null || body.newPassword() == null || body.newPassword().length() < 8 || body.newPassword().length() > 64) {
-            errors.add(new ApiV1Exception.FieldError("newPassword", "New password: 8–64 characters."));
+            errors.add(new ApiV1Exception.FieldError("newPassword", "New password: 8 to 64 characters."));
         }
         if (!errors.isEmpty()) {
             throw ApiV1Exception.validation(errors);

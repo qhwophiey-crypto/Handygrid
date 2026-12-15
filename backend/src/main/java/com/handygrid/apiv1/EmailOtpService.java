@@ -215,7 +215,7 @@ public class EmailOtpService {
                 "Reset your HandyGrid password",
                 "We received a request to reset your HandyGrid password.\n\n"
                         + "Reset it here (link expires in 30 minutes):\n" + link + "\n\n"
-                        + "If you did not request this, ignore this email — your password stays the same.\n");
+                        + "If you did not request this, ignore this email. Your password stays the same.\n");
     }
 
     /**

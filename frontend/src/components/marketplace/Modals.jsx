@@ -446,7 +446,7 @@ export function BookingModal({
   const [date, setDate] = useState(
     new Date().toISOString().split('T')[0]
   );
-  const [timeSlot, setTimeSlot] = useState('09:00 AM – 11:00 AM');
+  const [timeSlot, setTimeSlot] = useState('09:00 AM to 11:00 AM');
   const [address, setAddress] = useState('');
   const [phone, setPhone] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('momo');
@@ -532,7 +532,7 @@ setBookedSlots(occupiedBookings.map((booking) => booking.timeSlot));
       return time < blockedEnd && slotEnd > blockedStart;
     });
 
-    const currentSlot = `${formatTime(time)} – ${formatTime(slotEnd)}`;
+    const currentSlot = `${formatTime(time)} to ${formatTime(slotEnd)}`;
 
     const isBooked = occupiedBookings.some(
       (booking) => booking.timeSlot === currentSlot
@@ -788,7 +788,7 @@ export function ProviderApplicationModal({
   const [name, setName] = useState(currentUser?.displayName || '');
   const [category, setCategory] = useState('Plumbing');
   const [locality, setLocality] = useState('Anaji, Takoradi');
-  const [experience, setExperience] = useState('3–5 years');
+  const [experience, setExperience] = useState('3 to 5 years');
   const [phone, setPhone] = useState('');
   const [hasGhanaCard, setHasGhanaCard] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -926,9 +926,9 @@ export function ProviderApplicationModal({
                 onChange={(e) => setExperience(e.target.value)}
                 className="form-select"
               >
-                <option>1–2 years</option>
-                <option>3–5 years</option>
-                <option>6–10 years</option>
+                <option>1 to 2 years</option>
+                <option>3 to 5 years</option>
+                <option>6 to 10 years</option>
                 <option>10+ years</option>
               </select>
             </div>

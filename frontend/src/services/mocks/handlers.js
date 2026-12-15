@@ -527,7 +527,7 @@ export const handlers = [
       body.password.length < 8 ||
       body.password.length > 64
     ) {
-      push('password', 'Use 8–64 characters.')
+      push('password', 'Use 8 to 64 characters.')
     }
     if (!body.consentAcceptedAt) {
       push('consent', 'Accept the terms to continue.')
@@ -548,7 +548,7 @@ export const handlers = [
         yearsOfExperience < 0 ||
         yearsOfExperience > 60
       ) {
-        push('yearsOfExperience', 'Enter your years of experience (0–60).')
+        push('yearsOfExperience', 'Enter your years of experience (0 to 60).')
       }
     }
 
@@ -667,9 +667,9 @@ export const handlers = [
     const firstName = String(body?.firstName ?? guard.user.firstName ?? '').trim()
     const lastName = String(body?.lastName ?? guard.user.lastName ?? '').trim()
     if (firstName.length < 1 || firstName.length > 60)
-      errors.push({ field: 'firstName', message: 'First name (1–60 characters).' })
+      errors.push({ field: 'firstName', message: 'First name (1 to 60 characters).' })
     if (lastName.length < 1 || lastName.length > 60)
-      errors.push({ field: 'lastName', message: 'Last name (1–60 characters).' })
+      errors.push({ field: 'lastName', message: 'Last name (1 to 60 characters).' })
     if (body?.phone !== undefined && body.phone !== guard.user.phone)
       errors.push({ field: 'phone', message: 'Phone changes need a code. Use the phone change flow.' })
     if (errors.length) return badRequest(errors)
@@ -692,7 +692,7 @@ export const handlers = [
     if (currentPassword !== expected)
       errors.push({ field: 'currentPassword', message: 'That password is not right.' })
     if (String(newPassword ?? '').length < 8 || String(newPassword ?? '').length > 64)
-      errors.push({ field: 'newPassword', message: 'New password: 8–64 characters.' })
+      errors.push({ field: 'newPassword', message: 'New password: 8 to 64 characters.' })
     if (errors.length) return badRequest(errors)
     passwordOverrides.set(guard.key, newPassword)
     return new HttpResponse(null, { status: 204 })

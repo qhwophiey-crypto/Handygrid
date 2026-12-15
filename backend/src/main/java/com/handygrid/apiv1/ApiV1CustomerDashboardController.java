@@ -216,7 +216,7 @@ public class ApiV1CustomerDashboardController {
         String notes = body.notes() == null ? "" : body.notes().trim();
         request.setCustomerNotes(notes);
         request.setRequestMessage(body.title() != null && !body.title().isBlank()
-                ? body.title().trim() + (notes.isEmpty() ? "" : " - " + notes) : notes);
+                ? body.title().trim() + (notes.isEmpty() ? "" : ": " + notes) : notes);
 
         var created = bookingService.createBooking(authentication, request);
         Booking booking = bookingRepository.findById(created.getId())
@@ -453,7 +453,7 @@ public class ApiV1CustomerDashboardController {
         if (booking.getScheduledStart() == null) return "";
         String start = booking.getScheduledStart().toLocalTime().format(TIME_FMT);
         if (booking.getScheduledEnd() == null) return start;
-        return start + " - " + booking.getScheduledEnd().toLocalTime().format(TIME_FMT);
+        return start + " to " + booking.getScheduledEnd().toLocalTime().format(TIME_FMT);
     }
 
     private static String addressLabel(Booking booking) {

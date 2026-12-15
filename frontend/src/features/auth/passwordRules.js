@@ -42,7 +42,7 @@ const COMMON_PASSWORDS = new Set([
 export const PASSWORD_RULES = Object.freeze([
   {
     id: 'length',
-    label: `Use ${PASSWORD_MIN}–${PASSWORD_MAX} characters`,
+    label: `Use ${PASSWORD_MIN} to ${PASSWORD_MAX} characters`,
     met: (p) => p.length >= PASSWORD_MIN && p.length <= PASSWORD_MAX,
   },
   {

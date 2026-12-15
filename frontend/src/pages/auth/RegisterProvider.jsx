@@ -88,7 +88,7 @@ function validateProviderForm(form) {
     years < 0 ||
     years > 60
   ) {
-    fieldErrors.yearsOfExperience = 'Enter your years of experience (0–60).'
+    fieldErrors.yearsOfExperience = 'Enter your years of experience (0 to 60).'
   }
   const list = Object.entries(fieldErrors).map(([field, message]) => ({
     field,

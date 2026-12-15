@@ -24,7 +24,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({ payments }) => {
           <div className="hg-card-navy p-4 h-100">
             <div className="small text-white-muted fw-semibold">Total Paid</div>
             <div className="fs-2 fw-bold text-white mt-1">
-              {payments.length > 0 ? `$${totalPaid.toLocaleString()}` : '—'}
+              {payments.length > 0 ? `$${totalPaid.toLocaleString()}` : 'N/A'}
             </div>
             <div className="small text-white-muted mt-2">
               Protected by HandyGrid Escrowed Checkout
@@ -35,7 +35,7 @@ export const PaymentsPage: React.FC<PaymentsPageProps> = ({ payments }) => {
           <div className="hg-card p-4 h-100">
             <div className="small text-navy-muted fw-semibold">Active Authorizations</div>
             <div className="fs-2 fw-bold mt-1">
-              {payments.length > 0 ? `$${totalPending.toLocaleString()}` : '—'}
+              {payments.length > 0 ? `$${totalPending.toLocaleString()}` : 'N/A'}
             </div>
             <div className="small text-navy-muted mt-2">
               Released only after you approve job completion
