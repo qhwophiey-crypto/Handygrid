@@ -19,6 +19,7 @@ import { passwordChecklist } from '../../features/auth/accountForm'
  * @param {string} props.idPrefix Stable field-id prefix ('reg' | 'reg-pro').
  * @param {boolean} [props.disabled]
  * @param {boolean} [props.emailTaken] Sign-in recovery under the email error.
+ * @param {boolean} [props.phoneTaken] Sign-in recovery under the phone error.
  * @param {boolean} [props.showChecklist] Live password checklist visibility.
  */
 
@@ -64,6 +65,7 @@ export function ContactFields({
   idPrefix,
   disabled = false,
   emailTaken = false,
+  phoneTaken = false,
 }) {
   return (
     <div className="hg-field-stack">
@@ -89,20 +91,28 @@ export function ContactFields({
         ) : null}
       </div>
 
-      <FloatingLabelField
-        id={`${idPrefix}-phone`}
-        label="Phone number"
-        name="phone"
-        type="tel"
-        autoComplete="tel"
-        inputMode="tel"
-        hint="Use a Ghana number, e.g. 024 123 4567."
-        value={form.phone}
-        onChange={(event) => onChange('phone', event.target.value)}
-        error={errors.phone}
-        disabled={disabled}
-        required
-      />
+      <div className="hg-field-group">
+        <FloatingLabelField
+          id={`${idPrefix}-phone`}
+          label="Phone number"
+          name="phone"
+          type="tel"
+          autoComplete="tel"
+          inputMode="tel"
+          hint="Use a Ghana number, e.g. 024 123 4567."
+          value={form.phone}
+          onChange={(event) => onChange('phone', event.target.value)}
+          error={errors.phone}
+          disabled={disabled}
+          required
+        />
+        {phoneTaken ? (
+          <div className="form-text">
+            This phone number already has an account.{' '}
+            <Link to="/auth/login">Sign in instead</Link>.
+          </div>
+        ) : null}
+      </div>
     </div>
   )
 }

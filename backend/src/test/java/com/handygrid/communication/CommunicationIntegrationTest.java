@@ -161,6 +161,13 @@ class CommunicationIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
+        // Communication flows run on top of a created booking, so fixture users
+        // are email-verified; unverified-user restriction is covered by
+        // EmailVerificationGuardIntegrationTest.
+        userRepository.findByEmailIgnoreCase(email).ifPresent(user -> {
+            user.setEmailVerifiedAt(LocalDateTime.now());
+            userRepository.save(user);
+        });
         return json.path("data").path("accessToken").asText();
     }
 

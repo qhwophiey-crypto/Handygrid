@@ -4,6 +4,7 @@ import { brand, appVersion } from '../app/brand'
 import BrandMark from '../components/BrandMark'
 import Icon from '../components/common/Icon'
 import ThemeToggle from '../components/ThemeToggle'
+import EmailVerificationBanner from '../components/auth/EmailVerificationBanner'
 
 /**
  * Base app layout (PR #0): skip link, branded header with the theme toggle,
@@ -68,6 +69,11 @@ export default function AppLayout() {
   // Public pages (home, browse, static) get the marketing nav; the portal
   // and auth subtrees keep the bare brand + theme-toggle header exactly.
   const isPublicPath = !['/app', '/provider', '/admin', '/auth'].some(
+    (base) => pathname === base || pathname.startsWith(`${base}/`),
+  )
+  // Portal shells mount the verification banner themselves; keep it single
+  // on every non-portal page rendered through this layout.
+  const isPortalPath = ['/app', '/provider', '/admin'].some(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   )
 
@@ -184,6 +190,7 @@ export default function AppLayout() {
           </nav>
         )}
       </header>
+      {!isPortalPath ? <EmailVerificationBanner /> : null}
       {/* Not a main: the portal shells and the Foundation page own their
           one <main id="main"> each — the skip link lands past the portal nav
           (axe landmark rules, PR #9). Keyed by pathname: each route change

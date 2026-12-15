@@ -49,12 +49,12 @@ function fillNameStep() {
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: 'Boateng' } })
 }
 
-function fillContactStep(email = 'ama.craft@example.com') {
+function fillContactStep(email = 'ama.craft@example.com', phone = '0551234567') {
   fireEvent.change(screen.getByLabelText(/Email address/), {
     target: { value: email },
   })
   fireEvent.change(screen.getByLabelText(/Phone number/), {
-    target: { value: '0201234567' },
+    target: { value: phone },
   })
 }
 
@@ -69,11 +69,11 @@ function fillPasswordStep() {
 }
 
 /** Drive Role → Name → Contact, landing on the craft step. */
-function fillAccountSteps(email) {
+function fillAccountSteps(email, phone) {
   advance()
   fillNameStep()
   advance()
-  fillContactStep(email)
+  fillContactStep(email, phone)
   advance()
 }
 
@@ -91,8 +91,8 @@ function fillProviderStep() {
 }
 
 /** Drive every step with valid values, landing on the final password step. */
-function fillAllSteps(email) {
-  fillAccountSteps(email)
+function fillAllSteps(email, phone) {
+  fillAccountSteps(email, phone)
   fillProviderStep()
   advance()
   fillPasswordStep()
@@ -147,20 +147,21 @@ describe('RegisterProvider (stepped wizard)', () => {
     expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
   })
 
-  it('validates the current account step before advancing', () => {
+  it('validates the current account step before advancing (inline only, focuses first invalid)', async () => {
     renderProvider()
 
     advance()
     advance()
 
-    const summary = screen.getByText('Fix these to continue').closest(
-      '.hg-error-summary',
-    )
-    expect(summary).not.toBeNull()
-    expect(screen.getAllByText('Enter your first name.').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText('Enter your last name.').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(document.querySelector('.hg-error-summary')).toBeNull()
+    expect(screen.getByText('Enter your first name.')).toBeInTheDocument()
+    expect(screen.getByText('Enter your last name.')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Display name/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/Email address/)).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText(/First name/)),
+    )
   })
 
   it('segmented Customer choice navigates to the customer register preserving typed fields', async () => {
@@ -197,23 +198,21 @@ describe('RegisterProvider (stepped wizard)', () => {
     expect(screen.queryByLabelText(/Business name/)).not.toBeInTheDocument()
   })
 
-  it('validates the craft step without losing the account steps', () => {
+  it('validates the craft step without losing the account steps (inline only)', () => {
     renderProvider()
 
     fillAccountSteps()
     advance()
 
-    const summary = screen.getByText('Fix these to continue').closest(
-      '.hg-error-summary',
-    )
-    expect(summary).not.toBeNull()
-    expect(screen.getAllByText('Choose your provider type.').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(document.querySelector('.hg-error-summary')).toBeNull()
+    expect(screen.getByText('Choose your provider type.')).toBeInTheDocument()
     expect(
-      screen.getAllByText('Enter the name customers will see.').length,
-    ).toBeGreaterThanOrEqual(1)
+      screen.getByText('Enter the name customers will see.'),
+    ).toBeInTheDocument()
     expect(
-      screen.getAllByText('Enter your years of experience (0–60).').length,
-    ).toBeGreaterThanOrEqual(1)
+      screen.getByText('Enter your years of experience (0–60).'),
+    ).toBeInTheDocument()
     // Still on the craft step: its fields (and the errors) are intact.
     expect(screen.getByLabelText(/Display name/)).toBeInTheDocument()
   })
@@ -230,7 +229,7 @@ describe('RegisterProvider (stepped wizard)', () => {
       firstName: 'Ama',
       lastName: 'Boateng',
       email: 'ama.craft@example.com',
-      phone: '+233201234567',
+      phone: '+233551234567',
       password: 'serene-kente-gold-9',
       provider: {
         providerType: 'INDIVIDUAL',
@@ -241,21 +240,50 @@ describe('RegisterProvider (stepped wizard)', () => {
     expect(capturedPayload.consentAcceptedAt).toMatch(/^\d{4}-/)
   })
 
-  it('sends a 409 email collision back to the contact step with the recovery', async () => {
+  it('sends a 409 EMAIL_TAKEN collision back to the contact step with the recovery', async () => {
     renderProvider()
 
     fillAllSteps('demo@handygrid.test')
     submitFinal()
 
-    const matches = await screen.findAllByText('This email already has an account.')
-    expect(matches.length).toBeGreaterThanOrEqual(2)
+    expect(
+      await screen.findByText('This email already has an account.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in instead' })).toBeInTheDocument()
-    // Back on the contact step where the email lives.
+    // Back on the contact step (step 3) where the email lives.
+    expect(screen.getByText('Step 3 of 5')).toBeInTheDocument()
     expect(screen.getByLabelText(/Email address/)).toHaveAttribute(
       'aria-invalid',
       'true',
     )
     expect(screen.getByLabelText(/Email address/)).toHaveValue('demo@handygrid.test')
+  })
+
+  it('sends a 409 PHONE_TAKEN collision back to the contact step on the phone field', async () => {
+    renderProvider()
+
+    // New email; this phone (0201234567) is the seeded provider account's
+    // number — the mock answers 409 PHONE_TAKEN.
+    fillAllSteps('brand.new.craft@example.com', '0201234567')
+    submitFinal()
+
+    expect(
+      await screen.findByText('This phone number already has an account.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(screen.getByText('Step 3 of 5')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Phone number/)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(screen.getByLabelText(/Email address/)).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(
+      screen.queryByText('This email already has an account.'),
+    ).not.toBeInTheDocument()
   })
 
   it('splits 422 errors back onto the step that owns each field', async () => {
@@ -278,20 +306,23 @@ describe('RegisterProvider (stepped wizard)', () => {
     fillAllSteps()
     submitFinal()
 
-    const matches = await screen.findAllByText('Enter a valid Ghana phone number.')
-    expect(matches.length).toBeGreaterThanOrEqual(2)
-    // The account field pulls the wizard back to its step (contact); the
-    // craft panel (with the displayName error inline) is not rendered there
-    // — the summary carries it until the user returns to the craft step.
     expect(
-      screen.getAllByText('Enter the name customers will see.').length,
-    ).toBe(1)
+      await screen.findByText('Enter a valid Ghana phone number.'),
+    ).toBeInTheDocument()
+    // The account field pulls the wizard back to its step (contact); the
+    // craft panel is not rendered there, so its displayName error is not
+    // displayed here either (no summary carries it anymore) — it surfaces
+    // inline once the user returns to the craft step.
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Enter the name customers will see.'),
+    ).not.toBeInTheDocument()
     expect(screen.getByLabelText(/Phone number/)).toBeInTheDocument()
 
     // The contact step is still client-valid, so continuing shows the craft
     // step with its inline error (and clears the stale phone error).
     advance()
-    await screen.findAllByText('Enter the name customers will see.')
+    await screen.findByText('Enter the name customers will see.')
     expect(screen.getByLabelText(/Display name/)).toBeInTheDocument()
     expect(
       screen.queryByText('Enter a valid Ghana phone number.'),

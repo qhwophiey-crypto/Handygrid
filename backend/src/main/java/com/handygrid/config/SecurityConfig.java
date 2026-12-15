@@ -1,6 +1,7 @@
 package com.handygrid.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.handygrid.auth.EmailVerificationGuardFilter;
 import com.handygrid.auth.JwtAuthenticationFilter;
 import com.handygrid.common.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -35,14 +37,30 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final EmailVerificationGuardFilter emailVerificationGuardFilter;
     private final ObjectMapper objectMapper;
     private final ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMapping;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, ObjectMapper objectMapper,
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
+            EmailVerificationGuardFilter emailVerificationGuardFilter, ObjectMapper objectMapper,
             ObjectProvider<RequestMappingHandlerMapping> requestMappingHandlerMapping) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.emailVerificationGuardFilter = emailVerificationGuardFilter;
         this.objectMapper = objectMapper;
         this.requestMappingHandlerMapping = requestMappingHandlerMapping;
+    }
+
+    @Bean
+    public FilterRegistrationBean<EmailVerificationGuardFilter> emailVerificationGuardFilterRegistration(
+            EmailVerificationGuardFilter filter) {
+        // The guard must run only inside the security chain, immediately after
+        // JwtAuthenticationFilter populates the SecurityContext. Disable the
+        // servlet-container registration Spring Boot would otherwise apply to
+        // this @Component filter (OncePerRequestFilter would then make the
+        // in-chain execution a no-op if the container ran it first).
+        FilterRegistrationBean<EmailVerificationGuardFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean
@@ -157,7 +175,8 @@ public class SecurityConfig {
                         }).permitAll()
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(emailVerificationGuardFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

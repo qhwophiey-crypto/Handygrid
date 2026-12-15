@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router'
 import PortalNav from '../../components/portals/PortalNav'
 import AccountMenu from '../../components/portals/AccountMenu'
 import CommandPalette from '../../components/CommandPalette'
+import EmailVerificationBanner from '../../components/auth/EmailVerificationBanner'
 
 /**
  * Shared portal chrome (ui-spec §2 shells): banner (if any) → nav → content
@@ -24,6 +25,7 @@ export default function PortalShell({ basePath, portalLabel, entries, banner }) 
   const location = useLocation()
   return (
     <div className="hg-portal-shell">
+      <EmailVerificationBanner />
       {banner}
       <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
         <CommandPalette entries={entries} basePath={basePath} />

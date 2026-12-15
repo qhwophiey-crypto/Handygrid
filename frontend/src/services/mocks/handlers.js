@@ -12,7 +12,8 @@
 // - Mock credentials: demo@handygrid.test / Password123! (ACTIVE customer),
 //   provider@handygrid.test / Password123! (ACTIVE customer + provider),
 //   admin@handygrid.test / Password123! (ACTIVE admin),
-//   pending@handygrid.test / Password123! (PENDING: 403 -> verification gate),
+//   pending@handygrid.test / Password123! (PENDING + unverified: login
+//   succeeds with emailVerifiedAt null — the banner prompts verification),
 //   suspended@handygrid.test / Password123! (SUSPENDED, status screen),
 //   challenge@handygrid.test / Password123! (202 LOGIN-challenge branch).
 //   After 3 consecutive failures an identifier gets 429 + Retry-After: 30.
@@ -22,6 +23,7 @@
 import { http, HttpResponse } from 'msw'
 import {
   accountAddresses,
+  accountOverrides,
   accountPreferences,
   accountSessions,
   applyDefault,
@@ -270,12 +272,11 @@ export const handlers = [
     // Session-registered users: PENDING until the dev code verifies them,
     // ACTIVE after — register never logs in (grill Q5). Their password is
     // the one they registered with (stored mock-only, never in a response).
+    // Unverified users log in successfully (emailVerifiedAt: null) in every
+    // state; the client banner prompts verification and the real backend
+    // guards restricted mutations with 403 EMAIL_NOT_VERIFIED.
     const registeredUser = registeredUsers.get(key)
-    const registeredActive =
-      registeredUser?.accountStatus === 'ACTIVE'
-        ? withStatus(registeredUser, 'ACTIVE', registeredUser.emailVerifiedAt)
-        : undefined
-    const user = stripMockPassword(seededUser) ?? registeredActive
+    const user = stripMockPassword(seededUser) ?? stripMockPassword(registeredUser)
     const expectedPassword =
       passwordOverrides.get(key) ??
       (seededUser
@@ -287,18 +288,6 @@ export const handlers = [
       return HttpResponse.json(
         { challenge: { channel: 'EMAIL', purpose: 'LOGIN' } },
         { status: 202 },
-      )
-    }
-    // PENDING accounts are BLOCKED at login — no session, no token; the
-    // client routes to the verification gate (Q-6, ADR-015). Applies to the
-    // seeded pending identity and to session-registered, unverified emails.
-    const pendingAccount =
-      seededUser?.accountStatus === 'PENDING' ||
-      (registeredUser && registeredUser.accountStatus !== 'ACTIVE')
-    if (pendingAccount && password === expectedPassword) {
-      return HttpResponse.json(
-        { code: 'ACCOUNT_PENDING', nextStep: 'EMAIL_VERIFICATION' },
-        { status: 403 },
       )
     }
     if (!user || password !== expectedPassword) {
@@ -366,12 +355,12 @@ export const handlers = [
     if (code === '000000') {
       return HttpResponse.json({ code: 'VERIFICATION_EXPIRED' }, { status: 410 })
     }
-    // The demo identities ship verified, and so does a session user whose
-    // code was already consumed: both model the already-used dead-end.
-    if (
-      MOCK_USERS[key] ||
-      registeredUsers.get(key)?.accountStatus === 'ACTIVE'
-    ) {
+    // Already-verified identities model the already-used dead-end (the
+    // seeded verified users, and a session user whose code was consumed).
+    // Unverified identities — e.g. the seeded pending user, now able to log
+    // in — verify normally with the dev code.
+    const knownUser = overrideUser(key, MOCK_USERS) ?? registeredUsers.get(key)
+    if (knownUser?.emailVerifiedAt) {
       return HttpResponse.json({ code: 'VERIFICATION_ALREADY_USED' }, { status: 409 })
     }
     if (code !== '123456') {
@@ -396,6 +385,8 @@ export const handlers = [
     if (stored) {
       registeredUsers.set(key, withStatus(stored, 'ACTIVE', new Date().toISOString()))
       persistRegistered()
+    } else if (knownUser) {
+      saveUserOverride(key, withStatus(knownUser, 'ACTIVE', new Date().toISOString()))
     }
     return new HttpResponse(null, { status: 204 })
   }),
@@ -511,8 +502,8 @@ export const handlers = [
 
   // POST /auth/register — B-1 extended with the optional provider object.
   // Register never logs in (grill Q5): 201 -> PENDING + next step. 422 maps
-  // field-by-field; 409 keeps the email-taken recovery honest; 429 after 3
-  // failed attempts per email.
+  // field-by-field; 409 distinguishes EMAIL_TAKEN from PHONE_TAKEN; 429
+  // after 3 failed attempts per email.
   http.post('/api/v1/auth/register', async ({ request }) => {
     const body = await request.json()
     const email = String(body.email ?? '').toLowerCase()
@@ -574,8 +565,30 @@ export const handlers = [
         { status: 422 },
       )
     }
-    if (MOCK_USERS[email] || registeredUsers.has(email)) {
-      return HttpResponse.json({ code: 'EMAIL_TAKEN' }, { status: 409 })
+    // Taken email vs taken phone are distinct 409s (matching the backend
+    // codes/messages): email wins when both collide. The phone index spans
+    // the seeded identities, session-registered users, and any account
+    // override (e.g. after a phone change).
+    const phone = String(body.phone ?? '')
+    const phoneTaken = [
+      ...Object.keys(MOCK_USERS).map((seedKey) => overrideUser(seedKey, MOCK_USERS)),
+      ...registeredUsers.values(),
+      ...accountOverrides.values(),
+    ].some((candidate) => candidate?.phone === phone)
+    if (MOCK_USERS[email] || registeredUsers.has(email) || accountOverrides.has(email)) {
+      return HttpResponse.json(
+        { code: 'EMAIL_TAKEN', detail: 'This email already has an account.' },
+        { status: 409 },
+      )
+    }
+    if (phoneTaken) {
+      return HttpResponse.json(
+        {
+          code: 'PHONE_TAKEN',
+          detail: 'This phone number already has an account.',
+        },
+        { status: 409 },
+      )
     }
     registerFailures.delete(email)
     // Stored as PENDING: login recognises the account, verification flips
@@ -627,16 +640,15 @@ export const handlers = [
       return HttpResponse.json({ code: 'SESSION_EXPIRED' }, { status: 401 })
     }
     // Resolve the identity login recorded: seeded users by key, registered
-    // users through the same ACTIVE re-stamp login uses. Fallback: demo@
-    // (what setMockSession(true) alone always meant before PR #7).
+    // users as stored (PENDING + unverified until the dev code flips them).
+    // Fallback: demo@ (what setMockSession(true) alone always meant).
     const key = currentAccountKey()
     const seeded = overrideUser(key, MOCK_USERS)
     const registered = registeredUsers.get(key)
     const user =
       stripMockPassword(seeded) ??
-      (registered
-        ? withStatus(registered, 'ACTIVE', registered.emailVerifiedAt)
-        : MOCK_USERS['demo@handygrid.test'])
+      stripMockPassword(registered) ??
+      MOCK_USERS['demo@handygrid.test']
     return HttpResponse.json(user)
   }),
 

@@ -200,12 +200,16 @@ describe('Login', () => {
     expect(await screen.findByText('Customer App')).toBeInTheDocument()
   })
 
-  it('routes a PENDING account to verification', async () => {
+  it('signs an unverified PENDING account in to its role home (no verify redirect)', async () => {
     renderLogin()
 
+    // The mock now logs unverified users in (emailVerifiedAt: null); the
+    // banner in the shells prompts verification instead of this screen
+    // diverting to /auth/verify on a 403 ACCOUNT_PENDING that never comes.
     await submitCredentials('pending@handygrid.test', 'Password123!')
 
-    expect(await screen.findByText('Verify Screen')).toBeInTheDocument()
+    expect(await screen.findByText('Customer App')).toBeInTheDocument()
+    expect(screen.queryByText('Verify Screen')).not.toBeInTheDocument()
   })
 
   it('routes a SUSPENDED account to its status screen', async () => {

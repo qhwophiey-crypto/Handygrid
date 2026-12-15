@@ -7,6 +7,7 @@ import Icon from '../../components/common/Icon'
 import CommandPalette from '../../components/CommandPalette'
 import { useAuth } from '../../context/AuthContext'
 import { navFromRegistry, navTarget } from '../../portals/navFromRegistry'
+import EmailVerificationBanner from '../../components/auth/EmailVerificationBanner'
 
 /**
  * Administration shell (tokyo-free-white layout): a dark navy fixed sidebar with
@@ -312,6 +313,7 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
         </header>
 
         <main id="main" tabIndex={-1} className="hg-admin-content">
+          <EmailVerificationBanner />
           <div className="hg-admin-page-band">
             <div className="hg-admin-page-band-inner" key={location.pathname}>
               {isHome && (

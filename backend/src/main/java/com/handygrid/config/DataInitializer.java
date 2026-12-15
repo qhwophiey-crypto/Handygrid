@@ -87,12 +87,25 @@ public class DataInitializer implements CommandLineRunner {
             admin.setLastName("Admin");
             admin.setLocality("Takoradi Central");
             admin.setAccountStatus("ACTIVE");
+            // Trusted seed account: its mailbox may not exist, so it can never
+            // verify interactively. Mark verified so the email-verification
+            // guard does not lock the default admin out of mutations.
+            admin.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
             admin.setPasswordHash(passwordEncoder.encode(defaultAdminPassword));
 
             Set<Role> roles = new HashSet<>();
             roles.add(adminRole);
             admin.setRoles(roles);
             userRepository.save(admin);
+        } else {
+            // Backfill pre-existing seed admins created before this column was
+            // honoured (default admin email only, never other accounts).
+            userRepository.findByEmailIgnoreCase(defaultAdminEmail).ifPresent(existingAdmin -> {
+                if (existingAdmin.getEmailVerifiedAt() == null) {
+                    existingAdmin.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
+                    userRepository.save(existingAdmin);
+                }
+            });
         }
 
         if (demoSeedEnabled) {

@@ -18,9 +18,10 @@ import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
  * 0-phone, normalised to E.164 via libphonenumber-js), password with Caps
  * Lock hint, neutral wrong-credentials copy (never reveals which part
  * failed), live Retry-After countdown on 429 (ui-spec §3 + authLimits), and
- * account-status routing on success (ACTIVE -> returnTo/role home, PENDING
- * -> verification, blocked -> status screen). The 202 challenge branch is
- * modelled (grill Q20): clear message, no session, no v1 code entry.
+ * account-status routing on success (non-blocked -> returnTo/role home —
+ * unverified users included, the verification banner prompts them; blocked
+ * -> status screen). The 202 challenge branch is modelled (grill Q20):
+ * clear message, no session, no v1 code entry.
  */
 
 const GENERIC_LOGIN_ERROR =
@@ -126,13 +127,18 @@ export default function Login() {
       }
 
       const user = result.user
-      if (user.accountStatus === 'ACTIVE') {
+      const blockedStatus = ['SUSPENDED', 'BANNED', 'DEACTIVATED'].includes(
+        user.accountStatus,
+      )
+      if (blockedStatus) {
+        navigate(`/auth/status/${user.accountStatus.toLowerCase()}`, { replace: true })
+      } else {
         // Sanitised returnTo wins; else the intent portal when the user
         // holds that role; else their role home (resolveLoginTarget).
+        // Unverified users (emailVerifiedAt == null, incl. PENDING) land
+        // here too — the banner in the shells prompts verification.
         const target = resolveLoginTarget(user, intent, sanitisedReturnTo)
         navigate(target, { replace: true })
-      } else {
-        navigate(`/auth/status/${user.accountStatus.toLowerCase()}`, { replace: true })
       }
     } catch (error) {
       if (error.status === 429) {
@@ -140,14 +146,6 @@ export default function Login() {
         // duplicate alert above the form.
         setFormError(null)
         cooldown.start(retryAfterSeconds(error))
-      } else if (error.status === 403 && error.code === 'ACCOUNT_PENDING') {
-        // PENDING accounts are blocked at login with no session (Q-6): the
-        // gate is verification. The identifier travels in location state —
-        // never the URL (PII discipline, PR #3 note).
-        navigate('/auth/verify?purpose=REGISTRATION&channel=EMAIL', {
-          replace: true,
-          state: { identifier },
-        })
       } else if (error.status === 401) {
         // Neutral copy: never reveals which part was wrong (no account
         // enumeration). The normalised message is session-flavoured; login

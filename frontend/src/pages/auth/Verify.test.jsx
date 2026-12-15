@@ -31,6 +31,8 @@ function renderVerify({ purpose = 'REGISTRATION', target = EMAIL } = {}) {
           <Route path="/auth/verify" element={<Verify />} />
           <Route path="/auth/login" element={<div>Login Route</div>} />
           <Route path="/auth/register" element={<div>Register Route</div>} />
+          <Route path="/app" element={<div>Customer App</div>} />
+          <Route path="/provider" element={<div>Provider Portal</div>} />
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
@@ -192,5 +194,29 @@ describe('Verify purpose copy', () => {
     expect(
       screen.getByRole('heading', { name: 'Confirm your new email' }),
     ).toBeInTheDocument()
+  })
+})
+
+// Placed last: verifying the seeded pending user flips its mock override to
+// ACTIVE, which must not leak into the guest cases above.
+describe('Verify while authenticated', () => {
+  it('reloads the user and lands on the role home after a REGISTRATION success', async () => {
+    // Boot restore signs in as the seeded unverified (PENDING) user; the
+    // verify screen is reachable while authenticated (no GuestOnly).
+    window.localStorage.setItem('hg_mock_user', 'pending@handygrid.test')
+    setMockSession(true)
+    renderVerify({ target: 'pending@handygrid.test' })
+
+    enterCode('123456')
+
+    expect(await screen.findByTestId('verify-success')).toHaveTextContent(
+      'Email verified. Sign in and pick up your craft.',
+    )
+    // Authenticated REGISTRATION success -> reloadUser() -> roleHome (/app),
+    // not the guest /auth/login?verified=1 landing.
+    expect(
+      await screen.findByText('Customer App', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Login Route')).not.toBeInTheDocument()
   })
 })

@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useAuth } from '../../context/AuthContext'
+import { roleHome } from '../../features/auth/roles'
 import { authService } from '../../services/authService'
 import { retryAfterSeconds, useAttemptCooldown } from '../../features/auth/authLimits'
 import CodeInput from '../../components/forms/CodeInput'
@@ -7,15 +9,19 @@ import SubmitButton from '../../components/forms/SubmitButton'
 
 /**
  * Verification (flow 3): one screen, five purposes — REGISTRATION in v1's
- * entry points (register, PENDING login); EMAIL/PHONE_CHANGE and
- * PASSWORD_RESET reuse it later; the LOGIN challenge branch stays modelled,
- * not v1 UI. Channel EMAIL in v1; the screen is channel-agnostic (it shows
- * what the query says). The target (email) arrives in location state — never
- * in the URL (PII discipline, PR #3) — so a direct visit gets an honest
- * entry-point fallback (no deep links in v1 — grill Q21).
+ * entry points (register, and signed-in unverified users from the banner);
+ * EMAIL/PHONE_CHANGE and PASSWORD_RESET reuse it later; the LOGIN challenge
+ * branch stays modelled, not v1 UI. Channel EMAIL in v1; the screen is
+ * channel-agnostic (it shows what the query says). The target (email)
+ * arrives in location state — never in the URL (PII discipline, PR #3) —
+ * so a direct guest visit gets an honest entry-point fallback (no deep
+ * links in v1 — grill Q21); an authenticated REGISTRATION visit falls back
+ * to the signed-in user's own email.
  *
  * 204: check draw → redirect by purpose (register never logged in, grill
- * Q5, so REGISTRATION ends at login with a verified note). 409 already-used:
+ * Q5, so a guest REGISTRATION ends at login with a verified note; an
+ * authenticated REGISTRATION reloads the user and lands on their role
+ * home). 409 already-used:
  * designed dead-end. 410 expired: recovery is a resend. Wrong code: inline
  * + shake, cleared for retry. 429: the shared countdown.
  */
@@ -66,10 +72,14 @@ function maskTarget(target) {
   return `${digits.slice(0, 4)}${'•'.repeat(Math.max(2, digits.length - 6))}${digits.slice(-2)}`
 }
 
-/** Where success lands, by purpose (flow 3: check animation → redirect). */
-function successRoute(purpose) {
+/**
+ * Where success lands, by purpose (flow 3: check animation → redirect).
+ * An authenticated REGISTRATION user goes to their role home (the caller
+ * reloads the user first); guests keep the verified-note login landing.
+ */
+function successRoute(purpose, authenticatedUser) {
   if (purpose === 'REGISTRATION') {
-    return '/auth/login?verified=1'
+    return authenticatedUser ? roleHome(authenticatedUser) : '/auth/login?verified=1'
   }
   // EMAIL/PHONE_CHANGE land in the account area (later PRs); PASSWORD_RESET
   // is PR #6's flow. Until their pages exist, the safe public landing is
@@ -81,12 +91,24 @@ export default function Verify() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
+  const { status, user, reloadUser } = useAuth()
+  // Latest auth snapshot for the post-check-draw redirect: boot restore may
+  // still settle between submit and the 900 ms timer firing.
+  const authRef = useRef(null)
+  useEffect(() => {
+    authRef.current = { status, user, reloadUser }
+  }, [status, user, reloadUser])
 
   const purpose = searchParams.get('purpose') ?? 'REGISTRATION'
   const [channel, setChannel] = useState(
     () => (searchParams.get('channel') ?? 'EMAIL').toUpperCase(),
   )
-  const target = location.state?.email ?? location.state?.identifier ?? ''
+  const target =
+    location.state?.email ??
+    location.state?.identifier ??
+    (purpose === 'REGISTRATION' && status === 'authenticated' && user?.email
+      ? user.email
+      : '')
 
   const copy = PURPOSE_COPY[purpose] ?? DEFAULT_COPY
   const [code, setCode] = useState('')
@@ -107,8 +129,24 @@ export default function Verify() {
       await authService.verifyEmail(target, value)
       setSucceeded(true)
       // Check draw, then the purpose redirect (reduced motion keeps a short
-      // calm pause — the global calm-fade rules apply).
-      window.setTimeout(() => navigate(successRoute(purpose), { replace: true }), 900)
+      // calm pause — the global calm-fade rules apply). An authenticated
+      // REGISTRATION success first reloads the user (so the banner clears
+      // and roles are fresh), then lands on their role home.
+      window.setTimeout(() => {
+        void (async () => {
+          const current = authRef.current
+          const currentUser =
+            current?.status === 'authenticated' ? current.user : null
+          if (purpose === 'REGISTRATION' && currentUser) {
+            try {
+              await current.reloadUser()
+            } catch {
+              // Best-effort reload: the verified user still belongs home.
+            }
+          }
+          navigate(successRoute(purpose, currentUser), { replace: true })
+        })()
+      }, 900)
     } catch (error) {
       if (error.status === 409) {
         setDeadEnd('already-used')

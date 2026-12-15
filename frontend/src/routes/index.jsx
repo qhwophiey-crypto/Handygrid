@@ -168,12 +168,11 @@ export const router = createBrowserRouter([
             ),
           },
           {
+            // No GuestOnly: signed-in unverified users reach this screen
+            // from the verification banner (Verify handles both states and
+            // sends authenticated REGISTRATION successes to their role home).
             path: 'verify',
-            element: (
-              <GuestOnly>
-                <Verify />
-              </GuestOnly>
-            ),
+            element: <Verify />,
           },
           {
             path: 'forgot-password',

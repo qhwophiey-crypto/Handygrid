@@ -175,6 +175,13 @@ class BookingIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
+        // These tests exercise booking logic for fully active accounts, so mark
+        // the fixture user email-verified; unverified-user restriction is covered
+        // by EmailVerificationGuardIntegrationTest.
+        userRepository.findByEmailIgnoreCase(email).ifPresent(user -> {
+            user.setEmailVerifiedAt(LocalDateTime.now());
+            userRepository.save(user);
+        });
         return json.path("data").path("accessToken").asText();
     }
 
@@ -728,6 +735,7 @@ class BookingIntegrationTest {
         admin.setFirstName("HandyGrid");
         admin.setLastName("Admin");
         admin.setAccountStatus("ACTIVE");
+        admin.setEmailVerifiedAt(LocalDateTime.now());
         admin.setPasswordHash(passwordEncoder.encode("AdminPassword123!"));
         admin.setRoles(new java.util.HashSet<>(java.util.Set.of(adminRole)));
         userRepository.save(admin);

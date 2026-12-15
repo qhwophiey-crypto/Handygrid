@@ -10,9 +10,10 @@ import Register from './Register'
 import RegisterProvider from './RegisterProvider'
 
 // Seam: customer registration's public contract (flow 1): the shared account
-// step, the error summary that takes focus on failed submit, 409 with its
-// sign-in recovery, 422 mapped field-by-field, the 429 cooldown, and the
-// never-logs-in rule (201 -> verification, not a session — grill Q5).
+// step, inline errors with first-invalid-field focus on failed submit (no
+// summary box), 409 branching (PHONE_TAKEN on the phone, EMAIL_TAKEN on the
+// email) with sign-in recovery, 422 mapped field-by-field, the 429 cooldown,
+// and the never-logs-in rule (201 -> verification, not a session — grill Q5).
 //
 // v5 stepped wizard (intentional behaviour change): the account fields now
 // render one step at a time (Role → Name → Contact → Password), Continue
@@ -51,10 +52,10 @@ function fillNameStep(firstName = 'Kofi', lastName = 'Mensah') {
   fireEvent.change(screen.getByLabelText(/Last name/), { target: { value: lastName } })
 }
 
-function fillContactStep(email = 'new.customer@example.com') {
+function fillContactStep(email = 'new.customer@example.com', phone = '0551234567') {
   fireEvent.change(screen.getByLabelText(/Email address/), { target: { value: email } })
   fireEvent.change(screen.getByLabelText(/Phone number/), {
-    target: { value: '0241234567' },
+    target: { value: phone },
   })
 }
 
@@ -69,11 +70,11 @@ function fillPasswordStep(password = 'serene-kente-gold-9') {
 }
 
 /** Drive Role → Name → Contact → Password with valid production values. */
-function fillValidForm(email = 'new.customer@example.com') {
+function fillValidForm(email = 'new.customer@example.com', phone = '0551234567') {
   advance()
   fillNameStep()
   advance()
-  fillContactStep(email)
+  fillContactStep(email, phone)
   advance()
   fillPasswordStep()
 }
@@ -192,35 +193,24 @@ describe('Register (customer)', () => {
     expect(screen.getByText(/Avoid common or guessed passwords/)).toBeInTheDocument()
   })
 
-  it('validates the current step on Continue and focuses the summary', async () => {
+  it('validates the current step on Continue and focuses the first invalid field (no summary)', async () => {
     renderRegister()
 
     advance()
     advance()
 
-    // The summary (role=alert) coexists with inline field errors (also
-    // role=alert) — target the summary by its title, then its container.
-    // Per-step validation: only the name step's fixes are listed here; the
+    // Inline errors are the only display now — no summary box is rendered.
+    // Per-step validation: only the name step's fixes appear here; the
     // other steps' errors surface when their fields are reached (or on the
     // final revalidating submit).
-    const summary = screen
-      .getByText('Fix these to continue')
-      .closest('.hg-error-summary')
-    expect(summary).not.toBeNull()
-    expect(screen.getAllByText('Enter your first name.').length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText('Enter your last name.').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(document.querySelector('.hg-error-summary')).toBeNull()
+    expect(screen.getByText('Enter your first name.')).toBeInTheDocument()
+    expect(screen.getByText('Enter your last name.')).toBeInTheDocument()
     expect(screen.queryByLabelText(/Email address/)).not.toBeInTheDocument()
-    await waitFor(() => expect(document.activeElement).toBe(summary))
-  })
-
-  it('summary entries move focus to their field', () => {
-    renderRegister()
-
-    advance()
-    advance()
-    fireEvent.click(screen.getByRole('button', { name: 'Enter your last name.' }))
-
-    expect(document.activeElement).toBe(screen.getByLabelText(/Last name/))
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText(/First name/)),
+    )
   })
 
   it('creates the account and routes to verification — never logs in (grill Q5)', async () => {
@@ -234,20 +224,27 @@ describe('Register (customer)', () => {
     expect(getToken()).toBeNull()
   })
 
-  it('shows the email-taken error with the sign-in recovery on 409', async () => {
+  it('shows the email-taken error with the sign-in recovery on 409 EMAIL_TAKEN', async () => {
     renderRegister()
 
     fillValidForm('demo@handygrid.test')
     submit()
 
-    const matches = await screen.findAllByText('This email already has an account.')
-    // Inline on the field and listed in the summary — assert both surfaces.
-    // The wizard jumps back to the contact step that owns the email.
-    expect(matches.length).toBeGreaterThanOrEqual(2)
+    // Inline on the contact step the wizard jumps back to (plus the taken
+    // hint under the field) — no summary box anymore.
+    expect(
+      await screen.findByText('This email already has an account.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
     expect(screen.getByLabelText(/Email address/)).toHaveAttribute(
       'aria-invalid',
       'true',
     )
+    expect(screen.getByLabelText(/Phone number/)).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Sign in instead' })).toHaveAttribute(
       'href',
       '/auth/login',
@@ -255,7 +252,34 @@ describe('Register (customer)', () => {
     expect(screen.queryByText('Verify Route')).not.toBeInTheDocument()
   })
 
-  it('maps 422 field errors inline with the summary', async () => {
+  it('shows the phone-taken error (not email) on 409 PHONE_TAKEN', async () => {
+    renderRegister()
+
+    // New email, but this phone (0241234567) belongs to the seeded demo
+    // account — the mock answers 409 PHONE_TAKEN.
+    fillValidForm('brand.new@example.com', '0241234567')
+    submit()
+
+    expect(
+      await screen.findByText('This phone number already has an account.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Phone number/)).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(screen.getByLabelText(/Email address/)).not.toHaveAttribute(
+      'aria-invalid',
+      'true',
+    )
+    expect(
+      screen.queryByText('This email already has an account.'),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(screen.queryByText('Verify Route')).not.toBeInTheDocument()
+  })
+
+  it('maps 422 field errors inline (no summary) and focuses the jumped-to field', async () => {
     server.use(
       http.post('/api/v1/auth/register', async () =>
         HttpResponse.json(
@@ -276,17 +300,20 @@ describe('Register (customer)', () => {
     submit()
 
     // The wizard jumps to the first invalid step (contact): the phone error
-    // shows inline + in the summary; the consent error is carried by the
-    // summary until the user continues back to the final step.
-    const matches = await screen.findAllByText('Enter a valid Ghana phone number.')
-    expect(matches.length).toBeGreaterThanOrEqual(2)
-    expect(screen.getByLabelText(/Phone number/)).toBeInTheDocument()
+    // shows inline and takes focus. There is no summary, so the consent
+    // error (owned by a later step, not rendered here) is not displayed
+    // until the user is back on the final step and re-submits.
     expect(
-      screen.getAllByText('Accept the terms to continue.').length,
-    ).toBe(1)
-    expect(
-      screen.getByRole('button', { name: 'Enter a valid Ghana phone number.' }),
+      await screen.findByText('Enter a valid Ghana phone number.'),
     ).toBeInTheDocument()
+    expect(screen.getByLabelText(/Phone number/)).toBeInTheDocument()
+    expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
+    expect(
+      screen.queryByText('Accept the terms to continue.'),
+    ).not.toBeInTheDocument()
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByLabelText(/Phone number/)),
+    )
   })
 
   it('arms the countdown and disables the form on 429', async () => {

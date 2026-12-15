@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { authService } from '../../services/authService'
 import { retryAfterSeconds, useAttemptCooldown } from '../../features/auth/authLimits'
@@ -7,7 +7,6 @@ import {
   toRegisterPayload,
   validateAccountForm,
 } from '../../features/auth/accountForm'
-import ErrorSummary from '../../components/forms/ErrorSummary'
 import SubmitButton from '../../components/forms/SubmitButton'
 import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
 import AuthStepProgress from './AuthStepProgress'
@@ -26,9 +25,13 @@ import {
  * and the final submit revalidates everything, jumping to the first invalid
  * step. Register NEVER logs in (grill Q5): on 201 the account is PENDING and
  * the screen routes to verification, carrying the email in location state —
- * never in the URL (PII discipline, PR #3 note). 409 EMAIL_TAKEN maps inline
- * with a sign-in link (jumped back to the contact step); 422 maps
- * field-by-field (jumped to the first owning step); 429 arms the cooldown.
+ * never in the URL (PII discipline, PR #3 note). 409 branches on the server
+ * code — PHONE_TAKEN on the phone field, EMAIL_TAKEN (or a codeless 409)
+ * on the email field, each with a sign-in link and a jump back to the
+ * contact step; other 409s surface as a form error. 422 maps field-by-field
+ * (jumped to the first owning step); 429 arms the cooldown. Inline errors
+ * are the only field display — a failed submit focuses the first invalid
+ * field instead of rendering a summary box.
  *
  * The segmented control navigates to the sibling provider route carrying
  * the typed account form (and any provider form) in router state, so
@@ -52,7 +55,7 @@ const FIELD_STEP = Object.fromEntries(
 
 /**
  * First step that owns an errored field (unknown fields fall to the last
- * step so the summary still shows next to the submit).
+ * step, next to the submit).
  * @param {{ field: string }[]} list
  * @returns {number | null}
  */
@@ -70,7 +73,7 @@ function firstInvalidStep(list) {
  * @param {number} step 1-based wizard step.
  */
 function scopedAccountErrors(form, step) {
-  const { fieldErrors, list } = validateAccountForm(form, 'reg')
+  const { list } = validateAccountForm(form, 'reg')
   const owned = new Set(ACCOUNT_STEP_FIELDS[step - 1])
   const scopedErrors = {}
   const scopedList = []
@@ -95,13 +98,35 @@ export default function Register() {
     ...(location.state?.accountForm ?? {}),
   }))
   const [fieldErrors, setFieldErrors] = useState({})
-  const [summaryErrors, setSummaryErrors] = useState([])
   const [formError, setFormError] = useState(null)
   const [emailTaken, setEmailTaken] = useState(false)
+  const [phoneTaken, setPhoneTaken] = useState(false)
+  // Field to focus once the failed-submit render (possibly a jumped step)
+  // has committed — replaces the old error summary's focus behaviour.
+  const [pendingFocusId, setPendingFocusId] = useState(null)
   const [submitting, setSubmitting] = useState(false)
   const cooldown = useAttemptCooldown()
   const disabled = submitting || cooldown.active
   const isFinalStep = step === TOTAL_STEPS
+
+  // After a failed Continue/submit render commits, move focus to the first
+  // invalid field (guarded: the owning step may not render it).
+  useEffect(() => {
+    if (!pendingFocusId) return
+    document.getElementById(pendingFocusId)?.focus()
+    setPendingFocusId(null)
+  }, [pendingFocusId, step, fieldErrors])
+
+  /**
+   * Queue focus for the first error on the step we land on.
+   * @param {{ field: string, targetId?: string }[]} list
+   * @param {number | null} [invalidStep]
+   */
+  function focusFirstInvalid(list, invalidStep) {
+    const entry =
+      list.find((item) => FIELD_STEP[item.field] === invalidStep) ?? list[0]
+    if (entry?.targetId) setPendingFocusId(entry.targetId)
+  }
 
   /**
    * Segmented intent: choosing Provider navigates to the sibling register
@@ -130,7 +155,7 @@ export default function Register() {
   }
 
   function handleBack() {
-    setSummaryErrors([])
+    setPendingFocusId(null)
     setStep((current) => Math.max(1, current - 1))
   }
 
@@ -144,24 +169,27 @@ export default function Register() {
     event.preventDefault()
     if (submitting || cooldown.active) return
     setEmailTaken(false)
+    setPhoneTaken(false)
     setFormError(null)
 
     if (!isFinalStep) {
       const scoped = scopedAccountErrors(form, step)
       setFieldErrors(scoped.fieldErrors)
-      setSummaryErrors(scoped.list)
       if (scoped.list.length === 0) {
+        setPendingFocusId(null)
         setStep((current) => current + 1)
+      } else {
+        focusFirstInvalid(scoped.list, step)
       }
       return
     }
 
     const { fieldErrors: errors, list } = validateAccountForm(form, 'reg')
     setFieldErrors(errors)
-    setSummaryErrors(list)
     if (list.length > 0) {
       const invalidStep = firstInvalidStep(list)
       if (invalidStep) setStep(invalidStep)
+      focusFirstInvalid(list, invalidStep)
       return
     }
 
@@ -178,26 +206,36 @@ export default function Register() {
       if (error.status === 429) {
         setFormError(null)
         cooldown.start(retryAfterSeconds(error))
-      } else if (error.status === 409) {
-        // The email lives on the contact step.
+      } else if (error.status === 409 && error.code === 'PHONE_TAKEN') {
+        // The phone lives on the contact step.
+        setStep(FIELD_STEP.phone)
+        setPhoneTaken(true)
+        setFieldErrors({ phone: 'This phone number already has an account.' })
+        setPendingFocusId('reg-phone')
+      } else if (
+        error.status === 409 &&
+        (error.code === 'EMAIL_TAKEN' || !error.code || error.code === 'HTTP_409')
+      ) {
+        // The email lives on the contact step. A codeless 409 keeps the
+        // legacy email behaviour (normalised errors use HTTP_409 then).
         setStep(FIELD_STEP.email)
         setEmailTaken(true)
         setFieldErrors({ email: 'This email already has an account.' })
-        setSummaryErrors([
-          { field: 'email', message: 'This email already has an account.', targetId: 'reg-email' },
-        ])
-      } else if (error.status === 422 && error.fieldErrors.length > 0) {
+        setPendingFocusId('reg-email')
+      } else if (error.status === 409) {
+        setFormError(error.message)
+      } else if (error.status === 422 && error.fieldErrors?.length > 0) {
         const mapped = {}
-        const summary = error.fieldErrors.map((fieldError) => ({
+        const list = error.fieldErrors.map((fieldError) => ({
           field: fieldError.field,
           message: fieldError.message,
           targetId: `reg-${fieldError.field}`,
         }))
-        for (const fieldError of summary) mapped[fieldError.field] = fieldError.message
+        for (const fieldError of list) mapped[fieldError.field] = fieldError.message
         setFieldErrors(mapped)
-        setSummaryErrors(summary)
-        const invalidStep = firstInvalidStep(summary)
+        const invalidStep = firstInvalidStep(list)
         if (invalidStep) setStep(invalidStep)
+        focusFirstInvalid(list, invalidStep)
       } else {
         setFormError(error.message)
       }
@@ -224,8 +262,6 @@ export default function Register() {
       </p>
 
       <AuthStepProgress currentStep={step} totalSteps={TOTAL_STEPS} />
-
-      <ErrorSummary errors={summaryErrors} />
 
       {formError ? (
         <div className="alert alert-danger mb-3" role="alert">
@@ -272,6 +308,7 @@ export default function Register() {
               idPrefix="reg"
               disabled={disabled}
               emailTaken={emailTaken}
+              phoneTaken={phoneTaken}
             />
           </div>
         ) : null}

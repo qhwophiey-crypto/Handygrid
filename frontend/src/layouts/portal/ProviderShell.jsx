@@ -7,6 +7,7 @@ import Icon from '../../components/common/Icon'
 import CommandPalette from '../../components/CommandPalette'
 import { useAuth } from '../../context/AuthContext'
 import { navFromRegistry, navTarget } from '../../portals/navFromRegistry'
+import EmailVerificationBanner from '../../components/auth/EmailVerificationBanner'
 
 /**
  * Provider portal shell with device-recommended responsive navigation:
@@ -285,6 +286,7 @@ export default function ProviderShell({ basePath, portalLabel, entries, banner }
         </header>
 
         <main id="main" tabIndex={-1} className="hg-provider-content">
+          <EmailVerificationBanner />
           {banner && (
             <div className="hg-provider-body pt-3">{banner}</div>
           )}
