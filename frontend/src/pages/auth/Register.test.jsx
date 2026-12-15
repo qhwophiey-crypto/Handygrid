@@ -10,17 +10,18 @@ import Register from './Register'
 import RegisterProvider from './RegisterProvider'
 
 // Seam: customer registration's public contract (flow 1): the shared account
-// step, inline errors with first-invalid-field focus on failed submit (no
-// summary box), 409 branching (PHONE_TAKEN on the phone, EMAIL_TAKEN on the
-// email) with sign-in recovery, 422 mapped field-by-field, the 429 cooldown,
-// and the never-logs-in rule (201 -> verification, not a session — grill Q5).
+// fields on a single page, inline errors with first-invalid-field focus on
+// failed submit (no summary box), 409 branching (PHONE_TAKEN on the phone,
+// EMAIL_TAKEN on the email) with sign-in recovery, 422 mapped
+// field-by-field, the 429 cooldown, and the never-logs-in rule
+// (201 -> verification, not a session — grill Q5).
 //
-// v5 stepped wizard (intentional behaviour change): the account fields now
-// render one step at a time (Role → Name → Contact → Password), Continue
-// validates only the current step, and the final submit revalidates all and
-// jumps to the first invalid step. These tests drive the steps with
-// Continue clicks and keep the original assertions (ids/autocomplete,
-// messages, payload routing, focus) on whichever step now owns the field.
+// Single-page restructure (v7/v8 auth): Role (segmented control) → Name →
+// Contact → Password (+ consent) all render in one flow with one submit —
+// no step state, progress, Back or Continue. These tests fill every field
+// on the one render and keep the original assertions
+// (ids/autocomplete, messages, payload routing, focus); server errors now
+// land inline on the same page instead of jumping steps.
 
 function renderRegister(initialPath = '/auth/register', locationState) {
   const url = new URL(initialPath, 'http://localhost')
@@ -42,13 +43,6 @@ function renderRegister(initialPath = '/auth/register', locationState) {
         </Routes>
       </AuthProvider>
     </MemoryRouter>,
-  )
-}
-
-/** Submit the wizard's Continue button (advances one step when valid). */
-function advance() {
-  fireEvent.submit(
-    screen.getByRole('button', { name: /Continue/ }).closest('form'),
   )
 }
 
@@ -74,13 +68,10 @@ function fillPasswordStep(password = 'serene-kente-gold-9') {
   fireEvent.click(screen.getByLabelText(/I accept the Terms of Service/))
 }
 
-/** Drive Role → Name → Contact → Password with valid production values. */
+/** Fill Name → Contact → Password on the single page with valid values. */
 function fillValidForm(email = 'new.customer@example.com', phone = '0551234567') {
-  advance()
   fillNameStep()
-  advance()
   fillContactStep(email, phone)
-  advance()
   fillPasswordStep()
 }
 
@@ -100,13 +91,16 @@ afterEach(() => {
 afterAll(() => server.close())
 
 describe('Register (customer)', () => {
-  it('renders the stepped account form with autocomplete wired and links intact', () => {
+  it('renders the single-page account form with autocomplete wired and links intact', () => {
     renderRegister()
 
-    // Step 1 (Role): the segmented intent is pressed on Customer, progress
-    // announces the position, and no account fields render yet.
+    // One flow: the segmented intent is pressed on Customer and every
+    // account field renders immediately — no progress, Back or Continue.
     expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument()
-    expect(screen.getByText('Step 1 of 4')).toBeInTheDocument()
+    expect(screen.queryByTestId('auth-step-progress')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Step \d+ of \d+/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Continue/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -115,7 +109,6 @@ describe('Register (customer)', () => {
       'aria-pressed',
       'false',
     )
-    expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
     // The old footer "Register as a provider" link is replaced by the
     // segmented control (which navigates to the sibling register route).
     expect(screen.queryByRole('link', { name: 'Register as a provider' })).not.toBeInTheDocument()
@@ -124,8 +117,7 @@ describe('Register (customer)', () => {
       '/auth/login',
     )
 
-    // Step 2 (Name)
-    advance()
+    // Name, Contact and Password (+ consent) all present in one render.
     expect(screen.getByLabelText(/First name/)).toHaveAttribute(
       'autocomplete',
       'given-name',
@@ -134,11 +126,6 @@ describe('Register (customer)', () => {
       'autocomplete',
       'family-name',
     )
-
-    // Step 3 (Contact)
-    fillNameStep()
-    advance()
-    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
     expect(screen.getByLabelText(/Email address/)).toHaveAttribute(
       'autocomplete',
       'email',
@@ -147,12 +134,11 @@ describe('Register (customer)', () => {
       'autocomplete',
       'tel',
     )
-
-    // Step 4 (Password + consent)
-    fillContactStep()
-    advance()
-    expect(screen.getByText('Step 4 of 4')).toBeInTheDocument()
     expect(screen.getByLabelText('Password', { exact: true })).toHaveAttribute(
+      'autocomplete',
+      'new-password',
+    )
+    expect(screen.getByLabelText(/Confirm password/)).toHaveAttribute(
       'autocomplete',
       'new-password',
     )
@@ -160,6 +146,9 @@ describe('Register (customer)', () => {
       'href',
       '/terms',
     )
+    expect(
+      screen.getByRole('button', { name: 'Create account' }),
+    ).toBeInTheDocument()
   })
 
   it('preselects the segmented intent from router state', () => {
@@ -185,7 +174,6 @@ describe('Register (customer)', () => {
   it('segmented Provider choice navigates to the provider register preserving typed fields', async () => {
     renderRegister()
 
-    advance()
     fillNameStep('Ama', 'Boateng')
     fireEvent.click(screen.getByRole('button', { name: 'Provider' }))
 
@@ -196,19 +184,13 @@ describe('Register (customer)', () => {
       'aria-pressed',
       'true',
     )
-    advance()
+    // Provider step 1 (Account) renders the carried name fields directly.
     expect(screen.getByLabelText(/First name/)).toHaveValue('Ama')
     expect(screen.getByLabelText(/Last name/)).toHaveValue('Boateng')
   })
 
   it('shows the live password checklist while typing', () => {
     renderRegister()
-
-    advance()
-    fillNameStep()
-    advance()
-    fillContactStep()
-    advance()
 
     expect(screen.queryByText(/Use 8–64 characters/)).not.toBeInTheDocument()
     fireEvent.change(screen.getByLabelText('Password', { exact: true }), {
@@ -218,21 +200,25 @@ describe('Register (customer)', () => {
     expect(screen.getByText(/Avoid common or guessed passwords/)).toBeInTheDocument()
   })
 
-  it('validates the current step on Continue and focuses the first invalid field (no summary)', async () => {
+  it('validates the whole form on submit and focuses the first invalid field (no summary)', async () => {
     renderRegister()
 
-    advance()
-    advance()
+    submit()
 
-    // Inline errors are the only display now — no summary box is rendered.
-    // Per-step validation: only the name step's fixes appear here; the
-    // other steps' errors surface when their fields are reached (or on the
-    // final revalidating submit).
+    // Inline errors are the only display — no summary box, no step jumps:
+    // every field's error shows on this one page at once.
     expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
     expect(document.querySelector('.hg-error-summary')).toBeNull()
     expect(screen.getByText('Enter your first name.')).toBeInTheDocument()
     expect(screen.getByText('Enter your last name.')).toBeInTheDocument()
-    expect(screen.queryByLabelText(/Email address/)).not.toBeInTheDocument()
+    expect(screen.getByText('Enter a valid email address.')).toBeInTheDocument()
+    expect(
+      screen.getByText('Enter a valid Ghana phone number, e.g. 024 123 4567.'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Choose a password.')).toBeInTheDocument()
+    expect(screen.getByText('Both passwords must match.')).toBeInTheDocument()
+    expect(screen.getByText('Accept the terms to continue.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/Email address/)).toBeInTheDocument()
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByLabelText(/First name/)),
     )
@@ -255,12 +241,13 @@ describe('Register (customer)', () => {
     fillValidForm('demo@handygrid.test')
     submit()
 
-    // Inline on the contact step the wizard jumps back to (plus the taken
-    // hint under the field) — no summary box anymore.
+    // Inline on the email field (plus the taken hint under it) — no
+    // summary box and no step jump: the password fields stay on the page.
     expect(
       await screen.findByText('This email already has an account.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
+    expect(screen.queryByTestId('auth-step-progress')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Password', { exact: true })).toBeInTheDocument()
     expect(screen.getByLabelText(/Email address/)).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -288,7 +275,8 @@ describe('Register (customer)', () => {
     expect(
       await screen.findByText('This phone number already has an account.'),
     ).toBeInTheDocument()
-    expect(screen.getByText('Step 3 of 4')).toBeInTheDocument()
+    expect(screen.queryByTestId('auth-step-progress')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Password', { exact: true })).toBeInTheDocument()
     expect(screen.getByLabelText(/Phone number/)).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -304,7 +292,7 @@ describe('Register (customer)', () => {
     expect(screen.queryByText('Verify Route')).not.toBeInTheDocument()
   })
 
-  it('maps 422 field errors inline (no summary) and focuses the jumped-to field', async () => {
+  it('maps 422 field errors inline (no summary) and focuses the first invalid field', async () => {
     server.use(
       http.post('/api/v1/auth/register', async () =>
         HttpResponse.json(
@@ -324,18 +312,16 @@ describe('Register (customer)', () => {
     fillValidForm()
     submit()
 
-    // The wizard jumps to the first invalid step (contact): the phone error
-    // shows inline and takes focus. There is no summary, so the consent
-    // error (owned by a later step, not rendered here) is not displayed
-    // until the user is back on the final step and re-submits.
+    // Both server errors show inline on the one page (no step jump, no
+    // summary) and the first listed field — phone — takes focus.
     expect(
       await screen.findByText('Enter a valid Ghana phone number.'),
     ).toBeInTheDocument()
     expect(screen.getByLabelText(/Phone number/)).toBeInTheDocument()
     expect(screen.queryByText('Fix these to continue')).not.toBeInTheDocument()
     expect(
-      screen.queryByText('Accept the terms to continue.'),
-    ).not.toBeInTheDocument()
+      screen.getByText('Accept the terms to continue.'),
+    ).toBeInTheDocument()
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByLabelText(/Phone number/)),
     )
@@ -358,9 +344,9 @@ describe('Register (customer)', () => {
     const countdown = await screen.findByText(/Too many attempts/)
     expect(countdown).toHaveTextContent('30 seconds')
     expect(screen.getByRole('button', { name: /Create account/ })).toBeDisabled()
-    // The final step's fields are the rendered ones now (name lives on an
-    // earlier step); the lock must cover them and the Back affordance.
+    // The single page has no Back affordance; the lock covers every field.
+    expect(screen.queryByRole('button', { name: 'Back' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText(/First name/)).toBeDisabled()
     expect(screen.getByLabelText('Password', { exact: true })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled()
   })
 })

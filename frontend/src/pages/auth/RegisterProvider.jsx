@@ -11,35 +11,33 @@ import SubmitButton from '../../components/forms/SubmitButton'
 import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
 import AuthTabs from '../../components/auth/AuthTabs'
 import AuthStepProgress from './AuthStepProgress'
-import {
-  ContactFields,
-  NameFields,
-  PasswordStepFields,
-} from './RegisterAccountSteps'
+import { AccountStepFields } from './RegisterAccountSteps'
 
 /**
- * Provider registration (flow 1) as the v5 stepped wizard inside the same
- * card (mirroring the customer screen and sign-in): Role (the persistent
- * segmented control) → Name → Email + Phone → Your craft (provider type,
- * display name, business name for BUSINESS, headline, years of experience)
- * → Password (+ consent) → submit. The craft step keeps its own accent and
- * copy; no document upload — that belongs to provider verification, and this
- * flow ends at its hand-off. The whole wizard submits once: account +
- * provider basics ride together (B-1 provider extension, api-needs), with
- * the production payload keys unchanged. Continue validates only the
- * current step (production messages, filtered); the final submit
- * revalidates everything and jumps to the first invalid step. Server
- * errors split back onto the step that owns each field; 409 branches on
- * its code (PHONE_TAKEN on the phone, EMAIL_TAKEN/codeless on the email,
- * other codes as a form error). Inline errors are the only field display
- * — a failed submit focuses the first invalid field, no summary box.
+ * Provider registration (flow 1) as a two-step form inside the same card
+ * (mirroring the customer screen and sign-in): step 1 Account (the shared
+ * account fields — name, email + phone, password + consent, the same
+ * single-page set as the customer form) → step 2 Your craft (provider
+ * type, display name, business name for BUSINESS, headline, years of
+ * experience) → submit. The craft step keeps its own accent and copy; no
+ * document upload — that belongs to provider verification, and this flow
+ * ends at its hand-off. The form submits once: account + provider basics
+ * ride together (B-1 provider extension, api-needs), with the production
+ * payload keys unchanged. Continue on step 1 runs the account validation
+ * (production messages, scoped to the account fields); the final submit
+ * revalidates everything and jumps to the step that owns the first
+ * invalid field. Server errors split back onto the owning step; 409
+ * branches on its code (PHONE_TAKEN on the phone, EMAIL_TAKEN/codeless on
+ * the email — both on step 1, other codes as a form error). Inline errors
+ * are the only field display — a failed submit focuses the first invalid
+ * field, no summary box.
  *
  * The segmented control navigates to the sibling customer route carrying
  * the typed account + provider forms in router state (never the URL), so
- * switching Provider/Customer mid-signup loses nothing typed. The wizard
- * restarts at step 1 on the other route. The AuthTabs at the card top
- * navigate to sign-in carrying the selected intent in router state, and
- * this screen preselects its segmented control from a carried intent.
+ * switching Provider/Customer mid-signup loses nothing typed. The other
+ * route starts at its step 1. The AuthTabs at the card top navigate to
+ * sign-in carrying the selected intent in router state, and this screen
+ * preselects its segmented control from a carried intent.
  */
 
 const PROVIDER_TYPES = [
@@ -100,17 +98,14 @@ function validateProviderForm(form) {
   return { fieldErrors, list }
 }
 
-// Fields owned by each wizard step (1-based; step 1 is the role, step 4 the
-// provider craft basics, step 5 password + consent).
+// Fields owned by each step (1-based; step 1 is the whole account set,
+// step 2 the provider craft basics).
 const STEP_FIELDS = [
-  [],
-  ['firstName', 'lastName'],
-  ['email', 'phone'],
+  ['firstName', 'lastName', 'email', 'phone', 'password', 'confirmPassword', 'consent'],
   ['providerType', 'displayName', 'businessName', 'headline', 'yearsOfExperience'],
-  ['password', 'confirmPassword', 'consent'],
 ]
 const TOTAL_STEPS = STEP_FIELDS.length
-const CRAFT_STEP = 4
+const CRAFT_STEP = 2
 const FIELD_STEP = Object.fromEntries(
   STEP_FIELDS.flatMap((fields, index) =>
     fields.map((field) => [field, index + 1]),
@@ -239,11 +234,11 @@ export default function RegisterProvider() {
   }
 
   /**
-   * One submit path routed by the current step: Continue validates the
-   * step's own fields (account steps via accountForm.js, the craft step via
-   * validateProviderForm) and advances; the final submit revalidates the
-   * account and the craft basics, jumps to the first invalid step on any
-   * error, and only then calls the API once.
+   * One submit path routed by the current step: Continue on step 1
+   * validates the account fields (via accountForm.js, scoped to step 1)
+   * and advances; the final submit on step 2 revalidates the account and
+   * the craft basics, jumps to the owning step on any error, and only
+   * then calls the API once.
    * @param {React.FormEvent<HTMLFormElement>} event
    */
   function handleSubmit(event) {
@@ -254,17 +249,6 @@ export default function RegisterProvider() {
     setPhoneTaken(false)
 
     if (!isFinalStep) {
-      if (step === CRAFT_STEP) {
-        const { fieldErrors: errors, list } = validateProviderForm(provider)
-        setProviderErrors(errors)
-        if (list.length === 0) {
-          setPendingFocusId(null)
-          setStep((current) => current + 1)
-        } else {
-          focusFirstInvalid(list, step)
-        }
-        return
-      }
       const scoped = scopedAccountErrors(account, step)
       setAccountErrors(scoped.fieldErrors)
       if (scoped.list.length === 0) {
@@ -318,7 +302,7 @@ export default function RegisterProvider() {
         setFormError(null)
         cooldown.start(retryAfterSeconds(error))
       } else if (error.status === 409 && error.code === 'PHONE_TAKEN') {
-        // The phone collision belongs to the contact step (step 3).
+        // The phone collision belongs to the account step (step 1).
         setStep(FIELD_STEP.phone)
         setPhoneTaken(true)
         setAccountErrors({ phone: 'This phone number already has an account.' })
@@ -327,7 +311,7 @@ export default function RegisterProvider() {
         error.status === 409 &&
         (error.code === 'EMAIL_TAKEN' || !error.code || error.code === 'HTTP_409')
       ) {
-        // The email collision belongs to the contact step. A codeless 409
+        // The email collision belongs to the account step. A codeless 409
         // keeps the legacy email behaviour (normalised errors: HTTP_409).
         setStep(FIELD_STEP.email)
         setEmailTaken(true)
@@ -423,21 +407,9 @@ export default function RegisterProvider() {
           />
         </div>
 
-        {step === 2 ? (
-          <div className="hg-auth-enter hg-step-panel" key="step-2">
-            <NameFields
-              form={account}
-              errors={accountErrors}
-              onChange={handleAccountChange}
-              idPrefix="reg-pro"
-              disabled={disabled}
-            />
-          </div>
-        ) : null}
-
-        {step === 3 ? (
-          <div className="hg-auth-enter hg-step-panel" key="step-3">
-            <ContactFields
+        {step === 1 ? (
+          <div className="hg-auth-enter hg-step-panel" key="step-1">
+            <AccountStepFields
               form={account}
               errors={accountErrors}
               onChange={handleAccountChange}
@@ -445,12 +417,13 @@ export default function RegisterProvider() {
               disabled={disabled}
               emailTaken={emailTaken}
               phoneTaken={phoneTaken}
+              showChecklist={account.password.length > 0}
             />
           </div>
         ) : null}
 
         {step === CRAFT_STEP ? (
-          <div className="hg-auth-stagger hg-step-panel" key="step-4">
+          <div className="hg-auth-stagger hg-step-panel" key="step-2">
             <div className="hg-auth-enter d-grid gap-2">
               <span className="fw-semibold" id="pro-providerType-label">
                 Provider type
@@ -605,19 +578,6 @@ export default function RegisterProvider() {
                 <div className="form-text">An honest number. Customers care.</div>
               )}
             </div>
-          </div>
-        ) : null}
-
-        {step === TOTAL_STEPS ? (
-          <div className="hg-auth-enter hg-step-panel" key={`step-${TOTAL_STEPS}`}>
-            <PasswordStepFields
-              form={account}
-              errors={accountErrors}
-              onChange={handleAccountChange}
-              idPrefix="reg-pro"
-              disabled={disabled}
-              showChecklist={account.password.length > 0}
-            />
           </div>
         ) : null}
 

@@ -37,18 +37,21 @@ test('a customer registers and lands on the verification hand-off', async ({
   ).toBeVisible()
 })
 
-test('an empty submit focuses the error summary with every fix listed', async ({
+test('an empty submit shows inline errors and focuses the first invalid field', async ({
   page,
 }) => {
   await page.goto('/auth/register')
 
   await page.getByRole('button', { name: 'Create account' }).click()
 
-  const summary = page.locator('.hg-error-summary')
-  await expect(summary).toBeVisible()
-  await expect(summary).toContainText('Fix these to continue')
-  await expect(summary).toContainText('Enter your first name.')
-  await expect(summary).toContainText('Accept the terms to continue.')
+  // No summary box: errors render inline per field, focus moves to the
+  // first invalid field.
+  await expect(page.locator('.hg-error-summary')).toHaveCount(0)
+  await expect(page.locator('#reg-firstName-error')).toHaveText(
+    'Enter your first name.',
+  )
+  await expect(page.getByText('Accept the terms to continue.')).toBeVisible()
+  await expect(page.locator('#reg-firstName')).toBeFocused()
 })
 
 test('a taken email gets the inline error with the sign-in recovery', async ({
