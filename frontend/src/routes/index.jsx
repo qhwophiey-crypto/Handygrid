@@ -1,4 +1,4 @@
-import { Navigate, Outlet, RouterProvider, createBrowserRouter } from 'react-router'
+import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { AuthProvider } from '../context/AuthContext'
 import { ThemeProvider } from '../context/ThemeContext'
 import { lazy } from 'react'
@@ -100,6 +100,11 @@ export const router = createBrowserRouter([
       <ThemeProvider>
         <AuthProvider>
           <Outlet />
+          {/* Standard SPA scroll behaviour: PUSH/REPLACE land at the top,
+              POP (back/forward) restores the previous position. Without
+              this, a tap deep in a long page (e.g. a footer link) opens
+              the next page mid-scroll and looks like nothing changed. */}
+          <ScrollRestoration />
         </AuthProvider>
       </ThemeProvider>
     ),
