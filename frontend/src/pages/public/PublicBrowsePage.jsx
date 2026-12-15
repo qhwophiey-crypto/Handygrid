@@ -7,21 +7,6 @@ import { formatPrice } from '../../utils/format'
 import useCountUp from '../../hooks/useCountUp'
 import Reveal from '../../components/Reveal.jsx'
 
-// Spotlight hover (app.scss .hg-spot): publish the pointer position on
-// the card as --spot-x / --spot-y for the radial glow.
-function handleSpotMove(event) {
-  const card = event.currentTarget
-  const bounds = card.getBoundingClientRect()
-  card.style.setProperty(
-    '--spot-x',
-    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
-  )
-  card.style.setProperty(
-    '--spot-y',
-    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
-  )
-}
-
 const PAGE_SIZE = 12
 
 function ListingCard({ listing, categories }) {
@@ -30,8 +15,7 @@ function ListingCard({ listing, categories }) {
 
   return (
     <article
-      className="hg-card hg-spot h-100 overflow-hidden d-flex flex-column"
-      onMouseMove={handleSpotMove}
+      className="hg-card h-100 overflow-hidden d-flex flex-column"
     >
       <div className="p-3 d-flex flex-column flex-grow-1">
         <div className="d-flex align-items-center justify-content-between gap-2 mb-2">

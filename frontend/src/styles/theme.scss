@@ -10,17 +10,17 @@
 //    switching work with our palette (ADR-007).
 
 // --- 1. Sass variable overrides ----------------------------------------
-$primary: #2563eb; // --hg-iris-600
+$primary: #1e40af; // --hg-iris-600
 $success: #2a8513; // --hg-success-600
 $danger: #d51f42; // --hg-danger-600
 $warning: #9a5b00; // --hg-warning-600
 $info: #0a72b4; // --hg-info-600
-$dark: #0a1b3d; // --hg-slate-900
-$light: #eff6ff; // --hg-mist-100
+$dark: #081633; // --hg-slate-900
+$light: #eef3ff; // --hg-mist-100
 
 $body-bg: #f8fbff; // --hg-mist-50
-$body-color: #0a1b3d; // --hg-slate-900
-$border-color: #dbeafe; // --hg-line-300
+$body-color: #081633; // --hg-slate-900
+$border-color: #c9d9fe; // --hg-line-300
 
 // Type (ADR-003: self-hosted variable fonts with fallback stacks)
 $font-family-sans-serif: 'Inter Variable', system-ui, -apple-system, 'Segoe UI',
@@ -35,7 +35,7 @@ $border-radius-sm: 0.25rem; // --hg-radius-sm
 $border-radius-lg: 0.75rem; // --hg-radius-lg
 
 // Focus ring: royal accent (ADR-004; accent scale remapped to royal blue)
-$focus-ring-color: #2563eb; // --hg-amber-600
+$focus-ring-color: #1e40af; // --hg-amber-600
 
 // Import Bootstrap 5.3 source so the overrides above take effect.
 @import 'bootstrap/scss/bootstrap';
@@ -57,7 +57,7 @@ code {
   --bs-secondary-bg: var(--hg-bg-muted);
   --bs-emphasis-color: var(--hg-fg);
   --bs-link-color: var(--hg-primary);
-  --bs-link-color-rgb: 37, 99, 235;
+  --bs-link-color-rgb: 30, 64, 175;
   --bs-link-hover-color: var(--hg-primary-hover);
   --bs-focus-ring-color: #{color-mix(in oklch, var(--hg-ring) 35%, transparent)};
   --bs-heading-color: var(--hg-fg);
@@ -74,7 +74,7 @@ code {
   --bs-secondary-bg: var(--hg-bg-muted);
   --bs-emphasis-color: var(--hg-fg);
   --bs-link-color: var(--hg-primary);
-  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-color-rgb: 127, 176, 255;
   --bs-link-hover-color: var(--hg-primary-hover);
   --bs-heading-color: var(--hg-fg);
 }

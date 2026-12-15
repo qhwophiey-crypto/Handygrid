@@ -9,6 +9,7 @@ import {
 } from '../../features/auth/accountForm'
 import SubmitButton from '../../components/forms/SubmitButton'
 import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
+import AuthTabs from '../../components/auth/AuthTabs'
 import AuthStepProgress from './AuthStepProgress'
 import {
   ContactFields,
@@ -36,7 +37,9 @@ import {
  * The segmented control navigates to the sibling customer route carrying
  * the typed account + provider forms in router state (never the URL), so
  * switching Provider/Customer mid-signup loses nothing typed. The wizard
- * restarts at step 1 on the other route.
+ * restarts at step 1 on the other route. The AuthTabs at the card top
+ * navigate to sign-in carrying the selected intent in router state, and
+ * this screen preselects its segmented control from a carried intent.
  */
 
 const PROVIDER_TYPES = [
@@ -151,6 +154,14 @@ export default function RegisterProvider() {
   const navigate = useNavigate()
   const location = useLocation()
   const [step, setStep] = useState(1)
+  // Segmented intent: preselected from router state when the Sign-in tab
+  // (or a sibling switch) carried one; else this route's Provider default.
+  const carriedIntent = location.state?.intent
+  const [intent, setIntent] = useState(() =>
+    carriedIntent === 'provider' || carriedIntent === 'customer'
+      ? carriedIntent
+      : 'provider',
+  )
   // A sibling-route switch arrives with the other screen's typed forms in
   // router state (see Register.jsx).
   const [account, setAccount] = useState(() => ({
@@ -199,9 +210,12 @@ export default function RegisterProvider() {
    * @param {'customer' | 'provider'} next
    */
   function handleIntentChange(next) {
-    if (next !== 'customer') return
+    if (next !== 'customer') {
+      setIntent('provider')
+      return
+    }
     navigate('/auth/register', {
-      state: { accountForm: account, providerForm: provider },
+      state: { accountForm: account, providerForm: provider, intent: 'customer' },
     })
   }
 
@@ -360,6 +374,7 @@ export default function RegisterProvider() {
 
   return (
     <div className="hg-login-card mx-auto hg-provider-accent" style={{ maxWidth: '30rem' }}>
+      <AuthTabs active="create" intent={intent} disabled={disabled} />
       <h1
         className="mb-1"
         style={{
@@ -391,10 +406,17 @@ export default function RegisterProvider() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate className="hg-auth-stagger">
+      <form
+        id="auth-form-panel"
+        role="tabpanel"
+        aria-labelledby="hg-auth-tab-create"
+        onSubmit={handleSubmit}
+        noValidate
+        className="hg-auth-stagger"
+      >
         <div className="hg-auth-enter">
           <AuthIntentSegmentedControl
-            value="provider"
+            value={intent}
             onChange={handleIntentChange}
             ariaLabel="I am joining as"
             disabled={disabled}

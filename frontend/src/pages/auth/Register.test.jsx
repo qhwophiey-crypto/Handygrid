@@ -22,9 +22,14 @@ import RegisterProvider from './RegisterProvider'
 // Continue clicks and keep the original assertions (ids/autocomplete,
 // messages, payload routing, focus) on whichever step now owns the field.
 
-function renderRegister(initialPath = '/auth/register') {
+function renderRegister(initialPath = '/auth/register', locationState) {
+  const url = new URL(initialPath, 'http://localhost')
+  const entry =
+    locationState === undefined
+      ? initialPath
+      : { pathname: url.pathname, search: url.search, state: locationState }
   render(
-    <MemoryRouter initialEntries={[initialPath]}>
+    <MemoryRouter initialEntries={[entry]}>
       <AuthProvider>
         <Routes>
           <Route path="/auth/register" element={<Register />} />
@@ -154,6 +159,26 @@ describe('Register (customer)', () => {
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute(
       'href',
       '/terms',
+    )
+  })
+
+  it('preselects the segmented intent from router state', () => {
+    // Arriving from the Sign-in tab with a carried intent preselects the
+    // segmented control (route default is Customer).
+    renderRegister('/auth/register', { intent: 'provider' })
+
+    expect(screen.getByRole('button', { name: 'Provider' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    // The unified tabs sit on Create account on this route.
+    expect(screen.getByRole('tab', { name: 'Create account' })).toHaveAttribute(
+      'aria-selected',
+      'true',
     )
   })
 

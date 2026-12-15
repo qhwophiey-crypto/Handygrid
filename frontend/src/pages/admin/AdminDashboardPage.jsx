@@ -13,15 +13,6 @@ import Icon from '../../components/common/Icon.jsx';
 import StatCard from '../../components/admin/StatCard.jsx';
 import useCountUp from '../../hooks/useCountUp.js';
 
-// Spotlight hover (app.scss .hg-spot): publish the pointer position on
-// the card as --spot-x / --spot-y for the radial glow.
-function handleSpotMove(event) {
-  const card = event.currentTarget;
-  const bounds = card.getBoundingClientRect();
-  card.style.setProperty('--spot-x', `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`);
-  card.style.setProperty('--spot-y', `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`);
-}
-
 export default function AdminDashboardPage() {
   usePageMeta({
     title: 'Dashboard Overview: Administration',
@@ -96,7 +87,7 @@ export default function AdminDashboardPage() {
 
       {stats && (
         <>
-          <div className="hg-admin-panel hg-admin-overview-card hg-spot mb-4" onMouseMove={handleSpotMove}>
+          <div className="hg-admin-panel hg-admin-overview-card mb-4">
             <div className="hg-admin-overview-left">
               <h3 className="hg-admin-overview-title">Bookings overview</h3>
               <p className="hg-admin-overview-value">

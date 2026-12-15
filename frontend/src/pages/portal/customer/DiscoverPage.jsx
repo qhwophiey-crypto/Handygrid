@@ -16,21 +16,6 @@ import {
 import { formatPrice } from '../../../utils/format'
 import useCountUp from '../../../hooks/useCountUp'
 
-// Spotlight hover (app.scss .hg-spot): publish the pointer position on
-// the card as --spot-x / --spot-y for the radial glow.
-function handleSpotMove(event) {
-  const card = event.currentTarget
-  const bounds = card.getBoundingClientRect()
-  card.style.setProperty(
-    '--spot-x',
-    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
-  )
-  card.style.setProperty(
-    '--spot-y',
-    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
-  )
-}
-
 const PAGE_SIZE = 6
 const EMPTY_FILTERS = {
   q: '',
@@ -47,8 +32,7 @@ function CatalogListingCard({ listing, categories }) {
 
   return (
     <article
-      className="hg-card hg-spot h-100 overflow-hidden d-flex flex-column"
-      onMouseMove={handleSpotMove}
+      className="hg-card h-100 overflow-hidden d-flex flex-column"
     >
       <div className="ratio ratio-16x9 overflow-hidden">
         {category?.image ? (

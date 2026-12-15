@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../context/AuthContext'
 import {
   loginIntentFromReturnTo,
@@ -12,6 +12,7 @@ import FloatingLabelField from '../../components/forms/FloatingLabelField'
 import PasswordField from '../../components/forms/PasswordField'
 import SubmitButton from '../../components/forms/SubmitButton'
 import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
+import AuthTabs from '../../components/auth/AuthTabs'
 
 /**
  * Login screen (flow 2, ui-spec §2): one identifier field (email or Ghana
@@ -47,16 +48,22 @@ function normaliseIdentifier(value) {
 export default function Login() {
   const { login, sessionEnded } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
 
   // Sign-in intent (the Customer/Provider segmented control at the top of
-  // the form): preselected from the sanitised returnTo — a /provider deep
-  // link preselects Provider, /app preselects Customer, else Customer. The
+  // the form): the Create-account tab on a register screen navigates here
+  // carrying { intent } in router state, which preselects above all; else
+  // preselected from the sanitised returnTo — a /provider deep link
+  // preselects Provider, /app preselects Customer, else Customer. The
   // selection only ever chooses between the two portals the user actually
   // holds a role for (resolveLoginTarget); no destination hint is shown.
   const sanitisedReturnTo = sanitiseReturnTo(searchParams.get('returnTo'))
+  const carriedIntent = location.state?.intent
   const [intent, setIntent] = useState(() =>
-    loginIntentFromReturnTo(sanitisedReturnTo),
+    carriedIntent === 'provider' || carriedIntent === 'customer'
+      ? carriedIntent
+      : loginIntentFromReturnTo(sanitisedReturnTo),
   )
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -161,6 +168,11 @@ export default function Login() {
 
   return (
     <div className="hg-login-card mx-auto" style={{ maxWidth: '26rem' }}>
+      <AuthTabs
+        active="signin"
+        intent={intent}
+        disabled={submitting || cooldown.active}
+      />
       <h1
         className="mb-1"
         style={{
@@ -211,7 +223,14 @@ export default function Login() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate className="hg-auth-stagger hg-form-stack">
+      <form
+        id="auth-form-panel"
+        role="tabpanel"
+        aria-labelledby="hg-auth-tab-signin"
+        onSubmit={handleSubmit}
+        noValidate
+        className="hg-auth-stagger hg-form-stack"
+      >
         <div className="hg-auth-enter">
           <AuthIntentSegmentedControl
             value={intent}

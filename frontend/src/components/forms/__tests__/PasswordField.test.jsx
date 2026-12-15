@@ -21,6 +21,14 @@ describe('PasswordField', () => {
     expect(input).toHaveAttribute('type', 'password')
   })
 
+  it('uses a single-space placeholder so the floating label owns the empty state', () => {
+    render(<PasswordField label="Password" autoComplete="current-password" />)
+
+    // Bootstrap floats the label off :placeholder-shown; a label-text
+    // placeholder would render garbled underneath the floating label.
+    expect(screen.getByLabelText('Password')).toHaveAttribute('placeholder', ' ')
+  })
+
   it('exposes the toggle state to assistive tech', async () => {
     const user = userEvent.setup()
     render(<PasswordField label="Password" />)

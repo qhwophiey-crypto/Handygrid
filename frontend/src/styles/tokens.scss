@@ -1,11 +1,11 @@
 // The shared visual contract — three layers, prefixed --hg- (ADR-002).
 // Layer 1 primitives (raw values) → Layer 2 semantic (purpose) →
-// Layer 3 component. Palette: royal blue + white (v5 preview port) —
-// blue-600 #2563EB primary / blue-700 #1D4ED8 hover, deep royal navy
-// #0A1B3D dark background with #10275E / #16306E surfaces, pale blue
-// #EFF6FF / #DBEAFE tints, blue-tinted neutrals. Status colours keep
-// their hues (success / danger / warning / info). Hand-mapped here and
-// in theme.scss's hex block (keep the two in sync). Primitive NAMES are
+// Layer 3 component. Palette: royal blue + white (v6 refined preview
+// port) — #1E40AF primary / #1E3A8A hover, deep royal navy #081633
+// dark background with #0D1F4C / #122A63 surfaces, pale blue tints
+// #E7EFFF / #C9D9FE, blue-tinted neutrals. Status colours keep their
+// hues (success / danger / warning / info). Hand-mapped here and in
+// theme.scss's hex block (keep the two in sync). Primitive NAMES are
 // unchanged from the Tokyo scheme (iris / amber / mist / slate /
 // charcoal / line) — only VALUES moved to royal blue; dependent code
 // (portal shells, admin CSS) keeps working on the same names.
@@ -17,40 +17,46 @@
   // Layer 1 — primitives (raw values)
   // ===================================================================
 
-  // Royal blue — primary (Tailwind blue scale values; names kept)
-  --hg-iris-100: #eff6ff;
-  --hg-iris-400: #93c5fd;
+  // Royal blue — primary (v6 refined values; names kept). 450/500 are
+  // unchanged: they are the refined gradient stops (#60A5FA / #3B82F6)
+  // and already stronger solids than the refined alpha borders.
+  --hg-iris-100: #e7efff;
+  --hg-iris-400: #7fb0ff;
   --hg-iris-450: #60a5fa;
   --hg-iris-500: #3b82f6;
-  --hg-iris-600: #2563eb;
-  --hg-iris-700: #1d4ed8;
-  --hg-iris-900: #1e3a8a;
+  --hg-iris-600: #1e40af;
+  --hg-iris-700: #1e3a8a;
+  --hg-iris-900: #132c66;
 
   // Accent — royal blue (names kept from the amber accent scale).
-  // 400 is the dark-theme accent (#93C5FD on deep royal); 600/700 are
-  // the light-theme ring / accent-text blues.
-  --hg-amber-400: #93c5fd;
-  --hg-amber-600: #2563eb;
-  --hg-amber-700: #1d4ed8;
+  // 400 is the dark-theme accent (#7FB0FF on deep royal); 600/700 are
+  // the light-theme ring / accent-text blues (both #1E40AF refined).
+  --hg-amber-400: #7fb0ff;
+  --hg-amber-600: #1e40af;
+  --hg-amber-700: #1e40af;
 
-  // Pale blue neutrals — light surfaces (#F8FBFF page, white raised)
+  // Pale blue neutrals — light surfaces (#F8FBFF page, white raised).
+  // 300 backs only the dark-theme muted text, so it carries the
+  // refined dark muted value.
   --hg-mist-50: #f8fbff;
-  --hg-mist-100: #eff6ff;
-  --hg-mist-300: #dbeafe;
-  --hg-slate-700: #334e77;
-  --hg-slate-900: #0a1b3d;
+  --hg-mist-100: #eef3ff;
+  --hg-mist-300: #a9c3f6;
+  --hg-slate-700: #2e4470;
+  --hg-slate-900: #081633;
 
   // Deep royal navy — dark surfaces
-  --hg-charcoal-800: #16306e;
-  --hg-charcoal-900: #10275e;
-  --hg-charcoal-950: #0a1b3d;
+  --hg-charcoal-800: #122a63;
+  --hg-charcoal-900: #0d1f4c;
+  --hg-charcoal-950: #081633;
 
   // Lines: 300/700 = decorative separators; 400/600 = control boundaries
-  // (WCAG 1.4.11 requires >= 3:1 for control boundaries only)
-  --hg-line-300: #dbeafe;
+  // (WCAG 1.4.11 requires >= 3:1 for control boundaries only). 400/600
+  // keep their refined gradient-stop solids, stronger than the
+  // refined rgba border blends.
+  --hg-line-300: #c9d9fe;
   --hg-line-400: #3b82f6;
   --hg-line-600: #60a5fa;
-  --hg-line-700: #1c3d82;
+  --hg-line-700: #1e3a7d;
 
   // Status scales (600 for light-theme text, 400 for dark-theme text) —
   // hues unchanged; warning stays amber so it never reads as danger.
@@ -83,10 +89,10 @@
   --hg-radius-full: 9999px;
 
   // Elevation (offset + soft blur; never a zero-offset halo) — deep
-  // royal navy rgb(10 27 61) at the template alphas.
-  --hg-shadow-1: 0 1px 2px rgba(10, 27, 61, 0.06), 0 1px 3px rgba(10, 27, 61, 0.05);
-  --hg-shadow-2: 0 2px 4px rgba(10, 27, 61, 0.07), 0 6px 16px rgba(10, 27, 61, 0.06);
-  --hg-shadow-3: 0 4px 8px rgba(10, 27, 61, 0.08), 0 16px 40px rgba(10, 27, 61, 0.1);
+  // royal navy rgb(8 22 51) at the template alphas.
+  --hg-shadow-1: 0 1px 2px rgba(8, 22, 51, 0.06), 0 1px 3px rgba(8, 22, 51, 0.05);
+  --hg-shadow-2: 0 2px 4px rgba(8, 22, 51, 0.07), 0 6px 16px rgba(8, 22, 51, 0.06);
+  --hg-shadow-3: 0 4px 8px rgba(8, 22, 51, 0.08), 0 16px 40px rgba(8, 22, 51, 0.1);
 
   // Motion (template standard easing; calm alternatives under reduced motion)
   --hg-motion-fast: 150ms;
@@ -94,8 +100,8 @@
   --hg-motion-slow: 300ms;
   --hg-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
   // Spring-ish entrance easing (v5 preview --ease-spring) for route
-  // rises, reveals and spotlight hovers. New token — existing motion
-  // token names/values unchanged.
+  // rises and reveals. New token — existing motion token
+  // names/values unchanged.
   --hg-ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
   --hg-stagger: 35ms;
 
@@ -134,7 +140,7 @@
   --hg-primary-tint-fg: var(--hg-iris-700);
 
   // Accent surfaces need their own foreground pair to hold contrast in
-  // both themes (royal #1D4ED8 + white passes AA on light).
+  // both themes (royal #1E40AF + white passes AA on light).
   --hg-accent: var(--hg-amber-700);
   --hg-accent-text: var(--hg-amber-700);
   --hg-accent-fg: #ffffff;

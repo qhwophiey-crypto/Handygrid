@@ -13,15 +13,21 @@ import Login from './Login'
 // 429 countdown, the modelled 202 branch, and E.164 phone normalisation.
 
 /** Render Login at `initialPath` with stub destination routes to observe navigation. */
-function renderLogin(initialPath = '/auth/login') {
+function renderLogin(initialPath = '/auth/login', locationState) {
+  const url = new URL(initialPath, 'http://localhost')
+  const entry =
+    locationState === undefined
+      ? initialPath
+      : { pathname: url.pathname, search: url.search, state: locationState }
   render(
-    <MemoryRouter initialEntries={[initialPath]}>
+    <MemoryRouter initialEntries={[entry]}>
       <AuthProvider>
         <Routes>
           <Route path="/auth/login" element={<Login />} />
           <Route path="/app" element={<div>Customer App</div>} />
           <Route path="/app/bookings" element={<div>Bookings Page</div>} />
           <Route path="/provider" element={<div>Provider Portal</div>} />
+          <Route path="/auth/register" element={<div>Create Account Screen</div>} />
           <Route path="/auth/verify" element={<div>Verify Screen</div>} />
           <Route
             path="/auth/status/suspended"
@@ -292,6 +298,35 @@ describe('Login', () => {
       'aria-pressed',
       'false',
     )
+  })
+
+  it('preselects the intent from router state, ahead of a returnTo', async () => {
+    // The Create-account tab on a register screen navigates here carrying
+    // { intent }; it must beat the returnTo-derived preselect (here the
+    // /app returnTo alone would preselect Customer).
+    renderLogin('/auth/login?returnTo=%2Fapp%2Fbookings', { intent: 'provider' })
+
+    expect(
+      await screen.findByRole('button', { name: 'Provider' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('renders the AuthTabs with Sign in active and navigates to create account', async () => {
+    renderLogin()
+
+    const signinTab = await screen.findByRole('tab', { name: 'Sign in' })
+    expect(signinTab).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Create account' })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Create account' }))
+    expect(await screen.findByText('Create Account Screen')).toBeInTheDocument()
   })
 
   it('falls back to the role home when the intent role is not held', async () => {

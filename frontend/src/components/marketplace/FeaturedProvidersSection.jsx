@@ -3,7 +3,6 @@
  * Purpose: Featured Service Providers directory section with category tabs, cards,
  * View Profile modal trigger, and Book Now modal trigger.
  */
-import React from 'react';
 import { RotateCcw, Star } from '../common/LucideIcons.jsx';
 import { DEFAULT_LOCALITY } from '../../data/marketplaceData.js';
 import { ResilientImage } from '../common/ResilientImage.jsx';
@@ -34,21 +33,6 @@ export function FeaturedProvidersSection({
     activeCategory !== 'All' ||
     searchQuery.trim() !== '' ||
     selectedLocation !== DEFAULT_LOCALITY;
-
-  // Spotlight hover (app.scss .hg-spot): track the pointer on the card
-  // and publish it as --spot-x / --spot-y for the radial glow.
-  function handleSpotMove(event) {
-    const card = event.currentTarget;
-    const bounds = card.getBoundingClientRect();
-    card.style.setProperty(
-      '--spot-x',
-      `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
-    );
-    card.style.setProperty(
-      '--spot-y',
-      `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
-    );
-  }
 
   return (
     <section id="providers" className="section-blue-tint py-5 border-top border-bottom border-hg-blue">
@@ -131,8 +115,7 @@ export function FeaturedProvidersSection({
             {providers.map((provider) => (
               <div key={provider.id} className="col">
                 <article
-                  className="hg-card hg-spot h-100 overflow-hidden d-flex flex-column justify-content-between"
-                  onMouseMove={handleSpotMove}
+                  className="hg-card h-100 overflow-hidden d-flex flex-column justify-content-between"
                 >
                   <div>
                     <div className="hg-provider-photo-wrap">

@@ -11,21 +11,6 @@ import {
   INITIAL_TRANSACTIONS,
 } from '../../../data/providerDashboardData'
 
-// Spotlight hover (app.scss .hg-spot): publish the pointer position on
-// the card as --spot-x / --spot-y for the radial glow.
-function handleSpotMove(event) {
-  const card = event.currentTarget
-  const bounds = card.getBoundingClientRect()
-  card.style.setProperty(
-    '--spot-x',
-    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
-  )
-  card.style.setProperty(
-    '--spot-y',
-    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
-  )
-}
-
 const STATUS_LABELS = {
   PENDING: { label: 'Pending', pill: 'is-pending' },
   CONFIRMED: { label: 'Confirmed', pill: 'is-confirmed' },
@@ -81,8 +66,7 @@ export default function OverviewPage() {
   return (
     <div className="d-flex flex-column gap-4">
       <div className="hg-provider-stat-grid">
-        <Link to="/provider/bookings" className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <Link to="/provider/bookings" className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-warning">
             <Icon name="clock-history" />
           </span>
@@ -96,8 +80,7 @@ export default function OverviewPage() {
           </div>
         </Link>
 
-        <Link to="/provider/bookings" className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <Link to="/provider/bookings" className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-brand">
             <Icon name="calendar-check" />
           </span>
@@ -111,8 +94,7 @@ export default function OverviewPage() {
           </div>
         </Link>
 
-        <Link to="/provider/earnings" className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <Link to="/provider/earnings" className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-success">
             <Icon name="wallet2" />
           </span>
@@ -126,8 +108,7 @@ export default function OverviewPage() {
           </div>
         </Link>
 
-        <Link to="/provider/reviews" className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <Link to="/provider/reviews" className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-info">
             <Icon name="star-fill" />
           </span>

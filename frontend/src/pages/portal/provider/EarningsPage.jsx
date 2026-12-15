@@ -5,21 +5,6 @@ import Icon from '../../../components/common/Icon'
 import { formatCedis } from '../../../utils/format'
 import { INITIAL_TRANSACTIONS } from '../../../data/providerDashboardData'
 
-// Spotlight hover (app.scss .hg-spot): publish the pointer position on
-// the card as --spot-x / --spot-y for the radial glow.
-function handleSpotMove(event) {
-  const card = event.currentTarget
-  const bounds = card.getBoundingClientRect()
-  card.style.setProperty(
-    '--spot-x',
-    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
-  )
-  card.style.setProperty(
-    '--spot-y',
-    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
-  )
-}
-
 export default function EarningsPage() {
   usePageMeta({
     title: 'Provider Earnings — HANDY GRID',
@@ -53,8 +38,7 @@ export default function EarningsPage() {
   return (
     <div className="d-flex flex-column gap-4">
       <div className="hg-provider-stat-grid">
-        <div className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <div className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-success">
             <Icon name="cash-stack" />
           </span>
@@ -68,8 +52,7 @@ export default function EarningsPage() {
           </div>
         </div>
 
-        <div className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <div className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-warning">
             <Icon name="hourglass-split" />
           </span>
@@ -83,8 +66,7 @@ export default function EarningsPage() {
           </div>
         </div>
 
-        <div className="hg-provider-stat hg-spot"
-          onMouseMove={handleSpotMove}>
+        <div className="hg-provider-stat ">
           <span className="hg-provider-stat-icon is-brand">
             <Icon name="percent" />
           </span>

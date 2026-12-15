@@ -3,7 +3,9 @@ import { useId } from 'react'
 /**
  * Shared text field on Bootstrap's floating-label pattern (the assignment's
  * form-craft bar: floating labels, inline validation, correct autocomplete and
- * inputmode, errors linked with aria-describedby + role="alert").
+ * inputmode, errors linked with aria-describedby + role="alert"). The
+ * placeholder is a single space: Bootstrap floats the label off
+ * :placeholder-shown, so a label-text placeholder would render under it.
  *
  * @param {object} props
  * @param {string} props.label Accessible label, also the floating label text.
@@ -50,7 +52,7 @@ export default function FloatingLabelField({
           name={name ?? label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
           type={type}
           className={`form-control${error ? ' is-invalid' : ''}`}
-          placeholder={label}
+          placeholder=" "
           autoComplete={autoComplete}
           inputMode={inputMode}
           aria-describedby={describedBy || undefined}

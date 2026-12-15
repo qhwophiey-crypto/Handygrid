@@ -180,42 +180,42 @@ body {
 
 /* Royal blue + white auth scheme (scoped like /admin): royal primary and
    a royal grid panel in light mode; pale royal accents on deep royal in
-   dark mode (preview v5 auth rhythm). The dark panel re-points
+   dark mode (preview v6 refined auth rhythm). The dark panel re-points
    --hg-primary-fg to white locally so its text and grid lines stay
    readable on the royal panel, without touching button text colors
    elsewhere in the shell. */
 .hg-auth-shell {
-  --hg-brand: #1d4ed8;
-  --hg-brand-hover: #1e40af;
-  --hg-primary: #2563eb;
-  --hg-iris-100: #eff6ff;
-  --hg-iris-400: #93c5fd;
+  --hg-brand: #1e40af;
+  --hg-brand-hover: #1e3a8a;
+  --hg-primary: #1e40af;
+  --hg-iris-100: #e7efff;
+  --hg-iris-400: #7fb0ff;
   --hg-iris-500: #3b82f6;
-  --hg-iris-600: #2563eb;
-  --hg-brand-soft: #eff6ff;
-  --hg-border-blue: #dbeafe;
-  --hg-primary-tint: #eff6ff;
-  --hg-primary-tint-fg: #1d4ed8;
-  --bs-link-color: #1d4ed8;
-  --bs-link-color-rgb: 29, 78, 216;
-  --bs-link-hover-color: #1e40af;
-  --bs-link-hover-color-rgb: 30, 64, 175;
+  --hg-iris-600: #1e40af;
+  --hg-brand-soft: #e7efff;
+  --hg-border-blue: #c9d9fe;
+  --hg-primary-tint: #e7efff;
+  --hg-primary-tint-fg: #1e3a8a;
+  --bs-link-color: #1e40af;
+  --bs-link-color-rgb: 30, 64, 175;
+  --bs-link-hover-color: #1e3a8a;
+  --bs-link-hover-color-rgb: 30, 58, 138;
 }
 
 [data-bs-theme='dark'] .hg-auth-shell {
-  --hg-brand: #93c5fd;
-  --hg-brand-hover: #bfdbfe;
-  --hg-primary: #2563eb;
+  --hg-brand: #7fb0ff;
+  --hg-brand-hover: #c9dbff;
+  --hg-primary: #1d4ed8;
   --hg-primary-fg: #ffffff;
-  --hg-iris-400: #93c5fd;
-  --hg-brand-soft: rgba(147, 197, 253, 0.16);
-  --hg-border-blue: rgba(147, 197, 253, 0.35);
-  --hg-primary-tint: rgba(147, 197, 253, 0.16);
-  --hg-primary-tint-fg: #bfdbfe;
-  --bs-link-color: #93c5fd;
-  --bs-link-color-rgb: 147, 197, 253;
-  --bs-link-hover-color: #bfdbfe;
-  --bs-link-hover-color-rgb: 191, 219, 254;
+  --hg-iris-400: #7fb0ff;
+  --hg-brand-soft: rgba(127, 176, 255, 0.16);
+  --hg-border-blue: rgba(127, 176, 255, 0.35);
+  --hg-primary-tint: rgba(127, 176, 255, 0.16);
+  --hg-primary-tint-fg: #c9dbff;
+  --bs-link-color: #7fb0ff;
+  --bs-link-color-rgb: 127, 176, 255;
+  --bs-link-hover-color: #c9dbff;
+  --bs-link-hover-color-rgb: 201, 219, 255;
 }
 
 [data-bs-theme='dark'] .hg-grid-panel {
@@ -225,15 +225,15 @@ body {
 /* Dark submit: royal blue with white text (same pair as the light theme,
    so the auth action reads identically in both modes). */
 [data-bs-theme='dark'] .hg-auth-shell .btn-primary {
-  --bs-btn-bg: #2563eb;
-  --bs-btn-border-color: #2563eb;
-  --bs-btn-hover-bg: #1d4ed8;
-  --bs-btn-hover-border-color: #1d4ed8;
-  --bs-btn-active-bg: #2563eb;
-  --bs-btn-active-border-color: #2563eb;
-  --bs-btn-disabled-bg: #16306e;
-  --bs-btn-disabled-border-color: #16306e;
-  --bs-btn-disabled-color: #dbeafe;
+  --bs-btn-bg: #1d4ed8;
+  --bs-btn-border-color: #1d4ed8;
+  --bs-btn-hover-bg: #1e40af;
+  --bs-btn-hover-border-color: #1e40af;
+  --bs-btn-active-bg: #1d4ed8;
+  --bs-btn-active-border-color: #1d4ed8;
+  --bs-btn-disabled-bg: #122a63;
+  --bs-btn-disabled-border-color: #122a63;
+  --bs-btn-disabled-color: #c9d9fe;
 }
 
 /* Shared auth card rhythm (preview .auth-card): every auth page renders
@@ -493,8 +493,23 @@ body {
 }
 
 // Form fields on our tokens (fields are hand-rolled on Bootstrap's
-// form-floating; these point them at the --hg- component layer)
+// form-floating; these point them at the --hg- component layer). The
+// .form-floating rules below restore Bootstrap's floating geometry
+// (input padding-top 1.625rem / bottom .625rem, label padding 1rem):
+// our token padding on .form-control alone collides the floated small
+// label with typed text. Inputs carry placeholder=" " so
+// :placeholder-shown drives the float (see FloatingLabelField).
 .hg-field {
+  .form-floating {
+    .form-control {
+      padding: 1.625rem var(--hg-field-padding-x) 0.625rem;
+    }
+
+    > label {
+      padding: 1rem var(--hg-field-padding-x);
+    }
+  }
+
   .form-control {
     background: var(--hg-field-bg);
     color: var(--hg-field-fg);
@@ -709,27 +724,6 @@ body {
   }
 }
 
-// Spotlight hover (featured-provider cards): a radial glow follows the
-// pointer via --spot-x / --spot-y (set from onMouseMove in the card).
-.hg-spot {
-  position: relative;
-
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    opacity: 0;
-    background: radial-gradient(
-      240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-      color-mix(in oklab, var(--hg-primary) 16%, transparent),
-      transparent 68%
-    );
-    transition: opacity var(--hg-motion-normal) var(--hg-ease-out);
-  }
-}
-
 // Reveal-on-scroll: hidden state exists only under no-preference, so
 // reduced-motion (and no-JS) users always see the final state.
 @media (prefers-reduced-motion: no-preference) {
@@ -744,17 +738,6 @@ body {
   }
   .hg-marquee-track {
     animation: hg-marquee-move 30s linear infinite;
-  }
-  .hg-spot {
-    transition: transform 350ms var(--hg-ease-spring),
-      border-color var(--hg-motion-normal) var(--hg-ease-out),
-      background-color var(--hg-motion-normal) var(--hg-ease-out);
-  }
-  .hg-spot:hover {
-    transform: translateY(-4px);
-  }
-  .hg-spot:hover::before {
-    opacity: 1;
   }
   .hg-lift {
     transition: transform var(--hg-motion-normal) var(--hg-ease-out),

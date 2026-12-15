@@ -3,6 +3,8 @@ import { useId, useState } from 'react'
 /**
  * Password input on the floating-label pattern, with show/hide, an accessible
  * toggle, and (opt-in) a Caps Lock hint — the login bar from the assignment.
+ * The placeholder is a single space: Bootstrap floats the label off
+ * :placeholder-shown, so a label-text placeholder would render under it.
  *
  * @param {object} props
  * @param {string} props.label Accessible + floating label.
@@ -54,7 +56,7 @@ export default function PasswordField({
             id={inputId}
             type={visible ? 'text' : 'password'}
             className={`form-control${error ? ' is-invalid' : ''}`}
-            placeholder={label}
+            placeholder=" "
             autoComplete={autoComplete}
             aria-describedby={describedBy || undefined}
             aria-invalid={error ? true : undefined}

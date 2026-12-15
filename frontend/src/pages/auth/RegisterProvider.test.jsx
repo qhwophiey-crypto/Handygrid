@@ -23,9 +23,13 @@ import Register from './Register'
 
 let capturedPayload = null
 
-function renderProvider() {
+function renderProvider(locationState) {
+  const entry =
+    locationState === undefined
+      ? '/auth/register/provider'
+      : { pathname: '/auth/register/provider', state: locationState }
   render(
-    <MemoryRouter initialEntries={['/auth/register/provider']}>
+    <MemoryRouter initialEntries={[entry]}>
       <AuthProvider>
         <Routes>
           <Route path="/auth/register/provider" element={<RegisterProvider />} />
@@ -145,6 +149,21 @@ describe('RegisterProvider (stepped wizard)', () => {
     )
     // Account fields render on their own steps now, not all at once.
     expect(screen.queryByLabelText(/First name/)).not.toBeInTheDocument()
+  })
+
+  it('preselects the segmented intent from router state', () => {
+    // Arriving with a carried Customer intent preselects the segmented
+    // control (route default is Provider).
+    renderProvider({ intent: 'customer' })
+
+    expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(screen.getByRole('button', { name: 'Provider' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
   })
 
   it('validates the current account step before advancing (inline only, focuses first invalid)', async () => {

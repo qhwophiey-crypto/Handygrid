@@ -14,6 +14,14 @@ describe('FloatingLabelField', () => {
     expect(screen.getByLabelText('Email address')).toHaveAttribute('type', 'email')
   })
 
+  it('uses a single-space placeholder so the floating label owns the empty state', () => {
+    render(<FloatingLabelField label="Email address" type="email" />)
+
+    // Bootstrap floats the label off :placeholder-shown; a label-text
+    // placeholder would render garbled underneath the floating label.
+    expect(screen.getByLabelText('Email address')).toHaveAttribute('placeholder', ' ')
+  })
+
   it('passes autocomplete and inputmode through', () => {
     render(
       <FloatingLabelField

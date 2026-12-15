@@ -189,7 +189,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 width: 38,
                 height: 38,
                 backgroundColor: '#FFFFFF',
-                color: '#0A1B3D',
+                color: '#081633',
               }}
             >
               {initials}

@@ -1,31 +1,31 @@
-/* Royal palette (v5 port): light bg #F8FBFF / white surfaces, primary
-   #2563EB, text #0A1B3D; dark bg #0A1B3D, surface #10275E, accent
-   #93C5FD, text white. Theme attribute is data-bs-theme (unified). */
+/* Royal palette (v6 refined port): light bg #F8FBFF / white surfaces,
+   primary #1E40AF, text #081633; dark bg #081633, surface #0D1F4C,
+   accent #7FB0FF, text white. Theme attribute is data-bs-theme. */
 :root {
-  --navy: #0a1b3d;
+  --navy: #081633;
   --navy-deep: #07142e;
-  --blue: #2563eb;
-  --blue-hover: #1d4ed8;
+  --blue: #1e40af;
+  --blue-hover: #1e3a8a;
   --bg: #f8fbff;
   --surface: #ffffff;
-  --surface-alt: #eff6ff;
-  --text: #0a1b3d;
-  --text-muted: #334e77;
-  --border: #dbeafe;
-  --shadow: 0 10px 30px rgba(10, 27, 61, 0.08);
+  --surface-alt: #eef3ff;
+  --text: #081633;
+  --text-muted: #2e4470;
+  --border: #c9d9fe;
+  --shadow: 0 10px 30px rgba(8, 22, 51, 0.08);
 }
 
 [data-bs-theme="dark"] {
-  --navy: #10275e;
-  --navy-deep: #0a1b3d;
-  --blue: #93c5fd;
-  --blue-hover: #bfdbfe;
-  --bg: #0a1b3d;
-  --surface: #10275e;
-  --surface-alt: #16306e;
+  --navy: #0d1f4c;
+  --navy-deep: #081633;
+  --blue: #7fb0ff;
+  --blue-hover: #c9dbff;
+  --bg: #081633;
+  --surface: #0d1f4c;
+  --surface-alt: #122a63;
   --text: #ffffff;
-  --text-muted: #dbeafe;
-  --border: #1c3d82;
+  --text-muted: #a9c3f6;
+  --border: #1e3a7d;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
