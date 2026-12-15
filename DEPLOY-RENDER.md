@@ -79,6 +79,16 @@ work. The ABK repo itself is not modified by this deployment.
    before first boot. On `handygrid_launch` the hash has been rotated.
 3. Free-tier sleep: the service spins down when idle. First hits after
    idle can take about a minute.
+4. Payments (ported from ABK PR #18 in `ff09ad8`, Postgres migrations
+   V20/V21): no Paystack keys are set in Render, so the fake-gateway
+   fallback is active. Set the Paystack env vars (see `app.payments` in
+   `application.yml`) before real money can move. Initialization is
+   wired end to end, but a happy-path initialize still needs a seeded
+   test booking owned by the caller.
+5. Provider portal frontend (also `ff09ad8`): the nine provider pages
+   render entirely from `frontend/src/data/providerDashboardData.js`
+   mock seed data — no live API calls yet. Wire them to the provider
+   endpoints before relying on them.
 
 ## Local single-image test
 
