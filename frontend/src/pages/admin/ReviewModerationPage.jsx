@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import usePageMeta from '../../hooks/usePageMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx';
 import {
   fetchReviews,
   setReviewStatus,
@@ -19,7 +19,7 @@ const STATUS_TONE = { PUBLISHED: 'success', FLAGGED: 'warning', HIDDEN: 'danger'
 export default function ReviewModerationPage() {
   usePageMeta({ title: 'Reviews & Ratings: Administration' });
 
-  const { user } = useAuth();
+  const { user } = useAdminAuth();
   const actor = user?.email || 'unknown';
 
   const [reviews, setReviews] = useState([]);

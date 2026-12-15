@@ -1,6 +1,6 @@
 # Test-only Neon (PostgreSQL) profile.
 # Schema comes from the PostgreSQL port of the Flyway chain
-# (classpath:db/migration-postgres, V1-V21) and Hibernate validates the
+# (classpath:db/migration-postgres, V1-V22) and Hibernate validates the
 # entities against it (ddl-auto=validate). Production remains MySQL
 # with the original Flyway chain. Never enable this profile for real user data.
 #

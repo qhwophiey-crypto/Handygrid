@@ -133,6 +133,7 @@ public class SecurityConfig {
                         ).permitAll()
                         .requestMatchers("/api/v1/health").permitAll()
                         .requestMatchers(HttpMethod.POST,
+                                "/api/v1/admin/auth/login",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/refresh",
@@ -149,7 +150,21 @@ public class SecurityConfig {
                                 "/api/v1/regions",
                                 "/api/v1/regions/*/cities"
                         ).permitAll()
-                        .requestMatchers("/api/admin/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        // Admin APIs require an admin-store token (typ=admin, marked with the
+                        // ADMIN_TOKEN authority by JwtAuthenticationFilter). Customer tokens
+                        // never carry it — ROLE_ADMIN alone no longer opens these paths;
+                        // @PreAuthorize inside controllers still narrows by ROLE_*.
+                        .requestMatchers("/api/admin/**", "/api/v1/admin/**")
+                                .hasAuthority(JwtAuthenticationFilter.ADMIN_TOKEN_AUTHORITY)
+                        // Legacy admin-only endpoints outside the /admin prefixes
+                        // (LocationController geography mutations, UserController search),
+                        // likewise gated to admin-store tokens.
+                        .requestMatchers(HttpMethod.POST, "/api/geography/regions", "/api/geography/cities")
+                                .hasAuthority(JwtAuthenticationFilter.ADMIN_TOKEN_AUTHORITY)
+                        .requestMatchers(HttpMethod.PUT, "/api/geography/regions/**", "/api/geography/cities/**")
+                                .hasAuthority(JwtAuthenticationFilter.ADMIN_TOKEN_AUTHORITY)
+                        .requestMatchers(HttpMethod.GET, "/api/users/search")
+                                .hasAuthority(JwtAuthenticationFilter.ADMIN_TOKEN_AUTHORITY)
                         // Paystack posts here with no user session. It is authenticated by an HMAC
                         // signature over the raw body, verified in PaystackWebhookController, not by
                         // the JWT filter. Scoped to this exact path so nothing else opens up.

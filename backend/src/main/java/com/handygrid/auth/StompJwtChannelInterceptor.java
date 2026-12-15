@@ -60,6 +60,21 @@ public class StompJwtChannelInterceptor implements ChannelInterceptor {
             throw new MessagingException("Invalid or expired authentication token");
         }
 
+        // Admin-store tokens (typ=admin) connect with the claim principal and
+        // role; no users-table lookup or account-status check applies to them.
+        if (jwtTokenProvider.isAdminToken(token)) {
+            String email = jwtTokenProvider.getEmailFromToken(token);
+            String role = jwtTokenProvider.getAdminRoleFromToken(token);
+            if (role == null || role.isBlank()) {
+                role = "ADMIN";
+            }
+            List<SimpleGrantedAuthority> adminAuthorities = List.of(
+                    new SimpleGrantedAuthority("ROLE_" + role.toUpperCase()),
+                    new SimpleGrantedAuthority(JwtAuthenticationFilter.ADMIN_TOKEN_AUTHORITY));
+            accessor.setUser(new UsernamePasswordAuthenticationToken(email, null, adminAuthorities));
+            return message;
+        }
+
         String email = jwtTokenProvider.getEmailFromToken(token);
         User user = userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new MessagingException("Unknown user"));
@@ -70,8 +85,11 @@ public class StompJwtChannelInterceptor implements ChannelInterceptor {
             throw new MessagingException("Account is not permitted to connect");
         }
 
+        // Mirrors JwtAuthenticationFilter: users-table ADMIN roles are stripped.
         List<SimpleGrantedAuthority> authorities = user.getRoles().stream()
-                .map(role -> new SimpleGrantedAuthority("ROLE_" + role.getCode().toUpperCase()))
+                .map(role -> role.getCode().toUpperCase())
+                .filter(code -> !"ADMIN".equals(code) && !"SUPER_ADMIN".equals(code))
+                .map(code -> new SimpleGrantedAuthority("ROLE_" + code))
                 .collect(Collectors.toList());
         accessor.setUser(new UsernamePasswordAuthenticationToken(user.getEmail(), null, authorities));
         return message;

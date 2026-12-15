@@ -146,6 +146,13 @@ public class EmailVerificationGuardFilter extends OncePerRequestFilter {
         if (!StringUtils.hasText(email) || "anonymousUser".equals(email)) {
             return false;
         }
+        // Admin-store principals are not users-table accounts; the email
+        // verification guard applies to customer/provider accounts only.
+        boolean adminToken = authentication.getAuthorities().stream()
+                .anyMatch(a -> JwtAuthenticationFilter.ADMIN_TOKEN_AUTHORITY.equals(a.getAuthority()));
+        if (adminToken) {
+            return false;
+        }
         return userRepository.findByEmailIgnoreCase(email)
                 .map(user -> user.getEmailVerifiedAt() == null)
                 .orElse(false);

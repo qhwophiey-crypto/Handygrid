@@ -2,6 +2,7 @@ package com.handygrid.db;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.handygrid.admin.entity.AdminUser;
 import com.handygrid.availability.entity.ProviderAvailability;
 import com.handygrid.availability.entity.ProviderHours;
 import com.handygrid.booking.entity.Booking;
@@ -62,7 +63,7 @@ class MysqlSchemaMigrationIT {
 
     /** Every @Entity in the application; keep in sync when entities are added. */
     private static final List<Class<?>> ENTITY_CLASSES = List.of(
-            User.class, Role.class, UserSession.class,
+            User.class, Role.class, UserSession.class, AdminUser.class,
             ProviderProfile.class,
             ServiceListing.class, ServicePricing.class,
             Booking.class, BookingRequest.class, BookingStatusHistory.class,
@@ -74,7 +75,7 @@ class MysqlSchemaMigrationIT {
         try {
             executeUpdate("CREATE DATABASE IF NOT EXISTS `" + db + "`");
             applyFlyway(db, false);
-            assertMigrationHistory(db, "1 2 3 4 5 6 7 8 9 10 11 12 13");
+            assertMigrationHistory(db, "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 20");
             validateSchema(db);
         } finally {
             executeUpdate("DROP DATABASE IF EXISTS `" + db + "`");
@@ -88,8 +89,8 @@ class MysqlSchemaMigrationIT {
             executeUpdate("CREATE DATABASE IF NOT EXISTS `" + db + "`");
             runScript(db, "/dbfixtures/handygrid_livesim.sql");
             applyFlyway(db, true); // baseline at 8 like the live database, then V9..V13
-            // The live database baselined at V8, so only 8(baseline) and V9..V13 are recorded.
-            assertMigrationHistory(db, "8 9 10 11 12 13");
+            // The live database baselined at V8, so only 8(baseline) and V9..V20 are recorded.
+            assertMigrationHistory(db, "8 9 10 11 12 13 14 15 16 17 20");
             validateSchema(db);
         } finally {
             executeUpdate("DROP DATABASE IF EXISTS `" + db + "`");

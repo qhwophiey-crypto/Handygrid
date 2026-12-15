@@ -27,12 +27,17 @@ describe('roles', () => {
     expect(roleHome(providerOnlyUser)).toBe('/provider')
   })
 
-  it('sends admins to the admin portal', () => {
-    expect(roleHome(adminUser)).toBe('/admin')
+  it('never sends an admin-only user to the admin portal from public sign in', () => {
+    // Dedicated admin sign in owns /admin. Public landing removes ADMIN and
+    // SUPER_ADMIN from priority, so an ADMIN only users table account
+    // falls back to the CUSTOMER home.
+    expect(roleHome(adminUser)).toBe('/app')
   })
 
-  it('sends a pure super-admin to the admin portal, not the customer fallback', () => {
-    expect(roleHome(superAdminUser)).toBe('/admin')
+  it('sends a pure super-admin to the customer fallback on public sign in', () => {
+    expect(roleHome(superAdminUser)).toBe('/app')
+    // The map entry remains for portal linking (RoleSwitcher); it is only
+    // the priority above that no longer lands public sign ins there.
     expect(ROLE_HOME.SUPER_ADMIN).toBe('/admin')
   })
 
@@ -99,10 +104,10 @@ describe('resolveLoginTarget', () => {
     expect(resolveLoginTarget(customerUser, 'customer', '/provider/jobs')).toBe('/provider/jobs')
   })
 
-  it('sends admin-only users to /admin regardless of intent', () => {
-    expect(resolveLoginTarget(adminUser, 'customer', undefined)).toBe('/admin')
-    expect(resolveLoginTarget(adminUser, 'provider', undefined)).toBe('/admin')
-    expect(resolveLoginTarget(superAdminUser, 'provider', undefined)).toBe('/admin')
+  it('sends admin-only users to /app on public sign in regardless of intent', () => {
+    expect(resolveLoginTarget(adminUser, 'customer', undefined)).toBe('/app')
+    expect(resolveLoginTarget(adminUser, 'provider', undefined)).toBe('/app')
+    expect(resolveLoginTarget(superAdminUser, 'provider', undefined)).toBe('/app')
   })
 
   it('falls back to /app for a null user', () => {

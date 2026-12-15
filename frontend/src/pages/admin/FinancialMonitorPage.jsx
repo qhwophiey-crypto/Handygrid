@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import usePageMeta from '../../hooks/usePageMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx';
 import {
   fetchTransactions,
   refundTransaction,
@@ -23,7 +23,7 @@ const STATUS_TONE = {
 export default function FinancialMonitorPage() {
   usePageMeta({ title: 'Transactions: Administration' });
 
-  const { user } = useAuth();
+  const { user } = useAdminAuth();
   const actor = user?.email || 'unknown';
 
   const [transactions, setTransactions] = useState([]);

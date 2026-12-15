@@ -7,8 +7,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import usePageMeta from '../../hooks/usePageMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
-import { hasRole } from '../../features/auth/roles.js';
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx';
 import { changePassword } from '../../services/adminService.js';
 import Icon from '../../components/common/Icon.jsx';
 
@@ -16,8 +15,8 @@ export default function AdminProfilePage() {
   usePageMeta({ title: 'Administrator Profile: Administration' });
 
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
-  const adminRole = hasRole(user, 'ADMIN') ? 'ADMIN' : null;
+  const { user, logout } = useAdminAuth();
+  const adminRole = user?.role || null;
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -26,7 +25,8 @@ export default function AdminProfilePage() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const displayName = user?.displayName || user?.email || 'Administrator';
+  const fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+  const displayName = fullName || user?.displayName || user?.email || 'Administrator';
   const initials = displayName
     .split(/\s+/)
     .map((part) => part[0])
@@ -68,7 +68,7 @@ export default function AdminProfilePage() {
 
   const handleSignOut = async () => {
     await logout();
-    navigate('/auth/login', { replace: true });
+    navigate('/admin/login', { replace: true });
   };
 
   return (
@@ -105,8 +105,8 @@ export default function AdminProfilePage() {
 
           <dt className="col-sm-3 text-secondary">Role</dt>
           <dd className="col-sm-9 text-hg-navy">
-            ADMIN: full access to marketplace operations, financial settings and
-            sensitive data
+            {adminRole || 'ADMINISTRATOR'}: full access to marketplace
+            operations, financial settings and sensitive data
           </dd>
 
           <dt className="col-sm-3 text-secondary">Portal</dt>

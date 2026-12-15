@@ -1,5 +1,6 @@
 package com.handygrid.auth;
 
+import com.handygrid.admin.entity.AdminUser;
 import com.handygrid.user.entity.Role;
 import com.handygrid.user.entity.User;
 import io.jsonwebtoken.Claims;
@@ -26,6 +27,9 @@ import org.springframework.stereotype.Component;
  */
 @Component
 public class JwtTokenProvider {
+
+    /** Claim value marking a token minted for the separate admin account store. */
+    public static final String ADMIN_TOKEN_TYP = "admin";
 
     private final SecretKey signingKey;
     private final long accessTokenExpirationMs;
@@ -61,6 +65,49 @@ public class JwtTokenProvider {
                 .expiration(expiryDate)
                 .signWith(signingKey)
                 .compact();
+    }
+
+    /**
+     * Mints an admin-store token: standard sub/iat/exp plus {@code typ=admin},
+     * {@code adminId} (the admin's publicId) and {@code role}
+     * (ADMIN/SUPER_ADMIN). Customer token generation is untouched; the filter
+     * branches on {@code typ} and never lets these tokens onto customer APIs.
+     */
+    public String generateAdminToken(AdminUser admin) {
+        Date now = new Date();
+        Date expiryDate = new Date(now.getTime() + accessTokenExpirationMs);
+
+        return Jwts.builder()
+                .id(UUID.randomUUID().toString())
+                .subject(admin.getEmail())
+                .claim("typ", ADMIN_TOKEN_TYP)
+                .claim("adminId", admin.getPublicId())
+                .claim("role", admin.getRole())
+                .issuedAt(now)
+                .expiration(expiryDate)
+                .signWith(signingKey)
+                .compact();
+    }
+
+    public boolean isAdminToken(String token) {
+        if (token == null || token.isBlank()) {
+            return false;
+        }
+        try {
+            return ADMIN_TOKEN_TYP.equals(String.valueOf(parseClaims(token).get("typ")));
+        } catch (JwtException | IllegalArgumentException ex) {
+            return false;
+        }
+    }
+
+    public String getAdminIdFromToken(String token) {
+        Object adminId = parseClaims(token).get("adminId");
+        return adminId == null ? null : String.valueOf(adminId);
+    }
+
+    public String getAdminRoleFromToken(String token) {
+        Object role = parseClaims(token).get("role");
+        return role == null ? null : String.valueOf(role);
     }
 
     public String generateRefreshToken(User user) {

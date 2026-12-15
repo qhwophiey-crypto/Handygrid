@@ -37,24 +37,45 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const url = String(error?.config?.url ?? '');
-    if (error?.response?.status === 401 && !url.includes('/auth/login')) {
+    const isLoginAttempt =
+      url.includes('/auth/login') || url.includes('/admin/auth/login');
+    if (error?.response?.status === 401 && !isLoginAttempt) {
       window.localStorage.removeItem(ACCESS_TOKEN_KEY);
     }
     return Promise.reject(error);
   },
 );
 
+export interface AdminProfile {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: string;
+}
+
 export interface DashboardLoginResult {
   accessToken: string;
+  expiresInSeconds?: number;
+  admin?: AdminProfile;
   user?: Record<string, unknown>;
 }
 
-export async function loginDashboard(identifier: string, password: string): Promise<DashboardLoginResult> {
-  const { data } = await apiClient.post<DashboardLoginResult>('/auth/login', { identifier, password });
+export async function loginDashboard(email: string, password: string): Promise<DashboardLoginResult> {
+  const { data } = await apiClient.post<{
+    accessToken: string;
+    expiresInSeconds?: number;
+    admin: AdminProfile;
+  }>('/admin/auth/login', { email, password });
   if (data.accessToken) {
     window.localStorage.setItem(ACCESS_TOKEN_KEY, data.accessToken);
   }
-  return data;
+  return {
+    accessToken: data.accessToken,
+    expiresInSeconds: data.expiresInSeconds,
+    admin: data.admin,
+    user: data.admin as unknown as Record<string, unknown>,
+  };
 }
 
 export function logoutDashboard(): void {

@@ -2,6 +2,8 @@ package com.handygrid.booking;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.handygrid.admin.AdminUserRepository;
+import com.handygrid.admin.entity.AdminUser;
 import com.handygrid.auth.dto.LoginRequest;
 import com.handygrid.auth.dto.RegisterRequest;
 import com.handygrid.availability.entity.AvailabilityStatus;
@@ -75,6 +77,7 @@ class BookingIntegrationTest {
     @Autowired private UserSessionRepository userSessionRepository;
     @Autowired private com.handygrid.user.RoleRepository roleRepository;
     @Autowired private org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
+    @Autowired private AdminUserRepository adminUserRepository;
 
     private static final LocalDate TOMORROW = LocalDate.now().plusDays(1);
 
@@ -155,6 +158,7 @@ class BookingIntegrationTest {
         providerRepository.deleteAll();
         userSessionRepository.deleteAll();
         userRepository.deleteAll();
+        adminUserRepository.deleteAll();
     }
 
     // -------------------------------------------------------------------------
@@ -708,24 +712,75 @@ class BookingIntegrationTest {
     }
 
     @Test
-    void adminCanReadButNotMutateBookings() throws Exception {
+    void adminTokensAndUsersTableAdmin_cannotAccessCustomerBookings() throws Exception {
         JsonNode created = createInstantBooking(201);
         int id = bookingIdOf(created);
 
-        String adminToken = seedAdminAndGetToken();
+        // Legacy users-table ADMIN: customer token with ROLE_ADMIN stripped by
+        // the filter, so the participant check no longer grants a read bypass
+        // (detail or history) and mutations stay forbidden.
+        String legacyAdminToken = seedAdminAndGetToken();
+        mockMvc.perform(get("/api/bookings/" + id)
+                        .header("Authorization", "Bearer " + legacyAdminToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/bookings/" + id + "/history")
+                        .header("Authorization", "Bearer " + legacyAdminToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/bookings/" + id + "/start")
+                        .header("Authorization", "Bearer " + legacyAdminToken))
+                .andExpect(status().isForbidden());
+
+        // Admin-store token: the JWT filter's separation gate blocks customer
+        // booking endpoints outright (403 in ApiV1 shape) for reads and writes.
+        String adminToken = seedAdminStoreToken();
         mockMvc.perform(get("/api/bookings/" + id)
                         .header("Authorization", "Bearer " + adminToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.id").value(id));
-
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
         mockMvc.perform(post("/api/bookings/" + id + "/start")
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isForbidden());
+
+        // Control: the booking's own customer still reads it.
+        mockMvc.perform(get("/api/bookings/" + id)
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.id").value(id));
+    }
+
+    /**
+     * Seeds an admin-store (admin_users) SUPER_ADMIN and logs in through
+     * POST /api/v1/admin/auth/login. Tests clear the tables between cases, so
+     * recreate the account directly here.
+     */
+    private String seedAdminStoreToken() {
+        AdminUser admin = new AdminUser();
+        admin.setPublicId(UUID.randomUUID().toString());
+        admin.setEmail("admin@handygrid.gh");
+        admin.setFirstName("HandyGrid");
+        admin.setLastName("Admin");
+        admin.setRole(AdminUser.ROLE_SUPER_ADMIN);
+        admin.setStatus(AdminUser.STATUS_ACTIVE);
+        admin.setEmailVerifiedAt(LocalDateTime.now());
+        admin.setPasswordHash(passwordEncoder.encode("AdminPassword123!"));
+        adminUserRepository.save(admin);
+        try {
+            MvcResult result = mockMvc.perform(post("/api/v1/admin/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(
+                                    java.util.Map.of("email", "admin@handygrid.gh", "password", "AdminPassword123!"))))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            return objectMapper.readTree(result.getResponse().getContentAsString())
+                    .path("accessToken").asText();
+        } catch (Exception e) {
+            throw new IllegalStateException("Admin-store login failed", e);
+        }
     }
 
     /**
      * The startup DataInitializer seeds the default admin once, but tests clear the
-     * users table between cases; recreate the admin directly here.
+     * users table between cases; recreate the legacy users-table admin directly here.
      */
     private String seedAdminAndGetToken() {
         com.handygrid.user.entity.Role adminRole = roleRepository.findByCodeIgnoreCase("ADMIN").orElseThrow();

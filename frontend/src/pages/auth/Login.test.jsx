@@ -155,6 +155,18 @@ describe('Login', () => {
     expect(await screen.findByText('Customer App')).toBeInTheDocument()
   })
 
+  it('sends an ADMIN only users table account to the customer home, never /admin', async () => {
+    renderLogin()
+
+    // Public sign in no longer lands admins in the portal: admins use the
+    // dedicated admin sign in page with a separate token. The mocked
+    // customer login for admin@handygrid.test carries the ADMIN role only,
+    // so the fallback home is /app.
+    await submitCredentials('admin@handygrid.test', 'Password123!')
+
+    expect(await screen.findByText('Customer App')).toBeInTheDocument()
+  })
+
   it('normalises a Ghana 0-phone to E.164 and signs in by phone', async () => {
     let seenIdentifier = null
     server.use(

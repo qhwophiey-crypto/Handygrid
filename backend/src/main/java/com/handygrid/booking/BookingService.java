@@ -229,7 +229,7 @@ public class BookingService {
     @Transactional(readOnly = true)
     public List<BookingStatusHistoryResponse> getBookingHistory(Authentication authentication, Integer bookingId) {
         Booking booking = loadBooking(bookingId);
-        requireParticipant(booking, currentUserResolver.requireUser(authentication));
+        requireParticipant(authentication, booking, currentUserResolver.requireUser(authentication));
         return bookingStatusHistoryRepository
                 .findByBookingIdOrderByCreatedAtAsc(booking.getId())
                 .stream()
@@ -386,11 +386,13 @@ public class BookingService {
         return new Actor(booking, user.getId());
     }
 
-    private void requireParticipant(Booking booking, User user) {
+    private void requireParticipant(Authentication authentication, Booking booking, User user) {
         boolean isCustomer = booking.getCustomerId() != null && booking.getCustomerId().equals(user.getId());
         boolean isProvider = isBookingProvider(booking, user);
-        boolean isAdmin = user.getRoles() != null && user.getRoles().stream().anyMatch(r ->
-                "ADMIN".equalsIgnoreCase(r.getCode()) || "SUPER_ADMIN".equalsIgnoreCase(r.getCode()));
+        // Authority-based like resolveParticipant: customer tokens no longer
+        // carry ROLE_ADMIN for users-table roles, so a legacy users-table
+        // ADMIN account gets no read bypass here either.
+        boolean isAdmin = currentUserResolver.hasRole(authentication, "ADMIN", "SUPER_ADMIN");
         if (!isCustomer && !isProvider && !isAdmin) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not have access to this booking");
         }

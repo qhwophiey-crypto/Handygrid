@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import usePageMeta from '../../hooks/usePageMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx';
 import {
   fetchDisputes,
   decideDispute,
@@ -21,7 +21,7 @@ const STATUS_TONE = { OPEN: 'danger', UNDER_REVIEW: 'warning', RESOLVED: 'succes
 export default function DisputeResolutionPage() {
   usePageMeta({ title: 'Dispute Resolution: Administration' });
 
-  const { user } = useAuth();
+  const { user } = useAdminAuth();
   const actor = user?.email || 'unknown';
 
   const [disputes, setDisputes] = useState([]);

@@ -6,7 +6,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import usePageMeta from '../../hooks/usePageMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx';
 import { fetchCustomers, setCustomerStatus } from '../../services/adminService.js';
 import Icon from '../../components/common/Icon.jsx';
 
@@ -16,7 +16,7 @@ const STATUS_TONE = { ACTIVE: 'success', SUSPENDED: 'danger' };
 export default function UserManagementPage() {
   usePageMeta({ title: 'Customer Management: Administration' });
 
-  const { user } = useAuth();
+  const { user } = useAdminAuth();
   const actor = user?.email || 'unknown';
 
   const [customers, setCustomers] = useState([]);

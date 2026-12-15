@@ -6,7 +6,7 @@
  * @typedef {import('../../services/authService').AuthUser} AuthUser
  */
 
-/** Portal home per role. */
+/** Portal home per role. Admin entries remain for portal linking only. */
 export const ROLE_HOME = Object.freeze({
   CUSTOMER: '/app',
   PROVIDER: '/provider',
@@ -14,8 +14,14 @@ export const ROLE_HOME = Object.freeze({
   SUPER_ADMIN: '/admin',
 })
 
-/** Priority when a multi-role user needs one home (grill Q7: default CUSTOMER). */
-const ROLE_PRIORITY = Object.freeze(['CUSTOMER', 'PROVIDER', 'ADMIN', 'SUPER_ADMIN'])
+/**
+ * Priority for PUBLIC (customer) sign in landing only. Administrators are
+ * deliberately absent: the public sign in page never lands anyone in the
+ * admin portal, because admins sign in on the dedicated admin page with a
+ * separate token. An ADMIN only users table account therefore falls back
+ * to the CUSTOMER home (/app) here.
+ */
+const ROLE_PRIORITY = Object.freeze(['CUSTOMER', 'PROVIDER'])
 
 /**
  * @param {AuthUser | null | undefined} user
@@ -64,7 +70,8 @@ export function loginIntentFromReturnTo(returnTo) {
  *   2. otherwise the chosen intent's portal when the user actually holds
  *      that role (CUSTOMER → /app, PROVIDER → /provider);
  *   3. otherwise roleHome(user) — single-role mismatch, admin-only users
- *      (/admin), and a null user (→ /app) all fall through to it.
+ *      (who fall back to CUSTOMER /app on public sign in), and a null user
+ *      (→ /app) all fall through to it.
  * @param {AuthUser | null | undefined} user
  * @param {string | null | undefined} intent 'customer' | 'provider' (roles accepted too)
  * @param {string | null | undefined} returnTo Sanitised returnTo (see guards).

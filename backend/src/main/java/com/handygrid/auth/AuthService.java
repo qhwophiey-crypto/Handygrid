@@ -85,7 +85,7 @@ public class AuthService {
                 : PASSWORDLESS_SENTINEL;
         user.setPasswordHash(passwordEncoder.encode(rawPassword));
 
-        String roleCode = resolveRequestedRoleCode(request.getRole(), cleanEmail);
+        String roleCode = resolveRequestedRoleCode(request.getRole());
         Role assignedRole = getOrCreateRole(roleCode);
         Set<Role> roles = new HashSet<>();
         roles.add(assignedRole);
@@ -262,15 +262,15 @@ public class AuthService {
         };
     }
 
-    private String resolveRequestedRoleCode(String requestedRole, String email) {
-        if (email != null && email.toLowerCase().contains("admin")) {
-            return "ADMIN";
-        }
+    /**
+     * Self-registration can never grant an admin role: admin accounts live in
+     * the separate admin_users store (created by a SUPER_ADMIN via
+     * /api/v1/admin/accounts), so a requested ADMIN/SUPER_ADMIN — and any email
+     * merely containing "admin" — falls through to CUSTOMER.
+     */
+    private String resolveRequestedRoleCode(String requestedRole) {
         if (StringUtils.hasText(requestedRole)) {
             String normalized = requestedRole.trim().toUpperCase();
-            if ("ADMIN".equals(normalized) || "SUPER_ADMIN".equals(normalized)) {
-                return "ADMIN";
-            }
             if ("PROVIDER".equals(normalized) || "SERVICE_PROVIDER".equals(normalized)) {
                 return "PROVIDER";
             }

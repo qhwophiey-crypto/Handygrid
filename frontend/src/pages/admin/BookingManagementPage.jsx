@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import usePageMeta from '../../hooks/usePageMeta.js';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { useAdminAuth } from '../../context/AdminAuthContext.jsx';
 import {
   fetchBookings,
   escalateBookingToDispute,
@@ -23,7 +23,7 @@ const STATUS_TONE = {
 export default function BookingManagementPage() {
   usePageMeta({ title: 'Booking Management: Administration' });
 
-  const { user } = useAuth();
+  const { user } = useAdminAuth();
   const actor = user?.email || 'unknown';
 
   const [bookings, setBookings] = useState([]);

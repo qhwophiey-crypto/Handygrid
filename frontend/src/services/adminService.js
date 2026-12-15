@@ -8,7 +8,7 @@
  * endpoint in a TODO — wiring the real API means replacing the stub body,
  * never touching page code.
  */
-import { apiClient } from './apiClient.js';
+import { adminApiClient } from './adminAuthService.js';
 
 /* ---------- Dashboard ---------- */
 
@@ -17,9 +17,9 @@ import { apiClient } from './apiClient.js';
  * format money at the UI with formatCedis().
  */
 export async function fetchDashboardStats() {
-  // GET /admin/metrics (JWT required, ADMIN/SUPER_ADMIN). Keys match the
-  // backend ApiV1AdminController metrics payload exactly.
-  const { data } = await apiClient.get('/admin/metrics');
+  // GET /admin/metrics on the admin client (admin token only, no customer
+  // refresh). Keys match the backend metrics payload exactly.
+  const { data } = await adminApiClient.get('/admin/metrics');
   return {
     totalCustomers: 0,
     totalProviders: 0,

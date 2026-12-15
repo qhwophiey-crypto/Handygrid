@@ -32,11 +32,15 @@ const AdminPortalLayout = lazy(() => import('../layouts/portal/AdminPortalLayout
  * no duplication to drift). The remaining children arrive via
  * patchRoutesOnNavigation below: only this index config is eager.
  */
-const portalRoute = (id, role, Shell, loadRegistry) => [
+const portalRoute = (id, role, Shell, loadRegistry, Guard) => [
   {
     id,
     path: id,
-    element: (
+    element: Guard ? (
+      <Guard>
+        <Shell />
+      </Guard>
+    ) : (
       <RequireRole role={role}>
         <Shell />
       </RequireRole>
@@ -85,7 +89,8 @@ import Status from '../pages/auth/Status'
 import Verify from '../pages/auth/Verify'
 import ForgotPassword from '../pages/auth/ForgotPassword'
 import ResetPassword from '../pages/auth/ResetPassword'
-import { GuestOnly, RequireRole } from './guards'
+import AdminLoginPage from '../pages/admin/AdminLoginPage'
+import { AdminRequireAuth, GuestOnly, RequireRole } from './guards'
 
 /**
  * Route registry (route map). One pathless root carries the AuthProvider so
@@ -122,6 +127,11 @@ export const router = createBrowserRouter([
           { path: 'about', element: <AboutPage /> },
           { path: 'contact', element: <ContactPage /> },
           { path: 'for-providers', element: <ForProvidersPage /> },
+          // Dedicated admin sign in. Declared ahead of the admin portal so
+          // /admin/login never resolves through the portal registry. The
+          // AppLayout already renders /admin paths without public chrome,
+          // and the page adds its own minimal layout.
+          { path: 'admin/login', element: <AdminLoginPage /> },
           ...portalRoute(
             'app',
             'CUSTOMER',
@@ -136,9 +146,10 @@ export const router = createBrowserRouter([
           ),
           ...portalRoute(
             'admin',
-            ['ADMIN', 'SUPER_ADMIN'],
+            null,
             AdminPortalLayout,
             () => import('./adminRoutes'),
+            AdminRequireAuth,
           ),
           // Unknown UI paths land on the designed Not Found screen.
           { path: '*', element: <Navigate to="/404" replace /> },

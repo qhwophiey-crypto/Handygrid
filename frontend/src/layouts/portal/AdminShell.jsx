@@ -2,12 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import BrandMark from '../../components/BrandMark'
 import ThemeToggle from '../../components/ThemeToggle'
-import AccountMenu from '../../components/portals/AccountMenu'
 import Icon from '../../components/common/Icon'
 import CommandPalette from '../../components/CommandPalette'
-import { useAuth } from '../../context/AuthContext'
+import { useAdminAuth } from '../../context/AdminAuthContext'
 import { navFromRegistry, navTarget } from '../../portals/navFromRegistry'
-import EmailVerificationBanner from '../../components/auth/EmailVerificationBanner'
 
 /**
  * Administration shell (tokyo-free-white layout): a dark navy fixed sidebar with
@@ -131,7 +129,8 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
   const [query, setQuery] = useState('')
 
   const location = useLocation()
-  const { user } = useAuth()
+  const { admin, logout } = useAdminAuth()
+  const user = admin
 
   const ordered = useMemo(() => navFromRegistry(entries), [entries])
 
@@ -192,7 +191,7 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
     ? `Welcome, ${displayNameOf(user)}!`
     : meta.title
   const pageSubtitle = isHome
-    ? 'Signed in as ADMIN. Figures stay at zero until the admin API is connected.'
+    ? `Signed in as ${user?.role || 'ADMIN'}. Figures stay at zero until the admin API is connected.`
     : meta.subtitle
 
   return (
@@ -298,7 +297,31 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
               )}
             </div>
             <ThemeToggle />
-            <AccountMenu currentBasePath={basePath} description="Administrator" />
+            <div className="d-flex align-items-center gap-2">
+              <span
+                aria-hidden="true"
+                className="hg-admin-account-text d-inline-flex align-items-center justify-content-center rounded-circle fw-semibold"
+                style={{ width: '2rem', height: '2rem', background: 'var(--hg-bg-muted)' }}
+              >
+                {initialsOf(user)}
+              </span>
+              <span className="hg-admin-account-text">
+                <span className="hg-admin-account-name">
+                  {displayNameOf(user)}
+                </span>
+                <span className="hg-admin-account-role">
+                  {user?.role || 'Administrator'}
+                </span>
+              </span>
+              <button
+                type="button"
+                className="btn btn-sm hg-btn-outline"
+                data-testid="admin-sign-out"
+                onClick={() => logout()}
+              >
+                Sign out
+              </button>
+            </div>
             <button
               type="button"
               className="hg-admin-menu-btn"
@@ -313,7 +336,6 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
         </header>
 
         <main id="main" tabIndex={-1} className="hg-admin-content">
-          <EmailVerificationBanner />
           <div className="hg-admin-page-band">
             <div className="hg-admin-page-band-inner" key={location.pathname}>
               {isHome && (

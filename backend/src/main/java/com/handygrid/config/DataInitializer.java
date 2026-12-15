@@ -1,5 +1,7 @@
 package com.handygrid.config;
 
+import com.handygrid.admin.AdminUserRepository;
+import com.handygrid.admin.entity.AdminUser;
 import com.handygrid.location.CityRepository;
 import com.handygrid.location.RegionRepository;
 import com.handygrid.location.entity.City;
@@ -15,7 +17,6 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -29,7 +30,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Owner: Member 1 (Foundation) & Member 6 (Auth)
- * Purpose: Seeds baseline roles (CUSTOMER, PROVIDER, ADMIN, SUPER_ADMIN) and a default Admin account on startup.
+ * Purpose: Seeds baseline roles (CUSTOMER, PROVIDER, ADMIN, SUPER_ADMIN) and the
+ * bootstrap SUPER_ADMIN in the separate admin_users store on startup. The
+ * users table no longer receives an admin account.
  */
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -38,6 +41,7 @@ public class DataInitializer implements CommandLineRunner {
 
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
+    private final AdminUserRepository adminUserRepository;
     private final PasswordEncoder passwordEncoder;
     private final RegionRepository regionRepository;
     private final CityRepository cityRepository;
@@ -50,6 +54,7 @@ public class DataInitializer implements CommandLineRunner {
     public DataInitializer(
             RoleRepository roleRepository,
             UserRepository userRepository,
+            AdminUserRepository adminUserRepository,
             PasswordEncoder passwordEncoder,
             RegionRepository regionRepository,
             CityRepository cityRepository,
@@ -61,6 +66,7 @@ public class DataInitializer implements CommandLineRunner {
     ) {
         this.roleRepository = roleRepository;
         this.userRepository = userRepository;
+        this.adminUserRepository = adminUserRepository;
         this.passwordEncoder = passwordEncoder;
         this.regionRepository = regionRepository;
         this.cityRepository = cityRepository;
@@ -76,37 +82,10 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) {
         ensureRole("CUSTOMER", "Customer", "Books and pays for services");
         ensureRole("PROVIDER", "Provider", "Lists and fulfils services");
-        Role adminRole = ensureRole("ADMIN", "Administrator", "Manages platform operations");
+        ensureRole("ADMIN", "Administrator", "Manages platform operations");
         ensureRole("SUPER_ADMIN", "Super Administrator", "Manages platform-wide settings and administrators");
 
-        if (!userRepository.existsByEmailIgnoreCase(defaultAdminEmail)) {
-            User admin = new User();
-            admin.setPublicId(UUID.randomUUID().toString());
-            admin.setEmail(defaultAdminEmail.trim().toLowerCase());
-            admin.setFirstName("HandyGrid");
-            admin.setLastName("Admin");
-            admin.setLocality("Takoradi Central");
-            admin.setAccountStatus("ACTIVE");
-            // Trusted seed account: its mailbox may not exist, so it can never
-            // verify interactively. Mark verified so the email-verification
-            // guard does not lock the default admin out of mutations.
-            admin.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
-            admin.setPasswordHash(passwordEncoder.encode(defaultAdminPassword));
-
-            Set<Role> roles = new HashSet<>();
-            roles.add(adminRole);
-            admin.setRoles(roles);
-            userRepository.save(admin);
-        } else {
-            // Backfill pre-existing seed admins created before this column was
-            // honoured (default admin email only, never other accounts).
-            userRepository.findByEmailIgnoreCase(defaultAdminEmail).ifPresent(existingAdmin -> {
-                if (existingAdmin.getEmailVerifiedAt() == null) {
-                    existingAdmin.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
-                    userRepository.save(existingAdmin);
-                }
-            });
-        }
+        seedDefaultAdminUser();
 
         if (demoSeedEnabled) {
             // Local-demo data only (enabled by the `local` profile): geography,
@@ -115,6 +94,34 @@ public class DataInitializer implements CommandLineRunner {
             seedSafely("geography", this::seedGeography);
             seedSafely("categories", this::seedCategories);
             seedSafely("demo provider/services", this::seedDemoProviderAndServices);
+        }
+    }
+
+    /**
+     * Seeds the bootstrap SUPER_ADMIN into the separate admin_users store
+     * (never the users table). Trusted seed account: its mailbox may not
+     * exist, so it is marked email-verified on creation and backfilled when a
+     * pre-existing unverified seed admin is found.
+     */
+    private void seedDefaultAdminUser() {
+        if (!adminUserRepository.existsByEmailIgnoreCase(defaultAdminEmail)) {
+            AdminUser admin = new AdminUser();
+            admin.setPublicId(UUID.randomUUID().toString());
+            admin.setEmail(defaultAdminEmail.trim().toLowerCase());
+            admin.setFirstName("HandyGrid");
+            admin.setLastName("Admin");
+            admin.setRole(AdminUser.ROLE_SUPER_ADMIN);
+            admin.setStatus(AdminUser.STATUS_ACTIVE);
+            admin.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
+            admin.setPasswordHash(passwordEncoder.encode(defaultAdminPassword));
+            adminUserRepository.save(admin);
+        } else {
+            adminUserRepository.findByEmailIgnoreCase(defaultAdminEmail).ifPresent(existingAdmin -> {
+                if (existingAdmin.getEmailVerifiedAt() == null) {
+                    existingAdmin.setEmailVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
+                    adminUserRepository.save(existingAdmin);
+                }
+            });
         }
     }
 

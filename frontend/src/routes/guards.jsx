@@ -7,6 +7,7 @@ import {
 } from '../features/auth/roles'
 import SessionSplash from '../features/auth/SessionSplash'
 import ErrorScreen from '../pages/errors/ErrorScreen'
+import { getAdminToken } from '../services/adminAuthService'
 
 /**
  * Route guards (ADR-012). Deny by default; UI gating is UX only — the server
@@ -43,6 +44,35 @@ function redirectToLogin(location) {
   if (target) params.set('returnTo', target)
   const query = params.toString()
   return <Navigate to={`/auth/login${query ? `?${query}` : ''}`} replace />
+}
+
+/**
+ * Shared redirect for signed out administrators: to the dedicated admin
+ * sign in page, stashing the attempted admin location as a sanitised
+ * ?returnTo so a successful sign in can resume there.
+ * @param {{ pathname: string, search: string }} location
+ */
+function redirectToAdminLogin(location) {
+  const params = new URLSearchParams()
+  const target = sanitiseReturnTo(location.pathname + location.search)
+  if (target) params.set('returnTo', target)
+  const query = params.toString()
+  return <Navigate to={`/admin/login${query ? `?${query}` : ''}`} replace />
+}
+
+/**
+ * Requires a dedicated admin token for the admin portal. This replaces the
+ * customer role guard on the /admin subtree: a customer session, even one
+ * whose users table row carries an admin role, does not open the portal.
+ * The backend remains the authority on every admin API call.
+ * @param {object} props
+ * @param {React.ReactNode} props.children
+ */
+export function AdminRequireAuth({ children }) {
+  const location = useLocation()
+
+  if (!getAdminToken()) return redirectToAdminLogin(location)
+  return children
 }
 
 /**

@@ -6,7 +6,9 @@ import { server } from '../services/mocks/server'
 import { setMockSession } from '../services/mocks/handlers'
 import { AuthProvider } from '../context/AuthContext'
 import { clearToken } from '../features/auth/tokenStore'
+import { ADMIN_TOKEN_KEY } from '../services/adminAuthService'
 import {
+  AdminRequireAuth,
   GuestOnly,
   RequireAuth,
   RequirePermission,
@@ -91,11 +93,13 @@ beforeEach(() => {
   // The default guard journey boots through the shared refresh handler,
   // which needs an open mock session (see services/mocks/handlers.js).
   setMockSession(true)
+  window.localStorage.removeItem(ADMIN_TOKEN_KEY)
 })
 afterEach(() => {
   server.resetHandlers()
   setMockSession(false)
   clearToken()
+  window.localStorage.removeItem(ADMIN_TOKEN_KEY)
 })
 afterAll(() => server.close())
 
@@ -340,5 +344,45 @@ describe('RequireVerified', () => {
     )
 
     await waitFor(() => expect(screen.getByText('Status Page')).toBeInTheDocument())
+  })
+})
+
+describe('AdminRequireAuth', () => {
+  function renderAdminGuarded(path, { signedIn = false } = {}) {
+    if (signedIn) {
+      window.localStorage.setItem(ADMIN_TOKEN_KEY, 'mock-admin-token')
+    }
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/admin/login" element={<LoginProbe />} />
+          <Route
+            path="*"
+            element={
+              <AdminRequireAuth>
+                <div>Admin Content</div>
+              </AdminRequireAuth>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('redirects to the admin sign in page with the intended path as returnTo when no admin token is stored', async () => {
+    renderAdminGuarded('/admin/customers?tab=active')
+
+    await waitFor(() => expect(screen.getByText(/Login Page/)).toBeInTheDocument())
+    expect(screen.getByText(/Login Page/)).toHaveTextContent(
+      'returnTo=%2Fadmin%2Fcustomers%3Ftab%3Dactive',
+    )
+    expect(screen.queryByText('Admin Content')).not.toBeInTheDocument()
+  })
+
+  it('renders the admin content when an admin token is stored', async () => {
+    renderAdminGuarded('/admin/customers', { signedIn: true })
+
+    await waitFor(() => expect(screen.getByText('Admin Content')).toBeInTheDocument())
+    expect(screen.queryByText(/Login Page/)).not.toBeInTheDocument()
   })
 })

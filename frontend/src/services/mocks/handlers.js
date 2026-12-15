@@ -15,7 +15,10 @@
 //   pending@handygrid.test / Password123! (PENDING + unverified: login
 //   succeeds with emailVerifiedAt null — the banner prompts verification),
 //   suspended@handygrid.test / Password123! (SUSPENDED, status screen),
-//   challenge@handygrid.test / Password123! (202 LOGIN-challenge branch).
+//   challenge@handygrid.test / Password123! (202 LOGIN-challenge branch),
+//   admin@handygrid.com / any password of 8 or more characters (dedicated
+//   admin sign in, SUPER_ADMIN; every other admin login attempt is the
+//   generic 401).
 //   After 3 consecutive failures an identifier gets 429 + Retry-After: 30.
 // - Password reset dev tokens: `reset-valid-token` (demo@handygrid.test, ONE
 //   use, actually changes that account's password) and `reset-expired-token`
@@ -171,6 +174,30 @@ const MOCK_USERS = {
 }
 
 const MOCK_PASSWORD = 'Password123!'
+
+// Dedicated admin sign in mock (dev/test only). The admin login handler
+// accepts admin@handygrid.com with any password of 8 or more characters and
+// returns this profile with the fixed mock admin token. Admin API handlers
+// below require that exact Bearer token, mirroring the backend separation
+// between customer and admin tokens.
+const MOCK_ADMIN_TOKEN = 'mock-admin-token'
+const MOCK_ADMIN = {
+  id: 'adm_mock_super_admin',
+  email: 'admin@handygrid.com',
+  firstName: 'Kwabena',
+  lastName: 'Asante',
+  role: 'SUPER_ADMIN',
+}
+const ADMIN_INVALID_CREDENTIALS = {
+  code: 'INVALID_CREDENTIALS',
+  detail: 'Invalid email or password.',
+  title: 'Unauthorized',
+  errors: [],
+}
+const adminUnauthorized = () =>
+  HttpResponse.json(ADMIN_INVALID_CREDENTIALS, { status: 401 })
+const hasMockAdminToken = (request) =>
+  request.headers.get('authorization') === `Bearer ${MOCK_ADMIN_TOKEN}`
 
 // Login identifier index: email (lower-cased) and E.164 phone both resolve a
 // user; 'challenge@handygrid.test' exercises the modelled 202 branch (A-13).
@@ -629,6 +656,58 @@ export const handlers = [
   http.post('/api/v1/auth/logout', () => {
     setMockSession(false)
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // POST /admin/auth/login — dedicated admin sign in. Only
+  // admin@handygrid.com with a password of 8 or more characters succeeds.
+  // Unknown accounts, non-admin accounts (ama.mensah@example.com) and wrong
+  // passwords all get the same generic 401, never an existence leak.
+  http.post('/api/v1/admin/auth/login', async ({ request }) => {
+    const body = await request.json().catch(() => ({}))
+    const email = String(body?.email ?? '').trim().toLowerCase()
+    const password = String(body?.password ?? '')
+    if (email === MOCK_ADMIN.email && password.length >= 8) {
+      return HttpResponse.json({
+        accessToken: MOCK_ADMIN_TOKEN,
+        expiresInSeconds: 900,
+        admin: { ...MOCK_ADMIN },
+      })
+    }
+    return adminUnauthorized()
+  }),
+
+  // GET /admin/auth/me — the admin profile for a valid mock admin token.
+  http.get('/api/v1/admin/auth/me', ({ request }) => {
+    if (!hasMockAdminToken(request)) return adminUnauthorized()
+    return HttpResponse.json({ ...MOCK_ADMIN })
+  }),
+
+  // POST /admin/auth/logout — best effort sign out, always 204 in the mock.
+  http.post('/api/v1/admin/auth/logout', () =>
+    new HttpResponse(null, { status: 204 }),
+  ),
+
+  // GET /admin/metrics — admin dashboard figures. Requires the mock admin
+  // Bearer token so customer tokens are rejected, mirroring the backend.
+  // Zero shape matches the adminService defaults.
+  http.get('/api/v1/admin/metrics', ({ request }) => {
+    if (!hasMockAdminToken(request)) return adminUnauthorized()
+    return HttpResponse.json({
+      totalCustomers: 0,
+      totalProviders: 0,
+      verifiedProviders: 0,
+      pendingProviders: 0,
+      rejectedProviders: 0,
+      totalBookings: 0,
+      pendingBookings: 0,
+      activeBookings: 0,
+      completedBookings: 0,
+      cancelledBookings: 0,
+      totalRevenue: 0,
+      totalCommission: 0,
+      pendingPayouts: 0,
+      openDisputes: 0,
+    })
   }),
 
   // GET /users/me — the identity source; needs an open mock session (tests
