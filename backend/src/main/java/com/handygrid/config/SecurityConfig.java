@@ -132,6 +132,12 @@ public class SecurityConfig {
                                 "/api/v1/regions/*/cities"
                         ).permitAll()
                         .requestMatchers("/api/admin/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
+                        // Paystack posts here with no user session. It is authenticated by an HMAC
+                        // signature over the raw body, verified in PaystackWebhookController, not by
+                        // the JWT filter. Scoped to this exact path so nothing else opens up.
+                        .requestMatchers(HttpMethod.POST, "/api/payments/webhooks/paystack").permitAll()
+                        // CSRF is disabled for this chain (stateless JWT), which is what the webhook
+                        // requires; the signature is the CSRF-equivalent check for that route.
                         // Single-origin deployment: both SPAs (main app at /,
                         // dashboard-ts under /dashboard/**) and their static
                         // assets are public documents. Route guards run in the

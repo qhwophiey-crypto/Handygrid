@@ -30,3 +30,7 @@ app:
     api-key: ${BREVTO_API_KEY:}
     sender-email: ${BREVTO_SENDER_EMAIL:}
     sender-name: HandyGrid
+
+provider:
+  storage:
+    location: ${PROVIDER_STORAGE_LOCATION:./private-storage/provider-documents}

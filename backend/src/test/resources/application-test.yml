@@ -16,3 +16,7 @@ app:
     secret: handygrid-test-secret-key-at-least-256-bits-long-for-unit-tests
     expiration-ms: 86400000
     refresh-expiration-ms: 604800000
+
+provider:
+  storage:
+    location: ${PROVIDER_STORAGE_LOCATION:./build/test-provider-documents}

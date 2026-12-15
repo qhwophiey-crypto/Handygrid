@@ -8,8 +8,8 @@ import ThemeToggle from '../components/ThemeToggle'
  * main region, quiet footer. The portal shells (customer / provider / admin)
  * build on this in PR #7 — nav registries replace the placeholder.
  *
- * The admin portal owns the full viewport (its Tokyo shell fixes a dark
- * sidebar and a topbar), so it renders without this chrome.
+ * The admin and provider portals own the full viewport (their shells fix
+ * a sidebar and a topbar), so they render without this chrome.
  */
 const PUBLIC_NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
@@ -22,17 +22,20 @@ const PUBLIC_NAV_LINKS = [
 
 export default function AppLayout() {
   const { pathname } = useLocation()
-  const isAdminPortal =
-    pathname === '/admin' || pathname.startsWith('/admin/')
+  const isFullViewportPortal =
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    pathname === '/provider' ||
+    pathname.startsWith('/provider/')
   // Public pages (home, browse, static) get the marketing nav; the portal
   // and auth subtrees keep the bare brand + theme-toggle header exactly.
   const isPublicPath = !['/app', '/provider', '/admin', '/auth'].some(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   )
 
-  if (isAdminPortal) {
+  if (isFullViewportPortal) {
     return (
-      <div className="hg-admin-root">
+      <div className="hg-portal-root">
         <a className="hg-skip-link" href="#main">
           Skip to main content
         </a>

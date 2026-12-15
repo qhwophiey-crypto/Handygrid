@@ -4,6 +4,11 @@ spring:
   application:
     name: handygrid-backend
 
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+
   datasource:
     url: "jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:handygrid_db}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
     username: ${DB_USERNAME:root}
@@ -69,6 +74,26 @@ app:
     google-maps:
       api-key: ${GOOGLE_MAPS_API_KEY:}
 
+  # Payments module (ABK PR #18): bound to PaymentsProperties. Every flag
+  # defaults to the safe value; live mode must be acknowledged explicitly.
+  # The Paystack gateway itself reads app.integrations.paystack.* above.
+  payments:
+    settlement-model: ${PAYMENTS_SETTLEMENT_MODEL:COLLECT}
+    live-mode-acknowledged: ${PAYMENTS_LIVE_MODE_ACKNOWLEDGED:false}
+    features:
+      wallet-enabled: ${PAYMENTS_WALLET_ENABLED:false}
+      holds-enabled: ${PAYMENTS_HOLDS_ENABLED:false}
+      withdrawals-enabled: ${PAYMENTS_WITHDRAWALS_ENABLED:false}
+    paystack:
+      base-url: ${PAYSTACK_BASE_URL:https://api.paystack.co}
+      secret-key: ${PAYSTACK_SECRET_KEY:}
+      webhook-secret: ${PAYSTACK_WEBHOOK_SECRET:}
+      legacy-webhook-secret: ${PAYSTACK_LEGACY_WEBHOOK_SECRET:}
+      callback-url: ${PAYSTACK_CALLBACK_URL:}
+    gateway:
+      connect-timeout: ${PAYMENTS_GATEWAY_CONNECT_TIMEOUT:5s}
+      read-timeout: ${PAYMENTS_GATEWAY_READ_TIMEOUT:15s}
+
   mail-from: ${MAIL_FROM:no-reply@handygrid.gh}
 
   otp:
@@ -99,6 +124,10 @@ app:
     hellio:
       api-key: ${HELLIO_API_KEY:}
       sender-id: ${HELLIO_SENDER_ID:Hellio}
+
+provider:
+  storage:
+    location: ${PROVIDER_STORAGE_LOCATION:./private-storage/provider-documents}
 
 springdoc:
   swagger-ui:
