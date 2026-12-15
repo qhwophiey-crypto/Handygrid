@@ -15,8 +15,8 @@ export default function BrandMark({ size = 28 }) {
       <rect width="32" height="32" rx="7" fill="var(--hg-primary)" />
       <path
         d="M8 12.5 16 7l8 5.5-8 5.5-8-5.5Z"
-        fill="var(--hg-amber-400)"
-        stroke="var(--hg-amber-400)"
+        fill="var(--hg-primary-tint)"
+        stroke="var(--hg-primary-tint)"
         strokeWidth="1.5"
         strokeLinejoin="round"
       />

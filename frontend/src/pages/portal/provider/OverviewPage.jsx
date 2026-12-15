@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import usePageMeta from '../../../hooks/usePageMeta'
+import useCountUp from '../../../hooks/useCountUp'
 import Icon from '../../../components/common/Icon'
 import { formatCedis } from '../../../utils/format'
 import {
@@ -9,6 +10,21 @@ import {
   INITIAL_REVIEWS,
   INITIAL_TRANSACTIONS,
 } from '../../../data/providerDashboardData'
+
+// Spotlight hover (app.scss .hg-spot): publish the pointer position on
+// the card as --spot-x / --spot-y for the radial glow.
+function handleSpotMove(event) {
+  const card = event.currentTarget
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty(
+    '--spot-x',
+    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
+  )
+  card.style.setProperty(
+    '--spot-y',
+    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
+  )
+}
 
 const STATUS_LABELS = {
   PENDING: { label: 'Pending', pill: 'is-pending' },
@@ -39,11 +55,18 @@ export default function OverviewPage() {
     INITIAL_REVIEWS.reduce((sum, r) => sum + r.rating, 0) / INITIAL_REVIEWS.length
   ).toFixed(1)
 
+  // Count-up on the headline metrics (reduced motion: final value at once).
+  // The rating animates in tenths so the one-decimal display is preserved.
+  const displayedPending = useCountUp(pendingCount)
+  const displayedActive = useCountUp(activeCount)
+  const displayedEarnings = useCountUp(totalEarnings)
+  const displayedRatingTenths = useCountUp(Math.round(Number(avgRating) * 10))
+
   const segments = [
-    { key: 'pending', label: 'Pending', value: pendingCount, color: '#ffa319' },
-    { key: 'active', label: 'Active', value: activeCount, color: '#2563eb' },
-    { key: 'completed', label: 'Completed', value: completedCount, color: '#2a8513' },
-    { key: 'cancelled', label: 'Cancelled', value: cancelledCount, color: '#d51f42' },
+    { key: 'pending', label: 'Pending', value: pendingCount, color: 'var(--hg-warning-400)' },
+    { key: 'active', label: 'Active', value: activeCount, color: 'var(--hg-primary)' },
+    { key: 'completed', label: 'Completed', value: completedCount, color: 'var(--hg-success-600)' },
+    { key: 'cancelled', label: 'Cancelled', value: cancelledCount, color: 'var(--hg-danger-600)' },
   ]
   const totalBookings = bookings.length
   const DONUT_C = 2 * Math.PI * 56
@@ -58,46 +81,62 @@ export default function OverviewPage() {
   return (
     <div className="d-flex flex-column gap-4">
       <div className="hg-provider-stat-grid">
-        <Link to="/provider/bookings" className="hg-provider-stat">
+        <Link to="/provider/bookings" className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-warning">
             <Icon name="clock-history" />
           </span>
           <div className="min-w-0">
             <p className="hg-provider-stat-label">Pending requests</p>
-            <p className="hg-provider-stat-value">{pendingCount}</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{displayedPending}</span>
+              <span className="visually-hidden">{pendingCount}</span>
+            </p>
             <p className="hg-provider-stat-hint">Awaiting your confirmation</p>
           </div>
         </Link>
 
-        <Link to="/provider/bookings" className="hg-provider-stat">
+        <Link to="/provider/bookings" className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-brand">
             <Icon name="calendar-check" />
           </span>
           <div className="min-w-0">
             <p className="hg-provider-stat-label">Active jobs</p>
-            <p className="hg-provider-stat-value">{activeCount}</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{displayedActive}</span>
+              <span className="visually-hidden">{activeCount}</span>
+            </p>
             <p className="hg-provider-stat-hint">Confirmed or in progress</p>
           </div>
         </Link>
 
-        <Link to="/provider/earnings" className="hg-provider-stat">
+        <Link to="/provider/earnings" className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-success">
             <Icon name="wallet2" />
           </span>
           <div className="min-w-0">
             <p className="hg-provider-stat-label">Monthly net earnings</p>
-            <p className="hg-provider-stat-value">{formatCedis(totalEarnings)}</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{formatCedis(displayedEarnings)}</span>
+              <span className="visually-hidden">{formatCedis(totalEarnings)}</span>
+            </p>
             <p className="hg-provider-stat-hint">Paid + in escrow</p>
           </div>
         </Link>
 
-        <Link to="/provider/reviews" className="hg-provider-stat">
+        <Link to="/provider/reviews" className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-info">
             <Icon name="star-fill" />
           </span>
           <div className="min-w-0">
             <p className="hg-provider-stat-label">Customer rating</p>
-            <p className="hg-provider-stat-value">{avgRating} / 5.0</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{(displayedRatingTenths / 10).toFixed(1)} / 5.0</span>
+              <span className="visually-hidden">{avgRating} / 5.0</span>
+            </p>
             <p className="hg-provider-stat-hint">
               {INITIAL_REVIEWS.length} verified reviews · {activeServices} active services
             </p>

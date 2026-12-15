@@ -57,7 +57,7 @@ export default function AuthLayout() {
         </div>
       </header>
       <main id="main" tabIndex={-1} className="flex-grow-1 d-flex">
-        <div className="container-xxl d-flex w-100 align-items-center py-5">
+        <div className="container-xxl d-flex w-100 align-items-center py-4 py-lg-5">
           <section
             ref={panelRef}
             className="hg-grid-panel d-none d-lg-flex"

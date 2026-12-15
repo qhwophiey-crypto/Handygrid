@@ -4,6 +4,7 @@ import BrandMark from '../../components/BrandMark'
 import ThemeToggle from '../../components/ThemeToggle'
 import AccountMenu from '../../components/portals/AccountMenu'
 import Icon from '../../components/common/Icon'
+import CommandPalette from '../../components/CommandPalette'
 import { useAuth } from '../../context/AuthContext'
 import { navFromRegistry, navTarget } from '../../portals/navFromRegistry'
 
@@ -264,6 +265,7 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
           </nav>
 
           <div className="hg-admin-topbar-actions">
+            <CommandPalette entries={entries} basePath={basePath} />
             <div className={`hg-admin-topbar-search${searchOpen ? ' is-open' : ''}`}>
               {!searchOpen ? (
                 <button
@@ -329,7 +331,9 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
               </div>
             </div>
           </div>
-          <Outlet />
+          <div key={location.pathname} className="hg-route-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
 

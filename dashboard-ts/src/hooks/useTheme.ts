@@ -15,7 +15,6 @@ export function useTheme() {
 
   useEffect(() => {
     const root = document.documentElement;
-    root.setAttribute('data-theme', theme);
     root.setAttribute('data-bs-theme', theme);
     root.style.colorScheme = theme;
     window.localStorage.setItem(STORAGE_KEY, theme);

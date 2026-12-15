@@ -1,8 +1,24 @@
 import { useState } from 'react'
 import usePageMeta from '../../../hooks/usePageMeta'
+import useCountUp from '../../../hooks/useCountUp'
 import Icon from '../../../components/common/Icon'
 import { formatCedis } from '../../../utils/format'
 import { INITIAL_TRANSACTIONS } from '../../../data/providerDashboardData'
+
+// Spotlight hover (app.scss .hg-spot): publish the pointer position on
+// the card as --spot-x / --spot-y for the radial glow.
+function handleSpotMove(event) {
+  const card = event.currentTarget
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty(
+    '--spot-x',
+    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
+  )
+  card.style.setProperty(
+    '--spot-y',
+    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
+  )
+}
 
 export default function EarningsPage() {
   usePageMeta({
@@ -22,6 +38,11 @@ export default function EarningsPage() {
     .reduce((sum, t) => sum + t.net, 0)
   const commissionTotal = transactions.reduce((sum, t) => sum + t.commission, 0)
 
+  // Count-up on the headline totals (reduced motion: final value at once).
+  const displayedPaid = useCountUp(paidTotal)
+  const displayedEscrow = useCountUp(escrowTotal)
+  const displayedCommission = useCountUp(commissionTotal)
+
   const handleRequestPayout = () => {
     setPayoutSuccess(true)
     setTransactions((prev) =>
@@ -32,35 +53,47 @@ export default function EarningsPage() {
   return (
     <div className="d-flex flex-column gap-4">
       <div className="hg-provider-stat-grid">
-        <div className="hg-provider-stat">
+        <div className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-success">
             <Icon name="cash-stack" />
           </span>
           <div>
             <p className="hg-provider-stat-label">Paid out</p>
-            <p className="hg-provider-stat-value">{formatCedis(paidTotal)}</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{formatCedis(displayedPaid)}</span>
+              <span className="visually-hidden">{formatCedis(paidTotal)}</span>
+            </p>
             <p className="hg-provider-stat-hint">Settled to your payout account</p>
           </div>
         </div>
 
-        <div className="hg-provider-stat">
+        <div className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-warning">
             <Icon name="hourglass-split" />
           </span>
           <div>
             <p className="hg-provider-stat-label">Pending in escrow</p>
-            <p className="hg-provider-stat-value">{formatCedis(escrowTotal)}</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{formatCedis(displayedEscrow)}</span>
+              <span className="visually-hidden">{formatCedis(escrowTotal)}</span>
+            </p>
             <p className="hg-provider-stat-hint">Released upon job completion</p>
           </div>
         </div>
 
-        <div className="hg-provider-stat">
+        <div className="hg-provider-stat hg-spot"
+          onMouseMove={handleSpotMove}>
           <span className="hg-provider-stat-icon is-brand">
             <Icon name="percent" />
           </span>
           <div>
             <p className="hg-provider-stat-label">Platform fee (10%)</p>
-            <p className="hg-provider-stat-value">{formatCedis(commissionTotal)}</p>
+            <p className="hg-provider-stat-value">
+              <span aria-hidden="true">{formatCedis(displayedCommission)}</span>
+              <span className="visually-hidden">{formatCedis(commissionTotal)}</span>
+            </p>
             <p className="hg-provider-stat-hint">Covers payment & dispute protection</p>
           </div>
         </div>

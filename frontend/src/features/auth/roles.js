@@ -37,6 +37,46 @@ export function roleHome(user) {
   return ROLE_HOME[role] ?? ROLE_HOME.CUSTOMER
 }
 
+/** Login intent (the segmented Customer/Provider choice) → its role. */
+const INTENT_ROLE = Object.freeze({
+  customer: 'CUSTOMER',
+  provider: 'PROVIDER',
+})
+
+/**
+ * Preselect the login intent from an already-sanitised returnTo: a provider
+ * deep link preselects Provider, an app deep link preselects Customer, and
+ * everything else (including no returnTo) defaults to Customer.
+ * @param {string | null | undefined} returnTo Sanitised returnTo (see guards).
+ * @returns {'customer' | 'provider'}
+ */
+export function loginIntentFromReturnTo(returnTo) {
+  if (typeof returnTo === 'string') {
+    if (returnTo.startsWith('/provider')) return 'provider'
+    if (returnTo.startsWith('/app')) return 'customer'
+  }
+  return 'customer'
+}
+
+/**
+ * Where an ACTIVE login lands (pure; PENDING/challenge paths never call it):
+ *   1. a present (sanitised) returnTo always wins;
+ *   2. otherwise the chosen intent's portal when the user actually holds
+ *      that role (CUSTOMER → /app, PROVIDER → /provider);
+ *   3. otherwise roleHome(user) — single-role mismatch, admin-only users
+ *      (/admin), and a null user (→ /app) all fall through to it.
+ * @param {AuthUser | null | undefined} user
+ * @param {string | null | undefined} intent 'customer' | 'provider' (roles accepted too)
+ * @param {string | null | undefined} returnTo Sanitised returnTo (see guards).
+ * @returns {string}
+ */
+export function resolveLoginTarget(user, intent, returnTo) {
+  if (returnTo) return returnTo
+  const intentRole = INTENT_ROLE[String(intent ?? '').trim().toLowerCase()]
+  if (intentRole && hasRole(user, intentRole)) return ROLE_HOME[intentRole]
+  return roleHome(user)
+}
+
 /**
  * @param {AuthUser | null | undefined} user
  * @param {string} role

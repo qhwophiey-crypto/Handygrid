@@ -1,6 +1,7 @@
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import PortalNav from '../../components/portals/PortalNav'
 import AccountMenu from '../../components/portals/AccountMenu'
+import CommandPalette from '../../components/CommandPalette'
 
 /**
  * Shared portal chrome (ui-spec §2 shells): banner (if any) → nav → content
@@ -20,16 +21,20 @@ import AccountMenu from '../../components/portals/AccountMenu'
  * @returns {JSX.Element}
  */
 export default function PortalShell({ basePath, portalLabel, entries, banner }) {
+  const location = useLocation()
   return (
     <div className="hg-portal-shell">
       {banner}
-      <div className="d-flex justify-content-end mb-2">
+      <div className="d-flex justify-content-between align-items-center gap-2 mb-2">
+        <CommandPalette entries={entries} basePath={basePath} />
         <AccountMenu currentBasePath={basePath} />
       </div>
       <div className="d-lg-flex gap-lg-4 align-items-lg-start">
         <PortalNav basePath={basePath} portalLabel={portalLabel} entries={entries} />
         <main id="main" tabIndex={-1} className="hg-portal-content flex-grow-1 min-w-0">
-          <Outlet />
+          <div key={location.pathname} className="hg-route-enter">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

@@ -4,6 +4,8 @@ import {
   hasPermission,
   hasRole,
   isAuthenticatedUser,
+  loginIntentFromReturnTo,
+  resolveLoginTarget,
   roleHome,
 } from './roles'
 
@@ -57,5 +59,55 @@ describe('roles', () => {
     expect(isAuthenticatedUser(customerUser)).toBe(true)
     expect(isAuthenticatedUser({ roles: [] })).toBe(false)
     expect(isAuthenticatedUser(null)).toBe(false)
+  })
+})
+
+describe('login intent (segmented Customer/Provider preselect)', () => {
+  it('preselects Provider only from a /provider returnTo', () => {
+    expect(loginIntentFromReturnTo('/provider')).toBe('provider')
+    expect(loginIntentFromReturnTo('/provider/jobs?tab=open')).toBe('provider')
+  })
+
+  it('preselects Customer from /app and defaults to Customer otherwise', () => {
+    expect(loginIntentFromReturnTo('/app')).toBe('customer')
+    expect(loginIntentFromReturnTo('/app/bookings')).toBe('customer')
+    expect(loginIntentFromReturnTo('/admin')).toBe('customer')
+    expect(loginIntentFromReturnTo(null)).toBe('customer')
+    expect(loginIntentFromReturnTo(undefined)).toBe('customer')
+    expect(loginIntentFromReturnTo('https://evil.example/app')).toBe('customer')
+  })
+})
+
+describe('resolveLoginTarget', () => {
+  it('sends a single-role user to their portal when the intent matches', () => {
+    expect(resolveLoginTarget(customerUser, 'customer', undefined)).toBe('/app')
+    expect(resolveLoginTarget(providerOnlyUser, 'provider', undefined)).toBe('/provider')
+  })
+
+  it('falls back to roleHome on a single-role intent mismatch', () => {
+    expect(resolveLoginTarget(providerOnlyUser, 'customer', undefined)).toBe('/provider')
+    expect(resolveLoginTarget(customerUser, 'provider', undefined)).toBe('/app')
+  })
+
+  it('lets the intent win for a dual-role user', () => {
+    expect(resolveLoginTarget(multiRoleUser, 'provider', undefined)).toBe('/provider')
+    expect(resolveLoginTarget(multiRoleUser, 'customer', undefined)).toBe('/app')
+  })
+
+  it('lets a sanitised returnTo win over the intent', () => {
+    expect(resolveLoginTarget(multiRoleUser, 'provider', '/app/bookings')).toBe('/app/bookings')
+    expect(resolveLoginTarget(customerUser, 'customer', '/provider/jobs')).toBe('/provider/jobs')
+  })
+
+  it('sends admin-only users to /admin regardless of intent', () => {
+    expect(resolveLoginTarget(adminUser, 'customer', undefined)).toBe('/admin')
+    expect(resolveLoginTarget(adminUser, 'provider', undefined)).toBe('/admin')
+    expect(resolveLoginTarget(superAdminUser, 'provider', undefined)).toBe('/admin')
+  })
+
+  it('falls back to /app for a null user', () => {
+    expect(resolveLoginTarget(null, 'provider', undefined)).toBe('/app')
+    expect(resolveLoginTarget(null, 'customer', undefined)).toBe('/app')
+    expect(resolveLoginTarget(undefined, undefined, undefined)).toBe('/app')
   })
 })

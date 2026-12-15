@@ -29,7 +29,7 @@ body {
   background: transparent;
 }
 
-// Global focus ring: kente gold, 2px, offset — visible on every interactive
+// Global focus ring: royal accent, 2px, offset — visible on every interactive
 // element (WCAG 2.2 AA focus-appearance; ring vs bg >= 3:1, verified).
 :focus-visible {
   outline: var(--hg-focus-ring-width) solid var(--hg-ring);
@@ -178,60 +178,73 @@ body {
   margin-top: var(--hg-space-2);
 }
 
-/* Navy + white auth scheme (scoped like /admin): deep navy accents and a
-   navy grid panel in light mode; bright blue accents in dark mode. The
-   dark panel re-points --hg-primary-fg to white locally so its text and
-   grid lines stay readable on the medium-navy panel, without touching
-   button text colors elsewhere in the shell. */
+/* Royal blue + white auth scheme (scoped like /admin): royal primary and
+   a royal grid panel in light mode; pale royal accents on deep royal in
+   dark mode (preview v5 auth rhythm). The dark panel re-points
+   --hg-primary-fg to white locally so its text and grid lines stay
+   readable on the royal panel, without touching button text colors
+   elsewhere in the shell. */
 .hg-auth-shell {
-  --hg-brand: #1b3a6b;
-  --hg-brand-hover: #12294e;
-  --hg-primary: #1b3a6b;
-  --hg-iris-100: #dbe7f7;
-  --hg-iris-400: #2f5aa8;
-  --hg-iris-500: #24508f;
-  --hg-iris-600: #1b3a6b;
-  --hg-brand-soft: #dbe7f7;
-  --hg-border-blue: #bcd2ee;
-  --hg-primary-tint: #dbe7f7;
-  --hg-primary-tint-fg: #24508f;
-  --bs-link-color: #1b3a6b;
-  --bs-link-color-rgb: 27, 58, 107;
-  --bs-link-hover-color: #12294e;
-  --bs-link-hover-color-rgb: 18, 41, 78;
+  --hg-brand: #1d4ed8;
+  --hg-brand-hover: #1e40af;
+  --hg-primary: #2563eb;
+  --hg-iris-100: #eff6ff;
+  --hg-iris-400: #93c5fd;
+  --hg-iris-500: #3b82f6;
+  --hg-iris-600: #2563eb;
+  --hg-brand-soft: #eff6ff;
+  --hg-border-blue: #dbeafe;
+  --hg-primary-tint: #eff6ff;
+  --hg-primary-tint-fg: #1d4ed8;
+  --bs-link-color: #1d4ed8;
+  --bs-link-color-rgb: 29, 78, 216;
+  --bs-link-hover-color: #1e40af;
+  --bs-link-hover-color-rgb: 30, 64, 175;
 }
 
 [data-bs-theme='dark'] .hg-auth-shell {
-  --hg-brand: #6ea8fe;
-  --hg-brand-hover: #8fbcff;
-  --hg-primary: #2f5aa8;
-  --hg-iris-400: #8fb0e8;
-  --hg-brand-soft: rgba(110, 168, 254, 0.16);
-  --hg-border-blue: rgba(110, 168, 254, 0.35);
-  --hg-primary-tint: rgba(110, 168, 254, 0.16);
-  --hg-primary-tint-fg: #bcd6ff;
-  --bs-link-color: #6ea8fe;
-  --bs-link-color-rgb: 110, 168, 254;
-  --bs-link-hover-color: #8fbcff;
-  --bs-link-hover-color-rgb: 143, 188, 255;
+  --hg-brand: #93c5fd;
+  --hg-brand-hover: #bfdbfe;
+  --hg-primary: #2563eb;
+  --hg-primary-fg: #ffffff;
+  --hg-iris-400: #93c5fd;
+  --hg-brand-soft: rgba(147, 197, 253, 0.16);
+  --hg-border-blue: rgba(147, 197, 253, 0.35);
+  --hg-primary-tint: rgba(147, 197, 253, 0.16);
+  --hg-primary-tint-fg: #bfdbfe;
+  --bs-link-color: #93c5fd;
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color: #bfdbfe;
+  --bs-link-hover-color-rgb: 191, 219, 254;
 }
 
 [data-bs-theme='dark'] .hg-grid-panel {
   --hg-primary-fg: #ffffff;
 }
 
-/* Dark submit: bright blue with dark text (Bootstrap .btn-primary reads
-   --hg-primary, which stays panel-navy in this scope). */
+/* Dark submit: royal blue with white text (same pair as the light theme,
+   so the auth action reads identically in both modes). */
 [data-bs-theme='dark'] .hg-auth-shell .btn-primary {
-  --bs-btn-bg: #6ea8fe;
-  --bs-btn-border-color: #6ea8fe;
-  --bs-btn-hover-bg: #8fbcff;
-  --bs-btn-hover-border-color: #8fbcff;
-  --bs-btn-active-bg: #6ea8fe;
-  --bs-btn-active-border-color: #6ea8fe;
-  --bs-btn-disabled-bg: #2f5aa8;
-  --bs-btn-disabled-border-color: #2f5aa8;
-  --bs-btn-disabled-color: #bcd6ff;
+  --bs-btn-bg: #2563eb;
+  --bs-btn-border-color: #2563eb;
+  --bs-btn-hover-bg: #1d4ed8;
+  --bs-btn-hover-border-color: #1d4ed8;
+  --bs-btn-active-bg: #2563eb;
+  --bs-btn-active-border-color: #2563eb;
+  --bs-btn-disabled-bg: #16306e;
+  --bs-btn-disabled-border-color: #16306e;
+  --bs-btn-disabled-color: #dbeafe;
+}
+
+/* Shared auth card rhythm (preview .auth-card): every auth page renders
+   the same .hg-login-card wrapper (sign-in, register, verify, …) — one
+   surface, radius, padding and elevation for the whole shell. */
+.hg-auth-shell .hg-login-card {
+  background: var(--hg-surface-raised);
+  border: 1px solid var(--hg-border);
+  border-radius: var(--hg-radius-xl);
+  padding: var(--hg-space-6);
+  box-shadow: var(--hg-shadow-2);
 }
 
 .hg-consent {
@@ -280,9 +293,9 @@ body {
   text-align: center;
 }
 
-// --- Provider register (PR #4): kente-gold accent + copy (ui-spec §1).
+// --- Provider register (PR #4): royal accent + copy (ui-spec §1).
 // `--hg-accent-fg` pairs with `--hg-accent` per theme (tokens.scss) so the
-// gold holds contrast in light and dark.
+// accent holds contrast in light and dark.
 .btn-accent {
   background: var(--hg-accent);
   color: var(--hg-accent-fg);
@@ -563,16 +576,203 @@ body {
   animation: hg-rise var(--hg-motion-slow) var(--hg-ease-out) both;
 }
 
-// Reduced motion: calm alternatives, not merely "off" — instant state changes
-// with a short opacity cross-fade; no movement at all.
+// Reduced motion: calm alternatives, not merely "off" — movement
+// animations stop by name (their final states are the un-animated
+// defaults), while colour/background transitions stay enabled so state
+// changes (hover, focus, theme) still read. Motion utilities below opt
+// IN under no-preference only; there is no global duration hack.
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  .hg-splash-mark,
+  .hg-grid-mid,
+  .hg-auth-stagger .hg-auth-enter,
+  .hg-step-panel,
+  .hg-rise {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+// ─── v5 motion utilities ────────────────────────────────────────────────
+// Route-change rise/fade (AppLayout keys the content wrapper by pathname).
+@keyframes hg-route-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Skeleton sheen sweep (browse loading placeholders).
+@keyframes hg-sheen {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(120%);
+  }
+}
+
+// Trust-belt marquee travel (track holds two copies; -50% loops it).
+@keyframes hg-marquee-move {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+// Mobile public-nav slide-down (AppLayout drawer).
+@keyframes hg-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Skeleton shimmer block: tint base + a light sheen that sweeps across.
+// The sweep animation exists only under no-preference (below).
+.hg-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: var(--hg-primary-tint);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgba(255, 255, 255, 0.55) 50%,
+      transparent 80%
+    );
+    transform: translateX(-120%);
+  }
+}
+
+// Marquee belt: masked edges, duplicated track. The component toggles
+// .hg-marquee-is-paused while the page scrolls or the belt is offscreen.
+.hg-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--hg-fg) 6%,
+    var(--hg-fg) 94%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--hg-fg) 6%,
+    var(--hg-fg) 94%,
+    transparent
+  );
+}
+.hg-marquee-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+}
+.hg-marquee-is-paused .hg-marquee-track {
+  animation-play-state: paused;
+}
+
+// Trust belt strip (home, under the hero): pale surface, royal icons.
+.hg-trust-belt {
+  background: var(--hg-bg-muted);
+  padding: var(--hg-space-3) var(--hg-space-6);
+}
+.hg-trust-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  color: var(--hg-fg);
+  font-weight: 700;
+  font-size: 0.90625rem;
+  white-space: nowrap;
+  margin-inline-end: 1.75rem;
+
+  svg {
+    color: var(--hg-accent-text);
+    flex: none;
+  }
+}
+
+// Spotlight hover (featured-provider cards): a radial glow follows the
+// pointer via --spot-x / --spot-y (set from onMouseMove in the card).
+.hg-spot {
+  position: relative;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      color-mix(in oklab, var(--hg-primary) 16%, transparent),
+      transparent 68%
+    );
+    transition: opacity var(--hg-motion-normal) var(--hg-ease-out);
+  }
+}
+
+// Reveal-on-scroll: hidden state exists only under no-preference, so
+// reduced-motion (and no-JS) users always see the final state.
+@media (prefers-reduced-motion: no-preference) {
+  .hg-route-enter {
+    animation: hg-route-in var(--hg-motion-slow) var(--hg-ease-out) both;
+  }
+  .hg-mobile-nav {
+    animation: hg-slide-down var(--hg-motion-normal) var(--hg-ease-out) both;
+  }
+  .hg-skeleton-shimmer::after {
+    animation: hg-sheen 1.15s ease-in-out infinite;
+  }
+  .hg-marquee-track {
+    animation: hg-marquee-move 30s linear infinite;
+  }
+  .hg-spot {
+    transition: transform 350ms var(--hg-ease-spring),
+      border-color var(--hg-motion-normal) var(--hg-ease-out),
+      background-color var(--hg-motion-normal) var(--hg-ease-out);
+  }
+  .hg-spot:hover {
+    transform: translateY(-4px);
+  }
+  .hg-spot:hover::before {
+    opacity: 1;
+  }
+  .hg-lift {
+    transition: transform var(--hg-motion-normal) var(--hg-ease-out),
+      border-color var(--hg-motion-normal) var(--hg-ease-out),
+      box-shadow var(--hg-motion-normal) var(--hg-ease-out);
+  }
+  .hg-lift:hover {
+    transform: translateY(-4px);
+  }
+  .hg-reveal {
+    opacity: 0;
+    transform: translateY(20px);
+    transition: opacity 500ms ease,
+      transform 500ms var(--hg-ease-spring);
+  }
+  .hg-reveal.hg-reveal-in {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -615,9 +815,9 @@ body {
     background: color-mix(in oklab, var(--hg-surface-raised), var(--hg-fg) 6%);
   }
 
-  // "You are here" is a primary state, not an accent: green like every
-  // primary action (btn-primary); kente gold stays an accent (focus ring,
-  // provider register, the elevated badge) — ADR-017.
+  // "You are here" is a primary state, not an accent: royal like every
+  // primary action (btn-primary); the accent stays for the focus ring,
+  // provider register, and the elevated badge — ADR-017.
   &.active {
     color: var(--hg-primary-fg);
     background: var(--hg-primary);
@@ -657,7 +857,9 @@ body {
 // Accent badge used by account surfaces ("this device", "default"):
 // readable in both themes, clearly distinct from nav and links.
 .hg-badge-elevated {
-  color: var(--hg-amber-700);
+  // Semantic accent text (flips per theme) — the raw amber-700 primitive
+  // is the light-theme value only and failed contrast on dark surfaces.
+  color: var(--hg-accent-text);
   background: color-mix(in oklab, var(--hg-amber-400), transparent 78%);
   border: 1px solid color-mix(in oklab, var(--hg-amber-600), transparent 55%);
   border-radius: var(--hg-radius-full);
@@ -751,4 +953,136 @@ with layered gradients, sized to a typical auth card. */
     linear-gradient(90deg, transparent 0 12%, var(--hg-bg-muted) 12% 47%, transparent 47%) 0 46% / 100% 3.5rem no-repeat,
     var(--hg-surface);
   box-shadow: var(--hg-shadow-1);
+}
+
+// ─── Command palette (portal shells; wave-2 port) ─────────────────────────
+// Trigger + dialog for components/CommandPalette.jsx. Portal-scoped only;
+// entry motion is transform/opacity and exists under no-preference.
+.hg-command-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  min-height: 40px;
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border: 1px solid var(--hg-border);
+  border-radius: var(--hg-radius-md);
+  background: var(--hg-surface-raised);
+  color: var(--hg-fg-muted);
+  font-size: var(--hg-text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--hg-fg);
+    border-color: var(--hg-border-strong);
+  }
+}
+.hg-command-kbd-group {
+  display: inline-flex;
+  gap: 2px;
+}
+.hg-command-kbd {
+  padding: 0 var(--hg-space-1);
+  border: 1px solid var(--hg-border);
+  border-radius: var(--hg-radius-sm);
+  background: var(--hg-bg-muted);
+  color: var(--hg-fg-muted);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.hg-command-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(0.75rem, 8vh, 6rem) var(--hg-space-3) var(--hg-space-3);
+  background: color-mix(in oklab, var(--hg-charcoal-950) 55%, transparent);
+}
+.hg-command-dialog {
+  width: min(34rem, 100%);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--hg-border);
+  border-radius: var(--hg-radius-lg);
+  background: var(--hg-surface-raised);
+  box-shadow: var(--hg-shadow-3);
+}
+.hg-command-input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-3) var(--hg-space-4);
+  border-bottom: 1px solid var(--hg-border);
+  color: var(--hg-fg-muted);
+}
+.hg-command-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--hg-fg);
+  font-size: var(--hg-text-md);
+}
+.hg-command-list {
+  max-height: 55vh;
+  margin: 0;
+  padding: var(--hg-space-2);
+  overflow-y: auto;
+  list-style: none;
+}
+.hg-command-option {
+  display: flex;
+  align-items: center;
+  gap: var(--hg-space-2);
+  padding: var(--hg-space-2) var(--hg-space-3);
+  border-radius: var(--hg-radius-md);
+  color: var(--hg-fg);
+  cursor: pointer;
+
+  &.is-active {
+    background: var(--hg-primary-tint);
+    color: var(--hg-primary-tint-fg);
+  }
+}
+.hg-command-empty {
+  margin: 0;
+  padding: var(--hg-space-4);
+  color: var(--hg-fg-muted);
+}
+.hg-command-hint {
+  margin: 0;
+  padding: var(--hg-space-2) var(--hg-space-4);
+  border-top: 1px solid var(--hg-border);
+  color: var(--hg-fg-muted);
+  font-size: var(--hg-text-sm);
+}
+@media (max-width: 767.98px) {
+  .hg-command-trigger-label,
+  .hg-command-kbd-group {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hg-command-backdrop {
+    animation: hg-route-in var(--hg-motion-fast) var(--hg-ease-out) both;
+  }
+  .hg-command-dialog {
+    animation: hg-palette-in var(--hg-motion-normal) var(--hg-ease-spring, var(--hg-ease-out)) both;
+  }
+}
+@keyframes hg-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }

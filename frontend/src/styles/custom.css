@@ -5,32 +5,33 @@
  */
 
 :root {
-  --hg-navy: #000c57;
-  --hg-navy-deep: #00062b;
-  --hg-navy-footer: #000c57;
-  --hg-ink-heading: #223354;
-  --hg-ink-body: #4b5563;
-  --hg-brand: #5569ff;
-  --hg-brand-hover: #4457ee;
-  --hg-brand-soft: #e9ecff;
-  --hg-tint: #eef1fb;
-  --hg-border-blue: #dfe4ff;
-  --bs-primary: #5569ff;
-  --bs-primary-rgb: 85, 105, 255;
+  --hg-navy: #10275e;
+  --hg-navy-deep: #0a1b3d;
+  --hg-navy-footer: #0a1b3d;
+  --hg-ink-heading: #0a1b3d;
+  --hg-ink-body: #334e77;
+  --hg-brand: #2563eb;
+  --hg-brand-hover: #1d4ed8;
+  --hg-brand-soft: #eff6ff;
+  --hg-tint: #eff6ff;
+  --hg-border-blue: #dbeafe;
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
   --bs-body-color: var(--hg-fg);
   --bs-body-font-family: "Inter", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
 /* Dark theme flips the card-level navy/brand helpers that sit above the
-   token layers (headings, soft tints, section backgrounds). */
+   token layers (headings, soft tints, section backgrounds) to the deep
+   royal navy surfaces from tokens.scss. */
 [data-bs-theme='dark'] {
-  --hg-ink-heading: #e8ecf6;
-  --hg-ink-body: #a9b2c3;
-  --hg-brand: #97a5ff;
-  --hg-brand-hover: #aab4ff;
-  --hg-brand-soft: rgba(151, 165, 255, 0.16);
-  --hg-tint: #161d2e;
-  --hg-border-blue: #2b3450;
+  --hg-ink-heading: #f8fbff;
+  --hg-ink-body: #bfdbfe;
+  --hg-brand: #93c5fd;
+  --hg-brand-hover: #bfdbfe;
+  --hg-brand-soft: rgba(147, 197, 253, 0.16);
+  --hg-tint: #122b66;
+  --hg-border-blue: #1c3d82;
 }
 
 html {
@@ -65,7 +66,7 @@ h6,
 }
 
 .text-hg-blue-light {
-  color: #97abff !important;
+  color: #93c5fd !important;
 }
 
 .text-hg-ice {
@@ -102,8 +103,8 @@ h6,
   background-color: var(--hg-navy);
   background-image:
     radial-gradient(rgba(147, 197, 253, 0.12) 1px, transparent 1px),
-    radial-gradient(circle at 85% 20%, rgba(85, 105, 255, 0.3) 0%, rgba(85, 105, 255, 0) 50%),
-    linear-gradient(160deg, #00062b 0%, #000c57 55%, #123597 100%);
+    radial-gradient(circle at 85% 20%, rgba(37, 99, 235, 0.35) 0%, rgba(37, 99, 235, 0) 50%),
+    linear-gradient(160deg, #0a1b3d 0%, #10275e 55%, #1c3d82 100%);
   background-size: 24px 24px, 100% 100%, 100% 100%;
 }
 
@@ -177,7 +178,7 @@ h6,
   border: 1px solid var(--hg-border);
   border-radius: 1rem;
   padding: 0.55rem;
-  box-shadow: 0 22px 45px rgba(0, 6, 43, 0.28);
+  box-shadow: 0 22px 45px rgba(10, 27, 61, 0.28);
 }
 
 .hg-search-label {
@@ -216,7 +217,7 @@ h6,
   overflow: hidden;
   background-color: var(--hg-ink-heading);
   border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 25px 50px rgba(0, 6, 43, 0.42);
+  box-shadow: 0 25px 50px rgba(10, 27, 61, 0.42);
 }
 
 @media (max-width: 991.98px) {
@@ -239,7 +240,7 @@ h6,
   background-color: var(--hg-surface-raised);
   border-radius: 0.85rem;
   padding: 0.7rem 0.95rem;
-  box-shadow: 0 12px 28px rgba(0, 6, 43, 0.22);
+  box-shadow: 0 12px 28px rgba(10, 27, 61, 0.22);
   max-width: 245px;
 }
 
@@ -381,7 +382,7 @@ h6,
   position: fixed;
   inset: 0;
   z-index: 1055;
-  background-color: rgba(0, 6, 43, 0.6);
+  background-color: rgba(10, 27, 61, 0.6);
   backdrop-filter: blur(2px);
   overflow-y: auto;
   padding: 1rem;
@@ -398,7 +399,7 @@ h6,
   background-color: var(--hg-surface-raised);
   border-radius: 1rem;
   border: 1px solid var(--hg-border);
-  box-shadow: 0 24px 60px rgba(0, 6, 43, 0.35);
+  box-shadow: 0 24px 60px rgba(10, 27, 61, 0.35);
 }
 
 .hg-max-w-sm {
@@ -465,16 +466,16 @@ h6,
   overflow: hidden;
 }
 
+/* Reduced motion: movement hovers stop (colour transitions remain, so
+   hover/focus/theme state changes still read). Motion utilities live in
+   app.scss under no-preference; there is no global duration hack. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .hg-card:hover,
+  .hg-btn-primary:active {
+    transform: none;
   }
 }
 
@@ -482,19 +483,19 @@ h6,
    Dark mode (navy blue + white brand)
    ============================================================ */
 [data-bs-theme="dark"] {
-  --hg-navy: #081a33;
-  --hg-navy-deep: #06142a;
-  --hg-navy-footer: #040f20;
-  --hg-ink-heading: #eaf2ff;
-  --hg-ink-body: #d7e5f8;
-  --hg-brand: #4d8dff;
-  --hg-brand-hover: #6aa1ff;
-  --hg-brand-soft: #102544;
-  --hg-tint: #0c1f3a;
-  --hg-border-blue: #1f3f6b;
-  --bs-body-color: #d7e5f8;
-  --bs-body-bg: #081a33;
-  --bs-border-color: #1f3f6b;
+  --hg-navy: #10275e;
+  --hg-navy-deep: #0a1b3d;
+  --hg-navy-footer: #0a1b3d;
+  --hg-ink-heading: #f8fbff;
+  --hg-ink-body: #bfdbfe;
+  --hg-brand: #93c5fd;
+  --hg-brand-hover: #bfdbfe;
+  --hg-brand-soft: #122b66;
+  --hg-tint: #122b66;
+  --hg-border-blue: #1c3d82;
+  --bs-body-color: #bfdbfe;
+  --bs-body-bg: #0a1b3d;
+  --bs-border-color: #1c3d82;
   color-scheme: dark;
 }
 
@@ -502,8 +503,8 @@ h6,
 [data-bs-theme="dark"] body,
 html[data-bs-theme="dark"],
 html[data-bs-theme="dark"] body {
-  background-color: #081a33;
-  color: #d7e5f8;
+  background-color: #0a1b3d;
+  color: #bfdbfe;
 }
 
 [data-bs-theme="dark"] .bg-white,
@@ -512,40 +513,40 @@ html[data-bs-theme="dark"] body {
 [data-bs-theme="dark"] .modal-content,
 [data-bs-theme="dark"] .offcanvas,
 [data-bs-theme="dark"] .list-group-item {
-  background-color: #102544 !important;
-  color: #d7e5f8;
-  border-color: #1f3f6b;
+  background-color: #10275e !important;
+  color: #bfdbfe;
+  border-color: #1c3d82;
 }
 
 [data-bs-theme="dark"] .bg-light,
 [data-bs-theme="dark"] .section-blue-tint,
 [data-bs-theme="dark"] .bg-hg-soft {
-  background-color: #0c1f3a !important;
+  background-color: #122b66 !important;
 }
 
 [data-bs-theme="dark"] .text-muted,
 [data-bs-theme="dark"] .text-secondary {
-  color: #a9bfdc !important;
+  color: #bfdbfe !important;
 }
 
 [data-bs-theme="dark"] .form-control,
 [data-bs-theme="dark"] .form-select,
 [data-bs-theme="dark"] .input-group-text {
-  background-color: #0f2342;
-  color: #eaf2ff;
-  border-color: #2a4f82;
+  background-color: #10275e;
+  color: #f8fbff;
+  border-color: #60a5fa;
 }
 
 [data-bs-theme="dark"] .form-control::placeholder {
-  color: #8fa8c8;
+  color: #93c5fd;
 }
 
 [data-bs-theme="dark"] .form-control:focus,
 [data-bs-theme="dark"] .form-select:focus {
-  background-color: #112a4d;
+  background-color: #16306e;
   color: #ffffff;
-  border-color: #4d8dff;
-  box-shadow: 0 0 0 0.2rem rgba(77, 141, 255, 0.2);
+  border-color: #93c5fd;
+  box-shadow: 0 0 0 0.2rem rgba(147, 197, 253, 0.2);
 }
 
 [data-bs-theme="dark"] .border,
@@ -553,53 +554,53 @@ html[data-bs-theme="dark"] body {
 [data-bs-theme="dark"] .border-bottom,
 [data-bs-theme="dark"] .border-start,
 [data-bs-theme="dark"] .border-end {
-  border-color: #1f3f6b !important;
+  border-color: #1c3d82 !important;
 }
 
 [data-bs-theme="dark"] .btn-light {
-  background-color: #eaf2ff;
-  color: #0b2652;
-  border-color: #eaf2ff;
+  background-color: #eff6ff;
+  color: #0a1b3d;
+  border-color: #eff6ff;
 }
 
 [data-bs-theme="dark"] .hg-search-bar {
-  background-color: #102544;
+  background-color: #10275e;
   box-shadow: 0 22px 45px rgba(0, 0, 0, 0.35);
 }
 
 [data-bs-theme="dark"] .hg-search-label {
-  color: #a9bfdc;
+  color: #bfdbfe;
 }
 
 [data-bs-theme="dark"] .hg-search-input {
-  color: #eaf2ff !important;
+  color: #f8fbff !important;
 }
 
 [data-bs-theme="dark"] .hg-search-input::placeholder {
-  color: #8fa8c8;
+  color: #93c5fd;
 }
 
 [data-bs-theme="dark"] .hg-search-divider {
-  background-color: #2a4f82;
+  background-color: #60a5fa;
 }
 
 [data-bs-theme="dark"] .table {
   --bs-table-bg: transparent;
-  --bs-table-color: #d7e5f8;
-  --bs-table-border-color: #1f3f6b;
+  --bs-table-color: #bfdbfe;
+  --bs-table-border-color: #1c3d82;
 }
 
 [data-bs-theme="dark"] a:not(.btn):not(.hg-nav-btn) {
-  color: #8bb6ff;
+  color: #93c5fd;
 }
 
 [data-bs-theme="dark"] .footer-navy {
-  background-color: #040f20;
+  background-color: #0a1b3d;
 }
 
 [data-bs-theme="dark"] .hero-blue-canvas {
   background-image:
     radial-gradient(rgba(147, 197, 253, 0.10) 1px, transparent 1px),
-    radial-gradient(circle at 85% 20%, rgba(77, 141, 255, 0.20) 0%, rgba(37, 99, 235, 0) 50%),
-    linear-gradient(160deg, #06142a 0%, #0a2245 55%, #102f5e 100%);
+    radial-gradient(circle at 85% 20%, rgba(147, 197, 253, 0.20) 0%, rgba(37, 99, 235, 0) 50%),
+    linear-gradient(160deg, #0a1b3d 0%, #10275e 55%, #16306e 100%);
 }

@@ -4,6 +4,7 @@ import BrandMark from '../../components/BrandMark'
 import ThemeToggle from '../../components/ThemeToggle'
 import AccountMenu from '../../components/portals/AccountMenu'
 import Icon from '../../components/common/Icon'
+import CommandPalette from '../../components/CommandPalette'
 import { useAuth } from '../../context/AuthContext'
 import { navFromRegistry, navTarget } from '../../portals/navFromRegistry'
 
@@ -202,7 +203,7 @@ export default function ProviderShell({ basePath, portalLabel, entries, banner }
             aria-label={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             title={desktopCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            <Icon name={desktopCollapsed && !tabletExpanded ? 'chevron-right' : 'chevron-left'} />
+            <Icon name="chevron-left" className="hg-provider-collapse-chevron" />
           </button>
 
           {drawerOpen && (
@@ -277,6 +278,7 @@ export default function ProviderShell({ basePath, portalLabel, entries, banner }
           </div>
 
           <div className="hg-provider-topbar-actions">
+            <CommandPalette entries={entries} basePath={basePath} />
             <ThemeToggle />
             <AccountMenu currentBasePath={basePath} description="Service Provider" />
           </div>
@@ -306,7 +308,9 @@ export default function ProviderShell({ basePath, portalLabel, entries, banner }
           </div>
 
           <div className="hg-provider-body">
-            <Outlet />
+            <div key={location.pathname} className="hg-route-enter">
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>

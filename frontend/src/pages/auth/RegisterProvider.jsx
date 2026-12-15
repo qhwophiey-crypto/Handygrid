@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { authService } from '../../services/authService'
 import { retryAfterSeconds, useAttemptCooldown } from '../../features/auth/authLimits'
 import {
@@ -7,17 +7,34 @@ import {
   toRegisterPayload,
   validateAccountForm,
 } from '../../features/auth/accountForm'
-import AccountFields from '../../features/auth/AccountFields'
 import ErrorSummary from '../../components/forms/ErrorSummary'
 import SubmitButton from '../../components/forms/SubmitButton'
+import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
+import AuthStepProgress from './AuthStepProgress'
+import {
+  ContactFields,
+  NameFields,
+  PasswordStepFields,
+} from './RegisterAccountSteps'
 
 /**
- * Provider registration (flow 1): step 1 the SAME account step, step 2 the
- * provider basics (type, display name, business name for BUSINESS, headline,
- * years of experience) with its own kente-gold accent and copy. No document
- * upload — that belongs to provider verification, and this flow ends at its
- * hand-off. The whole wizard submits once: account + provider basics ride
- * together (B-1 provider extension, api-needs).
+ * Provider registration (flow 1) as the v5 stepped wizard inside the same
+ * card (mirroring the customer screen and sign-in): Role (the persistent
+ * segmented control) → Name → Email + Phone → Your craft (provider type,
+ * display name, business name for BUSINESS, headline, years of experience)
+ * → Password (+ consent) → submit. The craft step keeps its own accent and
+ * copy; no document upload — that belongs to provider verification, and this
+ * flow ends at its hand-off. The whole wizard submits once: account +
+ * provider basics ride together (B-1 provider extension, api-needs), with
+ * the production payload keys unchanged. Continue validates only the
+ * current step (production messages, filtered); the final submit
+ * revalidates everything and jumps to the first invalid step. Server
+ * errors split back onto the step that owns each field.
+ *
+ * The segmented control navigates to the sibling customer route carrying
+ * the typed account + provider forms in router state (never the URL), so
+ * switching Provider/Customer mid-signup loses nothing typed. The wizard
+ * restarts at step 1 on the other route.
  */
 
 const PROVIDER_TYPES = [
@@ -78,11 +95,70 @@ function validateProviderForm(form) {
   return { fieldErrors, list }
 }
 
+// Fields owned by each wizard step (1-based; step 1 is the role, step 4 the
+// provider craft basics, step 5 password + consent).
+const STEP_FIELDS = [
+  [],
+  ['firstName', 'lastName'],
+  ['email', 'phone'],
+  ['providerType', 'displayName', 'businessName', 'headline', 'yearsOfExperience'],
+  ['password', 'confirmPassword', 'consent'],
+]
+const TOTAL_STEPS = STEP_FIELDS.length
+const CRAFT_STEP = 4
+const FIELD_STEP = Object.fromEntries(
+  STEP_FIELDS.flatMap((fields, index) =>
+    fields.map((field) => [field, index + 1]),
+  ),
+)
+
+/**
+ * First step that owns an errored field (unknown fields fall to the last
+ * step so the summary still shows next to the submit).
+ * @param {{ field: string }[]} list
+ * @returns {number | null}
+ */
+function firstInvalidStep(list) {
+  if (list.length === 0) return null
+  return Math.min(
+    ...list.map((entry) => FIELD_STEP[entry.field] ?? TOTAL_STEPS),
+  )
+}
+
+/**
+ * The current account step's slice of the production account validation —
+ * same messages and target ids, filtered to the fields this step owns.
+ * @param {import('../../features/auth/accountForm').AccountForm} form
+ * @param {number} step 1-based wizard step.
+ */
+function scopedAccountErrors(form, step) {
+  const { fieldErrors, list } = validateAccountForm(form, 'reg-pro')
+  const owned = new Set(STEP_FIELDS[step - 1])
+  const scopedErrors = {}
+  const scopedList = []
+  for (const entry of list) {
+    if (owned.has(entry.field)) {
+      scopedErrors[entry.field] = entry.message
+      scopedList.push(entry)
+    }
+  }
+  return { fieldErrors: scopedErrors, list: scopedList }
+}
+
 export default function RegisterProvider() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [step, setStep] = useState(1)
-  const [account, setAccount] = useState(emptyAccountForm())
-  const [provider, setProvider] = useState(emptyProviderForm())
+  // A sibling-route switch arrives with the other screen's typed forms in
+  // router state (see Register.jsx).
+  const [account, setAccount] = useState(() => ({
+    ...emptyAccountForm(),
+    ...(location.state?.accountForm ?? {}),
+  }))
+  const [provider, setProvider] = useState(() => ({
+    ...emptyProviderForm(),
+    ...(location.state?.providerForm ?? {}),
+  }))
   const [accountErrors, setAccountErrors] = useState({})
   const [providerErrors, setProviderErrors] = useState({})
   const [summaryErrors, setSummaryErrors] = useState([])
@@ -90,6 +166,20 @@ export default function RegisterProvider() {
   const [emailTaken, setEmailTaken] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const cooldown = useAttemptCooldown()
+  const disabled = submitting || cooldown.active
+  const isFinalStep = step === TOTAL_STEPS
+
+  /**
+   * Segmented intent: choosing Customer navigates to the sibling register
+   * route, carrying the typed forms in router state (never the URL).
+   * @param {'customer' | 'provider'} next
+   */
+  function handleIntentChange(next) {
+    if (next !== 'customer') return
+    navigate('/auth/register', {
+      state: { accountForm: account, providerForm: provider },
+    })
+  }
 
   /**
    * @param {string} field
@@ -105,9 +195,17 @@ export default function RegisterProvider() {
     }
   }
 
+  function handleBack() {
+    setSummaryErrors([])
+    setStep((current) => Math.max(1, current - 1))
+  }
+
   /**
-   * One submit path routed by the current step: step 1 validates the account
-   * and advances; step 2 validates the provider basics and submits.
+   * One submit path routed by the current step: Continue validates the
+   * step's own fields (account steps via accountForm.js, the craft step via
+   * validateProviderForm) and advances; the final submit revalidates the
+   * account and the craft basics, jumps to the first invalid step on any
+   * error, and only then calls the API once.
    * @param {React.FormEvent<HTMLFormElement>} event
    */
   function handleSubmit(event) {
@@ -116,25 +214,41 @@ export default function RegisterProvider() {
     setFormError(null)
     setEmailTaken(false)
 
-    if (step === 1) {
-      const { fieldErrors: errors, list } = validateAccountForm(account, 'reg-pro')
-      setAccountErrors(errors)
-      setSummaryErrors(list)
-      if (list.length === 0) {
-        setSummaryErrors([])
-        setStep(2)
+    if (!isFinalStep) {
+      if (step === CRAFT_STEP) {
+        const { fieldErrors: errors, list } = validateProviderForm(provider)
+        setProviderErrors(errors)
+        setSummaryErrors(list)
+        if (list.length === 0) {
+          setStep((current) => current + 1)
+        }
+        return
+      }
+      const scoped = scopedAccountErrors(account, step)
+      setAccountErrors(scoped.fieldErrors)
+      setSummaryErrors(scoped.list)
+      if (scoped.list.length === 0) {
+        setStep((current) => current + 1)
       }
       return
     }
 
-    const { fieldErrors: providerFieldErrors, list: providerList } = validateProviderForm(
-      provider,
+    const accountResult = validateAccountForm(account, 'reg-pro')
+    const providerResult = validateProviderForm(provider)
+    setAccountErrors(accountResult.fieldErrors)
+    setProviderErrors(providerResult.fieldErrors)
+    const combined = [...accountResult.list, ...providerResult.list].sort(
+      (a, b) =>
+        (FIELD_STEP[a.field] ?? TOTAL_STEPS) -
+        (FIELD_STEP[b.field] ?? TOTAL_STEPS),
     )
-    setProviderErrors(providerFieldErrors)
-    setSummaryErrors(providerList)
-    if (providerList.length === 0) {
-      void submitRegistration()
+    setSummaryErrors(combined)
+    if (combined.length > 0) {
+      const invalidStep = firstInvalidStep(combined)
+      if (invalidStep) setStep(invalidStep)
+      return
     }
+    void submitRegistration()
   }
 
   async function submitRegistration() {
@@ -161,8 +275,8 @@ export default function RegisterProvider() {
         setFormError(null)
         cooldown.start(retryAfterSeconds(error))
       } else if (error.status === 409) {
-        // The email collision belongs to the account step.
-        setStep(1)
+        // The email collision belongs to the contact step.
+        setStep(FIELD_STEP.email)
         setEmailTaken(true)
         setAccountErrors({ email: 'This email already has an account.' })
         setSummaryErrors([
@@ -196,10 +310,11 @@ export default function RegisterProvider() {
             targetId: `${isAccount ? 'reg-pro' : 'pro'}-${fieldError.field}`,
           })
         }
-        if (Object.keys(mappedAccount).length > 0) setStep(1)
         setAccountErrors((current) => ({ ...current, ...mappedAccount }))
         setProviderErrors((current) => ({ ...current, ...mappedProvider }))
         setSummaryErrors(summary)
+        const invalidStep = firstInvalidStep(summary)
+        if (invalidStep) setStep(invalidStep)
       } else {
         setFormError(error.message)
       }
@@ -207,8 +322,6 @@ export default function RegisterProvider() {
       setSubmitting(false)
     }
   }
-
-  const disabled = submitting || cooldown.active
 
   return (
     <div className="hg-login-card mx-auto hg-provider-accent" style={{ maxWidth: '30rem' }}>
@@ -225,30 +338,9 @@ export default function RegisterProvider() {
       <p className="mb-4" style={{ color: 'var(--hg-fg-muted)' }}>
         Set up your account, then describe your craft. We&apos;ll verify your
         email, and our team reviews your profile before it goes live.
-
       </p>
 
-      {/* Step indicator (ui-spec §2 provider): position + both labels. */}
-      <ol
-        className="hg-step-indicator d-flex gap-2 list-unstyled mb-4"
-        aria-label="Registration steps"
-      >
-        <li
-          className={step === 1 ? 'hg-step hg-step-current' : 'hg-step hg-step-done'}
-          aria-current={step === 1 ? 'step' : undefined}
-        >
-          <span className="hg-step-number hg-numeric" aria-hidden="true">
-            {step === 1 ? '1' : '✓'}
-          </span>
-          <span>Your account</span>
-        </li>
-        <li className={step === 2 ? 'hg-step hg-step-current' : 'hg-step'}>
-          <span className="hg-step-number hg-numeric" aria-hidden="true">
-            2
-          </span>
-          <span>Your craft</span>
-        </li>
-      </ol>
+      <AuthStepProgress currentStep={step} totalSteps={TOTAL_STEPS} />
 
       <ErrorSummary errors={summaryErrors} />
 
@@ -266,39 +358,43 @@ export default function RegisterProvider() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate>
-        {step === 1 ? (
-          <div className="hg-auth-stagger hg-step-panel" key="step-1">
-            <div className="hg-auth-enter">
-              <AccountFields
-                form={account}
-                errors={accountErrors}
-                onChange={handleAccountChange}
-                idPrefix="reg-pro"
-                disabled={disabled}
-                emailTaken={emailTaken}
-                showChecklist={account.password.length > 0}
-              />
-            </div>
-            <div className="hg-auth-enter hg-auth-submit d-flex gap-2">
-              <SubmitButton
-                variant="accent"
-                loading={submitting}
-                disabled={cooldown.active}
-              >
-                Continue
-              </SubmitButton>
-              <Link
-                to="/auth/register"
-                className="btn btn-outline-primary hg-submit"
-                style={{ color: 'var(--hg-fg)' }}
-              >
-                Back
-              </Link>
-            </div>
+      <form onSubmit={handleSubmit} noValidate className="hg-auth-stagger">
+        <div className="hg-auth-enter">
+          <AuthIntentSegmentedControl
+            value="provider"
+            onChange={handleIntentChange}
+            ariaLabel="I am joining as"
+            disabled={disabled}
+          />
+        </div>
+
+        {step === 2 ? (
+          <div className="hg-auth-enter hg-step-panel" key="step-2">
+            <NameFields
+              form={account}
+              errors={accountErrors}
+              onChange={handleAccountChange}
+              idPrefix="reg-pro"
+              disabled={disabled}
+            />
           </div>
-        ) : (
-          <div className="hg-auth-stagger hg-step-panel" key="step-2">
+        ) : null}
+
+        {step === 3 ? (
+          <div className="hg-auth-enter hg-step-panel" key="step-3">
+            <ContactFields
+              form={account}
+              errors={accountErrors}
+              onChange={handleAccountChange}
+              idPrefix="reg-pro"
+              disabled={disabled}
+              emailTaken={emailTaken}
+            />
+          </div>
+        ) : null}
+
+        {step === CRAFT_STEP ? (
+          <div className="hg-auth-stagger hg-step-panel" key="step-4">
             <div className="hg-auth-enter d-grid gap-2">
               <span className="fw-semibold" id="pro-providerType-label">
                 Provider type
@@ -345,7 +441,6 @@ export default function RegisterProvider() {
                 id="pro-displayName"
                 name="displayName"
                 className={`form-control${providerErrors.displayName ? ' is-invalid' : ''}`}
-               
                 autoComplete="organization"
                 value={provider.displayName}
                 onChange={(event) =>
@@ -374,7 +469,6 @@ export default function RegisterProvider() {
                   id="pro-businessName"
                   name="businessName"
                   className={`form-control${providerErrors.businessName ? ' is-invalid' : ''}`}
-                 
                   value={provider.businessName}
                   onChange={(event) =>
                     setProvider((p) => ({ ...p, businessName: event.target.value }))
@@ -402,7 +496,6 @@ export default function RegisterProvider() {
                 id="pro-headline"
                 name="headline"
                 className={`form-control${providerErrors.headline ? ' is-invalid' : ''}`}
-               
                 value={provider.headline}
                 onChange={(event) =>
                   setProvider((p) => ({ ...p, headline: event.target.value }))
@@ -433,7 +526,6 @@ export default function RegisterProvider() {
                 step={1}
                 inputMode="numeric"
                 className={`form-control${providerErrors.yearsOfExperience ? ' is-invalid' : ''}`}
-               
                 value={provider.yearsOfExperience}
                 onChange={(event) =>
                   setProvider((p) => ({ ...p, yearsOfExperience: event.target.value }))
@@ -457,23 +549,42 @@ export default function RegisterProvider() {
                 <div className="form-text">An honest number. Customers care.</div>
               )}
             </div>
-
-            <div className="hg-auth-enter d-flex gap-2 pt-4">
-              <button
-                type="button"
-                className="btn btn-outline-primary hg-submit"
-                style={{ color: 'var(--hg-fg)' }}
-                onClick={() => setStep(1)}
-                disabled={disabled}
-              >
-                Back
-              </button>
-              <SubmitButton variant="accent" loading={submitting} disabled={cooldown.active}>
-                {submitting ? 'Creating your account…' : 'Create provider account'}
-              </SubmitButton>
-            </div>
           </div>
-        )}
+        ) : null}
+
+        {step === TOTAL_STEPS ? (
+          <div className="hg-auth-enter hg-step-panel" key={`step-${TOTAL_STEPS}`}>
+            <PasswordStepFields
+              form={account}
+              errors={accountErrors}
+              onChange={handleAccountChange}
+              idPrefix="reg-pro"
+              disabled={disabled}
+              showChecklist={account.password.length > 0}
+            />
+          </div>
+        ) : null}
+
+        <div className="hg-auth-enter d-flex gap-2 pt-4">
+          {step > 1 ? (
+            <button
+              type="button"
+              className="btn btn-outline-primary hg-submit"
+              style={{ color: 'var(--hg-fg)' }}
+              onClick={handleBack}
+              disabled={disabled}
+            >
+              Back
+            </button>
+          ) : null}
+          <SubmitButton variant="accent" loading={submitting} disabled={cooldown.active}>
+            {isFinalStep
+              ? submitting
+                ? 'Creating your account…'
+                : 'Create provider account'
+              : 'Continue'}
+          </SubmitButton>
+        </div>
       </form>
 
       <div className="pt-3" style={{ color: 'var(--hg-fg-muted)' }}>

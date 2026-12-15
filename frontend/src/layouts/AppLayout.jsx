@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { brand, appVersion } from '../app/brand'
 import BrandMark from '../components/BrandMark'
+import Icon from '../components/common/Icon'
 import ThemeToggle from '../components/ThemeToggle'
 
 /**
@@ -10,6 +12,10 @@ import ThemeToggle from '../components/ThemeToggle'
  *
  * The admin and provider portals own the full viewport (their shells fix
  * a sidebar and a topbar), so they render without this chrome.
+ *
+ * v5 port: public pages get a mobile hamburger + slide-down drawer and
+ * the full footer; the content wrapper is keyed by pathname so each
+ * route change plays the rise/fade entrance (.hg-route-enter).
  */
 const PUBLIC_NAV_LINKS = [
   { to: '/', label: 'Home', end: true },
@@ -20,8 +26,40 @@ const PUBLIC_NAV_LINKS = [
   { to: '/contact', label: 'Contact' },
 ]
 
+const FOOTER_COLUMNS = [
+  {
+    heading: 'Marketplace',
+    ariaLabel: 'Marketplace',
+    links: [
+      { to: '/', label: 'Home' },
+      { to: '/services', label: 'Browse Services' },
+      { to: '/how-it-works', label: 'How It Works' },
+      { to: '/for-providers', label: 'For Providers' },
+      { to: '/contact', label: 'Contact' },
+    ],
+  },
+  {
+    heading: 'Account',
+    ariaLabel: 'Account',
+    links: [
+      { to: '/auth/login', label: 'Sign in' },
+      { to: '/auth/register', label: 'Create account' },
+    ],
+  },
+  {
+    heading: 'Company',
+    ariaLabel: 'Company',
+    links: [
+      { to: '/about', label: 'About' },
+      { to: '/terms', label: 'Terms' },
+      { to: '/privacy', label: 'Privacy' },
+    ],
+  },
+]
+
 export default function AppLayout() {
   const { pathname } = useLocation()
+  const [menuOpen, setMenuOpen] = useState(false)
   const isFullViewportPortal =
     pathname === '/admin' ||
     pathname.startsWith('/admin/') ||
@@ -32,6 +70,20 @@ export default function AppLayout() {
   const isPublicPath = !['/app', '/provider', '/admin', '/auth'].some(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   )
+
+  // The drawer never survives a navigation.
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [menuOpen])
 
   if (isFullViewportPortal) {
     return (
@@ -68,7 +120,7 @@ export default function AppLayout() {
               {brand.name}
             </span>
           </a>
-          <div className="d-flex align-items-center gap-3">
+          <div className="d-flex align-items-center gap-2 gap-lg-3">
             {isPublicPath && (
               <>
                 <nav className="d-none d-lg-flex align-items-center gap-3" aria-label="Public">
@@ -86,29 +138,133 @@ export default function AppLayout() {
                     </NavLink>
                   ))}
                 </nav>
-                <Link to="/auth/login" className="btn btn-sm btn-outline-primary d-none d-md-inline-flex">
+                <Link to="/auth/login" className="btn btn-sm btn-outline-primary">
                   Sign in
                 </Link>
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary d-lg-none"
+                  aria-label="Toggle navigation menu"
+                  aria-expanded={menuOpen}
+                  aria-controls="hg-public-mobile-nav"
+                  onClick={() => setMenuOpen((open) => !open)}
+                >
+                  <Icon name={menuOpen ? 'x' : 'list'} />
+                </button>
               </>
             )}
             <ThemeToggle />
           </div>
         </div>
+        {isPublicPath && menuOpen && (
+          <nav
+            id="hg-public-mobile-nav"
+            aria-label="Public mobile"
+            className="d-lg-none border-top hg-mobile-nav"
+          >
+            <div className="container py-2">
+              <ul className="list-unstyled mb-0 d-flex flex-column">
+                {PUBLIC_NAV_LINKS.map((link) => (
+                  <li key={link.to}>
+                    <NavLink
+                      to={link.to}
+                      end={link.end}
+                      onClick={() => setMenuOpen(false)}
+                      className={({ isActive }) =>
+                        `d-flex align-items-center text-decoration-none py-2 fw-semibold${isActive ? ' text-hg-blue' : ''}`
+                      }
+                      style={({ isActive }) => (isActive ? undefined : { color: 'var(--hg-fg)' })}
+                    >
+                      {link.label}
+                    </NavLink>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </nav>
+        )}
       </header>
       {/* Not a main: the portal shells and the Foundation page own their
           one <main id="main"> each — the skip link lands past the portal nav
-          (axe landmark rules, PR #9). */}
-      <div className="container py-5 flex-grow-1">
+          (axe landmark rules, PR #9). Keyed by pathname: each route change
+          remounts this wrapper and plays the rise/fade entrance. */}
+      <div key={pathname} className="container py-5 flex-grow-1 hg-route-enter">
         <Outlet />
       </div>
       <footer className="border-top">
-        <div className="container py-3 d-flex flex-wrap justify-content-between gap-2">
-          <span style={{ color: 'var(--hg-fg-muted)' }}>
-            {brand.name}. {brand.tagline}
-          </span>
-          <span className="hg-numeric" style={{ color: 'var(--hg-fg-muted)' }}>
-            v{appVersion}
-          </span>
+        <div className="container py-5">
+          <div className="row g-4">
+            <div className="col-12 col-md-6 col-lg-4">
+              <span className="d-inline-flex align-items-center gap-2">
+                <BrandMark size={30} />
+                <span
+                  className="fw-semibold"
+                  style={{
+                    fontFamily: 'var(--hg-font-display)',
+                    fontSize: 'var(--hg-text-lg)',
+                    letterSpacing: 'var(--hg-tracking-tight)',
+                    color: 'var(--hg-fg)',
+                  }}
+                >
+                  {brand.name}
+                </span>
+              </span>
+              <p className="small mt-3 mb-2" style={{ color: 'var(--hg-fg-muted)' }}>
+                {brand.tagline} {brand.description}
+              </p>
+              <p className="small mb-0" style={{ color: 'var(--hg-fg-muted)' }}>
+                Based in Takoradi, Ghana — serving Sekondi-Takoradi and beyond.
+              </p>
+            </div>
+            {FOOTER_COLUMNS.map((column) => (
+              <nav
+                key={column.heading}
+                className="col-6 col-md-3 col-lg-2"
+                aria-label={column.ariaLabel}
+              >
+                <h3 className="h6 fw-semibold mb-3" style={{ color: 'var(--hg-fg)' }}>
+                  {column.heading}
+                </h3>
+                <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
+                  {column.links.map((link) => (
+                    <li key={link.to}>
+                      <Link
+                        to={link.to}
+                        className="small text-decoration-none fw-medium"
+                        style={{ color: 'var(--hg-fg-muted)' }}
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+          <div className="border-top mt-4 pt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <span className="small" style={{ color: 'var(--hg-fg-muted)' }}>
+              © 2026 HANDY GRID · Takoradi, Ghana
+            </span>
+            <span className="d-inline-flex align-items-center gap-3">
+              <Link
+                to="/terms"
+                className="small text-decoration-none fw-medium"
+                style={{ color: 'var(--hg-fg-muted)' }}
+              >
+                Terms
+              </Link>
+              <Link
+                to="/privacy"
+                className="small text-decoration-none fw-medium"
+                style={{ color: 'var(--hg-fg-muted)' }}
+              >
+                Privacy
+              </Link>
+              <span className="hg-numeric small" style={{ color: 'var(--hg-fg-muted)' }}>
+                v{appVersion}
+              </span>
+            </span>
+          </div>
         </div>
       </footer>
     </div>

@@ -108,7 +108,7 @@ export function HeroSection({
 
               <div className="hg-escrow-badge d-flex align-items-center gap-3">
                 <div className="hg-escrow-icon">
-                  <Shield size={16} fill="#5569FF" aria-hidden="true" />
+                  <Shield size={16} fill="currentColor" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="font-display small fw-semibold text-hg-navy mb-0 lh-sm">

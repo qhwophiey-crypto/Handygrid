@@ -35,6 +35,21 @@ export function FeaturedProvidersSection({
     searchQuery.trim() !== '' ||
     selectedLocation !== DEFAULT_LOCALITY;
 
+  // Spotlight hover (app.scss .hg-spot): track the pointer on the card
+  // and publish it as --spot-x / --spot-y for the radial glow.
+  function handleSpotMove(event) {
+    const card = event.currentTarget;
+    const bounds = card.getBoundingClientRect();
+    card.style.setProperty(
+      '--spot-x',
+      `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
+    );
+    card.style.setProperty(
+      '--spot-y',
+      `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
+    );
+  }
+
   return (
     <section id="providers" className="section-blue-tint py-5 border-top border-bottom border-hg-blue">
       <div className="container-xl px-3 px-lg-4 py-lg-4">
@@ -115,7 +130,10 @@ export function FeaturedProvidersSection({
           <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-4">
             {providers.map((provider) => (
               <div key={provider.id} className="col">
-                <article className="hg-card h-100 overflow-hidden d-flex flex-column justify-content-between">
+                <article
+                  className="hg-card hg-spot h-100 overflow-hidden d-flex flex-column justify-content-between"
+                  onMouseMove={handleSpotMove}
+                >
                   <div>
                     <div className="hg-provider-photo-wrap">
                       <ResilientImage
@@ -132,7 +150,7 @@ export function FeaturedProvidersSection({
                           {provider.category}
                         </span>
                         <span className="d-inline-flex align-items-center gap-1 flex-shrink-0 text-hg-navy fw-semibold tabular-nums">
-                          <Star size={14} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />
+                          <Star size={14} fill="var(--hg-primary)" color="var(--hg-primary)" aria-hidden="true" />
                           <span>{provider.rating.toFixed(1)}</span>
                           <span className="fw-normal text-secondary">
                             ({provider.reviewCount})

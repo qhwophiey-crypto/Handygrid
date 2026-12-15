@@ -20,6 +20,9 @@ export default function TermsOfService() {
       >
         Terms of Service
       </h1>
+      <p className="text-muted mb-0">
+        Handy Grid · Anaji, Takoradi, Western Region, Ghana · Governed by the laws of Ghana
+      </p>
 
       <article className="prose" style={{ lineHeight: '1.7' }}>
         <section id="using-handy-grid">
@@ -55,7 +58,8 @@ export default function TermsOfService() {
           <p>
             Keep your login credentials confidential; you're responsible for
             everything done through your account. Tell us right away at
-            <code>support@handygrid.com</code> if you suspect someone else
+            <code>support@handygrid.com</code> or by phone on{' '}
+            <code>+233 31 202 0142</code> if you suspect someone else
             accessed it. We never ask for your password, and session
             credentials are held only while you're signed in.
           </p>
@@ -127,7 +131,7 @@ export default function TermsOfService() {
             Customer's location, remotely, or a mix), and the areas you serve.
           </p>
           <p>
-            Prices on Handy Grid are fixed prices. Each option must state
+            Prices on Handy Grid are fixed prices in Ghana cedis (GHS). Each option must state
             clearly what's included, the unit (such as per session, per event,
             or per batch), and expected duration where relevant. Handy Grid
             doesn't support hourly, range, or quote-only pricing right now; if
@@ -201,7 +205,9 @@ export default function TermsOfService() {
             stated otherwise.
           </p>
           <p>
-            Customers pay through Paystack. Handy Grid doesn't receive or store
+            Customers pay through Paystack (Ghana), by card or mobile money,
+            including MTN MoMo and Telecel Cash where Paystack offers them.
+            Handy Grid doesn't receive or store
             card numbers or mobile-money credentials; payment, refund, and
             chargeback processing follows Paystack's terms.
           </p>
@@ -424,7 +430,8 @@ export default function TermsOfService() {
             If a dispute arises from or in connection with these Terms or
             Handy Grid, both sides will first try to resolve it in good faith
             within 30 days of a written complaint. If it isn't resolved, it
-            will be settled by the courts of Ghana sitting in Accra, though
+            will be settled by the courts of Ghana sitting in Takoradi, in the
+            Western Region, though
             either side may still seek urgent interim relief where the law
             allows.
           </p>
@@ -437,8 +444,10 @@ export default function TermsOfService() {
             accept them, close your account before they take effect.
           </p>
           <p>
-            Questions and complaints go to <code>support@handygrid.com</code>,
-            Handy Grid (Accra, Ghana), or our in-platform support channel. The
+            Questions and complaints go to <code>support@handygrid.com</code> or{' '}
+            <code>+233 31 202 0142</code>, or write to Handy Grid, Anaji,
+            Takoradi, Western Region, Ghana, or use our in-platform support
+            channel. The
             latest version of these Terms is always available in your account.
           </p>
         </section>

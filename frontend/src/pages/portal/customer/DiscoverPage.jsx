@@ -14,6 +14,22 @@ import {
   sortOptions,
 } from '../../../utils/listingQuery'
 import { formatPrice } from '../../../utils/format'
+import useCountUp from '../../../hooks/useCountUp'
+
+// Spotlight hover (app.scss .hg-spot): publish the pointer position on
+// the card as --spot-x / --spot-y for the radial glow.
+function handleSpotMove(event) {
+  const card = event.currentTarget
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty(
+    '--spot-x',
+    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
+  )
+  card.style.setProperty(
+    '--spot-y',
+    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
+  )
+}
 
 const PAGE_SIZE = 6
 const EMPTY_FILTERS = {
@@ -30,7 +46,10 @@ function CatalogListingCard({ listing, categories }) {
   const category = categories.find((item) => item.slug === listing.categorySlug)
 
   return (
-    <article className="hg-card h-100 overflow-hidden d-flex flex-column">
+    <article
+      className="hg-card hg-spot h-100 overflow-hidden d-flex flex-column"
+      onMouseMove={handleSpotMove}
+    >
       <div className="ratio ratio-16x9 overflow-hidden">
         {category?.image ? (
           <img
@@ -163,6 +182,9 @@ export default function DiscoverPage() {
       controller.abort()
     }
   }, [filters, page, retryCount])
+
+  // Count-up on the results total (reduced motion: final value at once).
+  const displayedTotal = useCountUp(status === 'ready' ? results.total : 0)
 
   if (!user) return null
 
@@ -330,7 +352,9 @@ export default function DiscoverPage() {
             <h2 id="discovery-results-heading" className="h4 mb-1">Explore services</h2>
             {status === 'ready' && (
               <p className="small text-muted mb-0" role="status">
-                {results.total} sample {results.total === 1 ? 'service' : 'services'} found
+                <span aria-hidden="true">{displayedTotal} </span>
+                <span className="visually-hidden">{results.total} </span>
+                sample {results.total === 1 ? 'service' : 'services'} found
               </p>
             )}
           </div>
@@ -340,7 +364,16 @@ export default function DiscoverPage() {
         </div>
 
         {status === 'loading' && (
-          <p role="status" aria-busy="true">Loading services…</p>
+          <>
+            <p role="status" aria-busy="true">Loading services…</p>
+            <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" aria-hidden="true">
+              {[0, 1, 2].map((index) => (
+                <div className="col" key={index}>
+                  <div className="hg-card hg-skeleton-shimmer" style={{ minHeight: '12rem' }} />
+                </div>
+              ))}
+            </div>
+          </>
         )}
         {status === 'error' && (
           <div className="state-panel" role="alert">

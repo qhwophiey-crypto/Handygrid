@@ -4,6 +4,23 @@ import Icon from '../../components/common/Icon'
 import usePageMeta from '../../hooks/usePageMeta'
 import { fetchCategories, searchServices } from '../../services/catalogService'
 import { formatPrice } from '../../utils/format'
+import useCountUp from '../../hooks/useCountUp'
+import Reveal from '../../components/Reveal.jsx'
+
+// Spotlight hover (app.scss .hg-spot): publish the pointer position on
+// the card as --spot-x / --spot-y for the radial glow.
+function handleSpotMove(event) {
+  const card = event.currentTarget
+  const bounds = card.getBoundingClientRect()
+  card.style.setProperty(
+    '--spot-x',
+    `${(((event.clientX - bounds.left) / bounds.width) * 100).toFixed(1)}%`,
+  )
+  card.style.setProperty(
+    '--spot-y',
+    `${(((event.clientY - bounds.top) / bounds.height) * 100).toFixed(1)}%`,
+  )
+}
 
 const PAGE_SIZE = 12
 
@@ -12,7 +29,10 @@ function ListingCard({ listing, categories }) {
   const areaAndLocation = [listing.area, listing.location].filter(Boolean).join(', ')
 
   return (
-    <article className="hg-card h-100 overflow-hidden d-flex flex-column">
+    <article
+      className="hg-card hg-spot h-100 overflow-hidden d-flex flex-column"
+      onMouseMove={handleSpotMove}
+    >
       <div className="p-3 d-flex flex-column flex-grow-1">
         <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
           <span className="small text-muted">{category?.name || 'Service'}</span>
@@ -146,6 +166,8 @@ export default function PublicBrowsePage() {
 
   const totalPages = Math.max(1, Math.ceil((results.total || 0) / PAGE_SIZE))
   const hasActiveParams = Boolean(q || location || category)
+  // Count-up on the results total (reduced motion: final value at once).
+  const displayedTotal = useCountUp(status === 'ready' ? results.total || 0 : 0)
 
   return (
     <div className="d-grid gap-4">
@@ -230,13 +252,16 @@ export default function PublicBrowsePage() {
         )}
       </section>
 
+      <Reveal>
       <section aria-labelledby="public-results-heading">
         <div className="d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
           <div>
             <h2 id="public-results-heading" className="h4 mb-1">Explore services</h2>
             {status === 'ready' && (
               <p className="small text-muted mb-0" role="status">
-                {results.total} {results.total === 1 ? 'service' : 'services'} found
+                <span aria-hidden="true">{displayedTotal} </span>
+                <span className="visually-hidden">{results.total} </span>
+                {results.total === 1 ? 'service' : 'services'} found
               </p>
             )}
           </div>
@@ -246,7 +271,23 @@ export default function PublicBrowsePage() {
         </div>
 
         {status === 'loading' && (
-          <p role="status" aria-busy="true">Loading services…</p>
+          <>
+            <p role="status" aria-busy="true">Loading services…</p>
+            <div className="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3" aria-hidden="true">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <div className="col" key={index}>
+                  <div className="hg-card overflow-hidden">
+                    <div className="hg-skeleton-shimmer" style={{ height: '7.5rem' }} />
+                    <div className="p-3">
+                      <div className="hg-skeleton-shimmer rounded mb-2" style={{ height: '1rem', width: '60%' }} />
+                      <div className="hg-skeleton-shimmer rounded mb-2" style={{ height: '1rem', width: '85%' }} />
+                      <div className="hg-skeleton-shimmer rounded" style={{ height: '1rem', width: '40%' }} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
         )}
         {status === 'error' && (
           <div className="state-panel" role="alert">
@@ -307,6 +348,7 @@ export default function PublicBrowsePage() {
           </>
         )}
       </section>
+      </Reveal>
     </div>
   )
 }

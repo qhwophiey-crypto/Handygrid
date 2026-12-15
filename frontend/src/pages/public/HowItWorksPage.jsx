@@ -1,5 +1,6 @@
 import usePageMeta from '../../hooks/usePageMeta'
 import HowItWorksSection from '../../components/marketplace/HowItWorksSection.jsx'
+import Reveal from '../../components/Reveal.jsx'
 
 export default function HowItWorksPage() {
   usePageMeta({
@@ -20,7 +21,9 @@ export default function HowItWorksPage() {
           </h1>
         </div>
       </section>
-      <HowItWorksSection standalone />
+      <Reveal>
+        <HowItWorksSection standalone />
+      </Reveal>
     </>
   )
 }

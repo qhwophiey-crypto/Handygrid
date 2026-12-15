@@ -300,7 +300,7 @@ export function ProviderProfileModal({
             </span>
             <span>·</span>
             <span className="d-inline-flex align-items-center gap-1 text-hg-navy fw-semibold">
-              <Star size={14} fill="#fbbf24" color="#fbbf24" aria-hidden="true" />
+              <Star size={14} fill="var(--hg-primary)" color="var(--hg-primary)" aria-hidden="true" />
               {provider.rating.toFixed(1)} ({provider.reviewCount + liveReviews.length} reviews)
             </span>
             <span>·</span>

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, RouterProvider, Routes } from 'react-router'
 import { server } from '../../services/mocks/server'
 import { AuthProvider } from '../../context/AuthContext'
@@ -111,8 +111,11 @@ describe('public pages', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: /Find Trusted/ }),
     ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Browse Services' })).toHaveAttribute('href', '/services')
-    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/auth/login')
+    // Header (banner) links specifically: the footer now repeats these
+    // link names in its Marketplace/Account columns.
+    const banner = within(screen.getByRole('banner'))
+    expect(banner.getByRole('link', { name: 'Browse Services' })).toHaveAttribute('href', '/services')
+    expect(banner.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/auth/login')
   })
 
   it('router renders /services and sends unknown paths to the 404 screen', async () => {

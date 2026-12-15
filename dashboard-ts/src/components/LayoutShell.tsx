@@ -189,7 +189,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
                 width: 38,
                 height: 38,
                 backgroundColor: '#FFFFFF',
-                color: '#0B1F3A',
+                color: '#0A1B3D',
               }}
             >
               {initials}
@@ -312,7 +312,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
           </div>
         </header>
 
-        <main className="hg-content">{children}</main>
+        <main className="hg-content"><div key={location.pathname} className="hg-route-fade">{children}</div></main>
       </div>
     </div>
   );

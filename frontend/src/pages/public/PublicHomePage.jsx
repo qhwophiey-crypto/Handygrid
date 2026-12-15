@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import HeroSection from '../../components/marketplace/HeroSection.jsx'
+import TrustBelt from '../../components/marketplace/TrustBelt.jsx'
+import Reveal from '../../components/Reveal.jsx'
 import { ArrowRight } from '../../components/common/LucideIcons.jsx'
 import Icon from '../../components/common/Icon'
 import usePageMeta from '../../hooks/usePageMeta'
@@ -70,6 +72,9 @@ export default function PublicHomePage() {
         searchInputRef={searchInputRef}
       />
 
+      <TrustBelt />
+
+      <Reveal>
       <section className="section-blue-tint py-5 border-bottom">
         <div className="container-xl px-3 px-lg-4 py-lg-4">
           <div className="mb-4 mb-lg-5">
@@ -142,7 +147,9 @@ export default function PublicHomePage() {
           )}
         </div>
       </section>
+      </Reveal>
 
+      <Reveal>
       <section className="py-5 bg-white">
         <div className="container-xl px-3 px-lg-4">
           <div className="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-4 bg-hg-soft border border-hg-blue rounded-4 p-4 p-md-5">
@@ -176,6 +183,7 @@ export default function PublicHomePage() {
           </div>
         </div>
       </section>
+      </Reveal>
     </>
   )
 }

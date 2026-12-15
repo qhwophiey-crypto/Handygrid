@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router'
 import usePageMeta from '../../hooks/usePageMeta'
 import TrustAndProviderSections from '../../components/marketplace/TrustAndProviderSections.jsx'
 import TestimonialsAndCtaSection from '../../components/marketplace/TestimonialsAndCtaSection.jsx'
+import Reveal from '../../components/Reveal.jsx'
 
 export default function AboutPage() {
   usePageMeta({
@@ -24,14 +25,18 @@ export default function AboutPage() {
           </h1>
         </div>
       </section>
-      <TrustAndProviderSections
-        onOpenProviderApply={() => navigate('/auth/register/provider')}
-      />
-      <TestimonialsAndCtaSection
-        onFindService={() => navigate('/services')}
-        onJoinProvider={() => navigate('/auth/register/provider')}
-        onOpenContact={() => navigate('/contact')}
-      />
+      <Reveal>
+        <TrustAndProviderSections
+          onOpenProviderApply={() => navigate('/auth/register/provider')}
+        />
+      </Reveal>
+      <Reveal>
+        <TestimonialsAndCtaSection
+          onFindService={() => navigate('/services')}
+          onJoinProvider={() => navigate('/auth/register/provider')}
+          onOpenContact={() => navigate('/contact')}
+        />
+      </Reveal>
     </>
   )
 }

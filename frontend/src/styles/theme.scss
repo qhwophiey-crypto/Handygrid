@@ -4,23 +4,23 @@
 //    colours (`.btn-primary` etc.) from Sass variables, so CSS-var-only
 //    overrides cannot retint components. Sass colour functions need literals,
 //    so these are the HEX equivalents of the primitives in tokens.scss
-//    (Tokyo palette — keep the two in sync).
+//    (royal blue palette — keep the two in sync).
 // 2) The `--bs-*` mapping blocks AFTER the import point Bootstrap's runtime
 //    variables at our semantic tokens, which is what makes data-bs-theme
 //    switching work with our palette (ADR-007).
 
 // --- 1. Sass variable overrides ----------------------------------------
-$primary: #5569ff; // --hg-iris-600
+$primary: #2563eb; // --hg-iris-600
 $success: #2a8513; // --hg-success-600
 $danger: #d51f42; // --hg-danger-600
 $warning: #9a5b00; // --hg-warning-600
 $info: #0a72b4; // --hg-info-600
-$dark: #223354; // --hg-slate-900
-$light: #f2f5f9; // --hg-mist-100
+$dark: #0a1b3d; // --hg-slate-900
+$light: #eff6ff; // --hg-mist-100
 
-$body-bg: #f2f5f9; // --hg-mist-50
-$body-color: #223354; // --hg-slate-900
-$border-color: #e6e9ef; // --hg-line-300
+$body-bg: #f8fbff; // --hg-mist-50
+$body-color: #0a1b3d; // --hg-slate-900
+$border-color: #dbeafe; // --hg-line-300
 
 // Type (ADR-003: self-hosted variable fonts with fallback stacks)
 $font-family-sans-serif: 'Inter Variable', system-ui, -apple-system, 'Segoe UI',
@@ -34,15 +34,15 @@ $border-radius: 0.5rem; // --hg-radius-md
 $border-radius-sm: 0.25rem; // --hg-radius-sm
 $border-radius-lg: 0.75rem; // --hg-radius-lg
 
-// Focus ring: amber accent (ADR-004)
-$focus-ring-color: #e08a00; // --hg-amber-600
+// Focus ring: royal accent (ADR-004; accent scale remapped to royal blue)
+$focus-ring-color: #2563eb; // --hg-amber-600
 
 // Import Bootstrap 5.3 source so the overrides above take effect.
 @import 'bootstrap/scss/bootstrap';
 
 // Runtime overrides for colours Bootstrap compiles to fixed hexes: <code>
 // defaults to pink (#d63384); point it at the semantic primary so it
-// follows both themes on the Tokyo scheme.
+// follows both themes on the royal scheme.
 code {
   color: var(--hg-primary);
 }
@@ -57,7 +57,7 @@ code {
   --bs-secondary-bg: var(--hg-bg-muted);
   --bs-emphasis-color: var(--hg-fg);
   --bs-link-color: var(--hg-primary);
-  --bs-link-color-rgb: 85, 105, 255;
+  --bs-link-color-rgb: 37, 99, 235;
   --bs-link-hover-color: var(--hg-primary-hover);
   --bs-focus-ring-color: #{color-mix(in oklch, var(--hg-ring) 35%, transparent)};
   --bs-heading-color: var(--hg-fg);
@@ -74,13 +74,13 @@ code {
   --bs-secondary-bg: var(--hg-bg-muted);
   --bs-emphasis-color: var(--hg-fg);
   --bs-link-color: var(--hg-primary);
-  --bs-link-color-rgb: 151, 165, 255;
+  --bs-link-color-rgb: 147, 197, 253;
   --bs-link-hover-color: var(--hg-primary-hover);
   --bs-heading-color: var(--hg-fg);
 }
 
 [data-bs-theme='dark'] {
-  // Buttons compiled from $primary hex would stay light-theme periwinkle; re-point
+  // Buttons compiled from $primary hex would stay light-theme royal; re-point
   // the primary button runtime variables at the dark semantic tokens.
   --bs-btn-color: var(--hg-fg);
   .btn-primary {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import usePageMeta from '../../../hooks/usePageMeta'
 import Icon from '../../../components/common/Icon'
 import { INITIAL_REVIEWS } from '../../../data/providerDashboardData'
+import useCountUp from '../../../hooks/useCountUp'
 
 export default function ReviewsPage() {
   usePageMeta({
@@ -16,6 +17,9 @@ export default function ReviewsPage() {
   const avg = (
     reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
   ).toFixed(1)
+
+  // Count-up in tenths so the one-decimal display is preserved.
+  const displayedAvgTenths = useCountUp(Math.round(Number(avg) * 10))
 
   const handleSaveReply = (id) => {
     const clean = replyText.trim()
@@ -33,7 +37,10 @@ export default function ReviewsPage() {
         <section className="hg-provider-panel">
           <p className="text-secondary small mb-1">Overall rating</p>
           <div className="d-flex align-items-baseline gap-2 mb-3">
-            <span className="display-5 fw-bold tabular-nums">{avg}</span>
+            <span className="display-5 fw-bold tabular-nums">
+              <span aria-hidden="true">{(displayedAvgTenths / 10).toFixed(1)}</span>
+              <span className="visually-hidden">{avg}</span>
+            </span>
             <span className="text-secondary">/ 5.0 ({reviews.length} reviews)</span>
           </div>
 

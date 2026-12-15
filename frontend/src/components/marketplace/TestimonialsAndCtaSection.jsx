@@ -36,8 +36,8 @@ export function TestimonialsAndCtaSection({
                         <Star
                           key={idx}
                           size={16}
-                          fill="#fbbf24"
-                          color="#fbbf24"
+                          fill="var(--hg-primary)"
+                          color="var(--hg-primary)"
                           aria-hidden="true"
                         />
                       ))}

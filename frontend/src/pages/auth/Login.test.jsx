@@ -43,6 +43,33 @@ async function submitCredentials(identifier, password) {
   fireEvent.submit(screen.getByRole('button', { name: /Sign in/ }).closest('form'))
 }
 
+/** Mock a successful login for a user holding BOTH portal roles. */
+function mockDualRoleLogin() {
+  server.use(
+    http.post('/api/v1/auth/login', () =>
+      HttpResponse.json(
+        {
+          accessToken: 'mock-access-token-dual',
+          user: {
+            publicId: 'usr_mock_dual',
+            email: 'dual@handygrid.test',
+            phone: '+233241234567',
+            firstName: 'Kofi',
+            lastName: 'Mensah',
+            profileImageUrl: null,
+            accountStatus: 'ACTIVE',
+            emailVerifiedAt: '2026-11-01T09:00:00Z',
+            phoneVerifiedAt: null,
+            roles: ['CUSTOMER', 'PROVIDER'],
+            permissions: [],
+          },
+        },
+        { status: 200 },
+      ),
+    ),
+  )
+}
+
 beforeAll(() => {
   vi.stubGlobal('BroadcastChannel', FakeBroadcastChannel)
   server.listen({ onUnhandledRequest: 'error' })
@@ -229,5 +256,67 @@ describe('Login', () => {
     renderLogin('/auth/login?reason=signed-out')
 
     expect(await screen.findByText('You have been signed out.')).toBeInTheDocument()
+  })
+
+  it('renders the intent selector on Customer by default, with no destination hint', async () => {
+    renderLogin()
+
+    const customer = await screen.findByRole('button', { name: 'Customer' })
+    const provider = screen.getByRole('button', { name: 'Provider' })
+    expect(customer).toHaveAttribute('aria-pressed', 'true')
+    expect(provider).toHaveAttribute('aria-pressed', 'false')
+    // The v5 brief: the selector never says where the user will land.
+    expect(screen.queryByText(/will land/)).not.toBeInTheDocument()
+
+    fireEvent.click(provider)
+    expect(provider).toHaveAttribute('aria-pressed', 'true')
+    expect(customer).toHaveAttribute('aria-pressed', 'false')
+
+    // Arrow keys move the selection (and focus) within the group.
+    fireEvent.keyDown(provider, { key: 'ArrowRight' })
+    expect(customer).toHaveAttribute('aria-pressed', 'true')
+    expect(document.activeElement).toBe(customer)
+  })
+
+  it('preselects the Provider intent from a /provider returnTo', async () => {
+    renderLogin('/auth/login?returnTo=%2Fprovider%2Fjobs')
+
+    expect(
+      await screen.findByRole('button', { name: 'Provider' }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+  })
+
+  it('falls back to the role home when the intent role is not held', async () => {
+    renderLogin()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Provider' }))
+    await submitCredentials('demo@handygrid.test', 'Password123!')
+
+    // Customer-only account: the Provider intent cannot override the role.
+    expect(await screen.findByText('Customer App')).toBeInTheDocument()
+  })
+
+  it('sends a dual-role user to the intent portal', async () => {
+    mockDualRoleLogin()
+    renderLogin()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Provider' }))
+    await submitCredentials('dual@handygrid.test', 'Password123!')
+
+    expect(await screen.findByText('Provider Portal')).toBeInTheDocument()
+  })
+
+  it('lets a sanitised returnTo win over the chosen intent', async () => {
+    mockDualRoleLogin()
+    renderLogin('/auth/login?returnTo=%2Fapp%2Fbookings')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Provider' }))
+    await submitCredentials('dual@handygrid.test', 'Password123!')
+
+    expect(await screen.findByText('Bookings Page')).toBeInTheDocument()
   })
 })

@@ -1,8 +1,8 @@
 /*
  * Owner: Member 5 (Admin Dashboard)
  * Purpose: Administration Portal content styles — KPI cards, panels, queues,
- * tabs, status pills and audit timeline, on the Tokyo template scheme
- * (periwinkle #5569ff, cool mist surfaces). Everything reads --hg-* tokens so
+ * tabs, status pills and audit timeline, on the royal blue scheme
+ * (primary #2563eb, pale #EFF6FF surfaces). Everything reads --hg-* tokens so
  * both light and dark themes follow automatically; motion matches the
  * template (200ms standard easing, rise-in stagger, card hover lift).
  */
@@ -275,7 +275,7 @@ a.hg-admin-stat:hover {
 }
 
 [data-bs-theme='dark'] .hg-admin-role-badge {
-  color: #bcd6ff;
+  color: #93c5fd;
 }
 
 .hg-admin-avatar {
@@ -304,7 +304,7 @@ a.hg-admin-stat:hover {
 /* ===================================================================
  * Tokyo administration shell — navy + white scheme, light topbar
  * (sidebar flips with the theme: white with navy ink in light mode,
- *  deep navy with white tiers in dark mode — template #223354 family;
+ *  deep navy with white tiers in dark mode — royal #0A1B3D family;
  *  290px wide · 80px header with text links · full-width page title
  *  band · 1200px content container · 10px card radius)
  * =================================================================== */
@@ -313,31 +313,31 @@ a.hg-admin-stat:hover {
   --hg-admin-sidebar-w: 290px;
   --hg-admin-topbar-h: 80px;
   /* Navy + white scheme (admin-scoped): deep navy accents on white. */
-  --hg-brand: #1b3a6b;
-  --hg-brand-hover: #12294e;
-  --hg-primary: #1b3a6b;
-  --hg-iris-400: #2f5aa8;
-  --hg-iris-500: #24508f;
-  --hg-iris-600: #1b3a6b;
-  --hg-iris-100: #dbe7f7;
-  --hg-brand-soft: #dbe7f7;
-  --hg-border-blue: #bcd2ee;
-  --hg-primary-tint: #dbe7f7;
-  --hg-primary-tint-fg: #24508f;
-  --hg-admin-sidebar-bg: #ffffff;
-  --hg-admin-sidebar-fg: #223354;
-  --hg-admin-sidebar-muted: #6e759f;
-  --hg-admin-sidebar-icon: #6e759f;
-  --hg-admin-sidebar-hover: rgba(27, 58, 107, 0.07);
-  --hg-admin-sidebar-hover-fg: #1b3a6b;
-  --hg-admin-sidebar-border: #e3e8f2;
-  --hg-admin-wordmark: #16283f;
-  --hg-admin-card-shadow: 0px 9px 16px rgba(159, 162, 191, 0.18),
-    0px 2px 2px rgba(159, 162, 191, 0.32);
-  --hg-admin-band-shadow: 0px 2px 4px -3px rgba(34, 51, 84, 0.1),
-    0px 5px 12px -4px rgba(34, 51, 84, 0.05);
-  --hg-admin-topbar-shadow: 0px 2px 8px -3px rgba(34, 51, 84, 0.2),
-    0px 5px 22px -4px rgba(34, 51, 84, 0.1);
+  --hg-iris-100: #eff6ff;
+  --hg-iris-400: #93c5fd;
+  --hg-iris-500: #3b82f6;
+  --hg-iris-600: #2563eb;
+  --hg-brand: #2563eb;
+  --hg-brand-hover: #1d4ed8;
+  --hg-primary: var(--hg-iris-600);
+  --hg-brand-soft: #eff6ff;
+  --hg-border-blue: #dbeafe;
+  --hg-primary-tint: #eff6ff;
+  --hg-primary-tint-fg: #1d4ed8;
+  --hg-admin-sidebar-bg: var(--hg-surface-raised);
+  --hg-admin-sidebar-fg: var(--hg-fg);
+  --hg-admin-sidebar-muted: var(--hg-fg-muted);
+  --hg-admin-sidebar-icon: var(--hg-fg-muted);
+  --hg-admin-sidebar-hover: color-mix(in oklab, var(--hg-primary) 7%, transparent);
+  --hg-admin-sidebar-hover-fg: var(--hg-primary-tint-fg);
+  --hg-admin-sidebar-border: var(--hg-border);
+  --hg-admin-wordmark: var(--hg-fg);
+  --hg-admin-card-shadow: 0px 9px 16px rgba(10, 27, 61, 0.14),
+    0px 2px 2px rgba(10, 27, 61, 0.22);
+  --hg-admin-band-shadow: 0px 2px 4px -3px rgba(10, 27, 61, 0.1),
+    0px 5px 12px -4px rgba(10, 27, 61, 0.05);
+  --hg-admin-topbar-shadow: 0px 2px 8px -3px rgba(10, 27, 61, 0.16),
+    0px 5px 22px -4px rgba(10, 27, 61, 0.08);
   --hg-admin-content-max: 1200px;
   --hg-admin-pad-x: 2rem;
 
@@ -347,19 +347,21 @@ a.hg-admin-stat:hover {
 }
 
 [data-bs-theme='dark'] .hg-admin-shell {
-  --hg-admin-sidebar-bg: #0b1730;
-  --hg-iris-400: #8fb0e8;
-  --hg-brand: #6ea8fe;
-  --hg-brand-hover: #8fbcff;
-  --hg-primary: #2f5aa8;
+  --hg-admin-sidebar-bg: var(--hg-charcoal-950);
+  --hg-iris-400: #93c5fd;
+  --hg-iris-500: #60a5fa;
+  --hg-iris-600: #2563eb;
+  --hg-brand: #93c5fd;
+  --hg-brand-hover: #bfdbfe;
+  --hg-primary: #2563eb;
   /* Bootstrap's .text-secondary utility reads --bs-secondary-rgb
      (default #6c757d — only ~2.8:1 on the dark panels). Remap it to
-     mist-300 (#c7ccd6, ~8:1) for every secondary text in the portal. */
-  --bs-secondary-rgb: 199, 204, 214;
-  --hg-brand-soft: rgba(110, 168, 254, 0.16);
-  --hg-border-blue: rgba(110, 168, 254, 0.35);
-  --hg-primary-tint: rgba(110, 168, 254, 0.16);
-  --hg-primary-tint-fg: #bcd6ff;
+     pale royal #DBEAFE (~8:1) for every secondary text in the portal. */
+  --bs-secondary-rgb: 219, 234, 254;
+  --hg-brand-soft: rgba(147, 197, 253, 0.16);
+  --hg-border-blue: rgba(147, 197, 253, 0.35);
+  --hg-primary-tint: rgba(147, 197, 253, 0.16);
+  --hg-primary-tint-fg: #93c5fd;
   --hg-admin-sidebar-fg: rgba(255, 255, 255, 0.7);
   --hg-admin-sidebar-muted: rgba(255, 255, 255, 0.62);
   --hg-admin-sidebar-icon: rgba(255, 255, 255, 0.3);
@@ -392,8 +394,8 @@ a.hg-admin-stat:hover {
 }
 
 [data-bs-theme='dark'] .hg-admin-sidebar {
-  box-shadow: 2px 0 3px rgba(159, 162, 191, 0.18),
-    1px 0 1px rgba(159, 162, 191, 0.32);
+  box-shadow: 2px 0 3px rgba(10, 27, 61, 0.35),
+    1px 0 1px rgba(10, 27, 61, 0.45);
 }
 
 .hg-admin-sidebar-brand {
@@ -447,7 +449,7 @@ a.hg-admin-stat:hover {
   overflow-y: auto;
   padding: 0.5rem 0.5rem 1.5rem;
   scrollbar-width: thin;
-  scrollbar-color: rgba(110, 117, 159, 0.45) transparent;
+  scrollbar-color: var(--hg-input-border) transparent;
 }
 
 .hg-admin-sidebar-scroll::-webkit-scrollbar {
@@ -456,7 +458,7 @@ a.hg-admin-stat:hover {
 
 .hg-admin-sidebar-scroll::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background-color: rgba(110, 117, 159, 0.45);
+  background-color: var(--hg-input-border);
 }
 
 .hg-admin-sidebar-scroll::-webkit-scrollbar-track {
@@ -833,7 +835,7 @@ a.hg-admin-stat:hover {
   align-items: center;
   justify-content: center;
   border-radius: 0.55rem; /* template: rounded square */
-  background-color: #1b3a6b;
+  background-color: #2563eb;
   color: #ffffff;
   font-size: 1.15rem;
   font-weight: 700;
@@ -950,9 +952,9 @@ a.hg-admin-stat:hover {
   align-items: center;
   justify-content: center;
   border-radius: 0.55rem;
-  background-color: #1b3a6b;
-  box-shadow: 0px 1px 4px rgba(27, 58, 107, 0.25),
-    0px 3px 12px 2px rgba(27, 58, 107, 0.4);
+  background-color: #2563eb;
+  box-shadow: 0px 1px 4px rgba(37, 99, 235, 0.25),
+    0px 3px 12px 2px rgba(37, 99, 235, 0.4);
   color: #ffffff;
   font-size: 1.5rem;
 }
@@ -1191,7 +1193,7 @@ a.hg-admin-stat:hover {
     inset: 0;
     z-index: 1035;
     border: 0;
-    background-color: rgba(17, 26, 54, 0.45);
+    background-color: rgba(10, 27, 61, 0.45);
   }
 
   .hg-admin-account-text {
@@ -1230,5 +1232,41 @@ a.hg-admin-stat:hover {
   .hg-admin-backdrop,
   .hg-admin-donut {
     animation: none;
+  }
+}
+
+/* ---------- Wave-2 royal port: overflow guards (390px) ---------- */
+.hg-admin-content,
+.hg-admin-panel,
+.hg-admin-stat,
+.hg-admin-overview-card {
+  min-width: 0;
+}
+
+@media (max-width: 767.98px) {
+  .hg-admin-topbar {
+    gap: 0.5rem;
+    padding-inline: 0.75rem;
+  }
+
+  .hg-admin-topbar-actions {
+    min-width: 0;
+    gap: 0.15rem;
+  }
+
+  .hg-admin-overview-left {
+    padding: 1.25rem;
+  }
+
+  .hg-admin-overview-right {
+    padding: 0 1.25rem 1.25rem;
+  }
+
+  .hg-admin-overview-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .hg-admin-band-title {
+    overflow-wrap: anywhere;
   }
 }

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router'
 import usePageMeta from '../../hooks/usePageMeta'
 import TrustAndProviderSections from '../../components/marketplace/TrustAndProviderSections.jsx'
+import Reveal from '../../components/Reveal.jsx'
 
 export default function ForProvidersPage() {
   usePageMeta({
@@ -26,9 +27,11 @@ export default function ForProvidersPage() {
           </p>
         </div>
       </section>
-      <TrustAndProviderSections
-        onOpenProviderApply={() => navigate('/auth/register/provider')}
-      />
+      <Reveal>
+        <TrustAndProviderSections
+          onOpenProviderApply={() => navigate('/auth/register/provider')}
+        />
+      </Reveal>
     </>
   )
 }

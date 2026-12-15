@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../context/AuthContext'
-import { roleHome } from '../../features/auth/roles'
+import {
+  loginIntentFromReturnTo,
+  resolveLoginTarget,
+} from '../../features/auth/roles'
 import { retryAfterSeconds, useAttemptCooldown } from '../../features/auth/authLimits'
 import { normaliseGhPhone } from '../../features/auth/phone'
 import { sanitiseReturnTo } from '../../routes/guards'
 import FloatingLabelField from '../../components/forms/FloatingLabelField'
 import PasswordField from '../../components/forms/PasswordField'
 import SubmitButton from '../../components/forms/SubmitButton'
+import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
 
 /**
  * Login screen (flow 2, ui-spec §2): one identifier field (email or Ghana
@@ -44,6 +48,15 @@ export default function Login() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
+  // Sign-in intent (the Customer/Provider segmented control at the top of
+  // the form): preselected from the sanitised returnTo — a /provider deep
+  // link preselects Provider, /app preselects Customer, else Customer. The
+  // selection only ever chooses between the two portals the user actually
+  // holds a role for (resolveLoginTarget); no destination hint is shown.
+  const sanitisedReturnTo = sanitiseReturnTo(searchParams.get('returnTo'))
+  const [intent, setIntent] = useState(() =>
+    loginIntentFromReturnTo(sanitisedReturnTo),
+  )
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -114,7 +127,9 @@ export default function Login() {
 
       const user = result.user
       if (user.accountStatus === 'ACTIVE') {
-        const target = sanitiseReturnTo(searchParams.get('returnTo')) ?? roleHome(user)
+        // Sanitised returnTo wins; else the intent portal when the user
+        // holds that role; else their role home (resolveLoginTarget).
+        const target = resolveLoginTarget(user, intent, sanitisedReturnTo)
         navigate(target, { replace: true })
       } else {
         navigate(`/auth/status/${user.accountStatus.toLowerCase()}`, { replace: true })
@@ -199,6 +214,14 @@ export default function Login() {
       ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="hg-auth-stagger hg-form-stack">
+        <div className="hg-auth-enter">
+          <AuthIntentSegmentedControl
+            value={intent}
+            onChange={setIntent}
+            ariaLabel="I am signing in as"
+            disabled={submitting || cooldown.active}
+          />
+        </div>
         <div className="hg-auth-enter">
           <FloatingLabelField
             id="login-identifier"

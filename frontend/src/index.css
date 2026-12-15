@@ -12,8 +12,8 @@
   --surface-bg: #f6f8fc;
   --white: #ffffff;
 
-  --bs-primary: #0f1f3d;
-  --bs-primary-rgb: 15, 31, 61;
+  --bs-primary: #2563eb;
+  --bs-primary-rgb: 37, 99, 235;
 
   font-family: 'Inter', sans-serif;
   color: var(--navy-900);

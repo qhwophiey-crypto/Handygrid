@@ -20,12 +20,15 @@ export default function PrivacyPolicy() {
       >
         Privacy Policy
       </h1>
+      <p className="text-muted mb-0">
+        Handy Grid · Anaji, Takoradi, Western Region, Ghana · Data Protection Act, 2012 (Act 843)
+      </p>
 
       <article className="prose" style={{ lineHeight: '1.7' }}>
         <section id="who-we-are">
           <h2>1. Who We Are</h2>
           <p>
-            This Privacy Policy explains how Handy Grid (Accra, Ghana) collects,
+            This Privacy Policy explains how Handy Grid (Takoradi, Ghana) collects,
             uses, shares, and protects your personal data when you use our
             marketplace, including the Customer web app and the Provider Portal.
             Read it alongside our Terms of Service.
@@ -38,9 +41,10 @@ export default function PrivacyPolicy() {
           </p>
           <p>
             For privacy questions or data requests, email
-            <code>privacy@handygrid.com</code>, message our Data Protection team
+            <code>privacy@handygrid.com</code>, call <code>+233 31 202 0142</code>,
+            message our Data Protection team
             through the Help &amp; Support section in your account, or write to
-            Handy Grid, Accra, Ghana.
+            Handy Grid, Anaji, Takoradi, Western Region, Ghana.
           </p>
         </section>
 
@@ -85,7 +89,7 @@ export default function PrivacyPolicy() {
             </li>
             <li>
               <strong>Payment and payout data:</strong> Paystack references,
-              booking totals, commission and net amounts, and your mobile-money
+              booking totals (in GHS), commission and net amounts, and your mobile-money
               or bank payout details. We never receive or store your card
               numbers or mobile-money credentials. Paystack handles those
               directly as a separate data controller. Kept for 7 years to meet
@@ -135,8 +139,8 @@ export default function PrivacyPolicy() {
           <p>
             We don't sell your personal data. We share it only with: the other
             person on your booking (your display name, and your address only
-            after a booking is accepted); Paystack (to process Customer payments
-            and Provider payouts); hosting and messaging providers (third-party
+            after a booking is accepted); Paystack (Ghana) (to process Customer payments by card or mobile money and
+            Provider payouts); hosting and messaging providers (third-party
             services that host Handy Grid and deliver email and SMS
             notifications, bound by contract to use your data only on our
             instructions); advisers and auditors (legal and accounting advisers
@@ -166,9 +170,9 @@ export default function PrivacyPolicy() {
             theme preference stays stored on your device.
           </p>
           <p>
-            If a data breach creates a legal duty to notify, we'll inform you
-            and Ghana's Data Protection Commission and explain what we're doing
-            to fix it.
+            If a data breach creates a legal duty to notify under Act 843, we'll
+            inform you and Ghana's Data Protection Commission without undue
+            delay and explain what we're doing to fix it.
           </p>
         </section>
 
@@ -186,7 +190,8 @@ export default function PrivacyPolicy() {
             <li>complain to us first at <code>privacy@handygrid.com</code>, and if you aren't satisfied, to the Data Protection Commission of Ghana.</li>
           </ul>
           <p>
-            Write to <code>privacy@handygrid.com</code> with enough detail for
+            Write to <code>privacy@handygrid.com</code> or call{' '}
+            <code>+233 31 202 0142</code> with enough detail for
             us to verify your identity. We'll respond within 30 days. Where the
             law lets us refuse part of a request (for instance, when keeping
             records is required for an open booking dispute or tax compliance),
@@ -226,7 +231,8 @@ export default function PrivacyPolicy() {
           </p>
           <p>
             Send questions or complaints to <code>privacy@handygrid.com</code>
-            or Handy Grid, Accra, Ghana. If we can't resolve your complaint,
+            or <code>+233 31 202 0142</code>, or write to Handy Grid, Anaji,
+            Takoradi, Western Region, Ghana. If we can't resolve your complaint,
             you may take it to the Data Protection Commission of Ghana.
           </p>
         </section>

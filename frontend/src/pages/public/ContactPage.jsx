@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import Icon from '../../components/common/Icon'
 import usePageMeta from '../../hooks/usePageMeta'
 import { siteConfig } from '../../data/siteConfig'
+import Reveal from '../../components/Reveal.jsx'
 
 const SUPPORT_EMAIL = siteConfig.contact.email || 'support@handygrid.com'
 const SUPPORT_ADDRESS = siteConfig.contact.address || 'Handy Grid, Accra, Ghana'
@@ -31,6 +32,7 @@ export default function ContactPage() {
         </div>
       </section>
 
+      <Reveal>
       <section className="section-blue-tint py-5">
         <div className="container-xl px-3 px-lg-4">
           <div className="row g-4">
@@ -80,6 +82,7 @@ export default function ContactPage() {
           </div>
         </div>
       </section>
+      </Reveal>
     </>
   )
 }
