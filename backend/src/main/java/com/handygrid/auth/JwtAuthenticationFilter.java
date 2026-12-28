@@ -70,7 +70,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String token = extractBearerToken(request);
 
-        if (StringUtils.hasText(token) && jwtTokenProvider.validateToken(token)) {
+        if (StringUtils.hasText(token) && jwtTokenProvider.validateToken(token)
+                && !"REFRESH".equals(jwtTokenProvider.getTokenType(token))) {
             if (jwtTokenProvider.isAdminToken(token)) {
                 if (!isAdminAllowedPath(request.getMethod(), request.getRequestURI())) {
                     writeForbidden(response);

@@ -56,7 +56,8 @@ public class StompJwtChannelInterceptor implements ChannelInterceptor {
             throw new MessagingException("Missing or malformed Authorization header on STOMP CONNECT");
         }
         String token = authorization.substring("Bearer ".length()).trim();
-        if (!jwtTokenProvider.validateToken(token)) {
+        if (!jwtTokenProvider.validateToken(token)
+                || "REFRESH".equals(jwtTokenProvider.getTokenType(token))) {
             throw new MessagingException("Invalid or expired authentication token");
         }
 

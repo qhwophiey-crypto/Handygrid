@@ -35,6 +35,14 @@ public class JwtTokenProvider {
     private final long accessTokenExpirationMs;
     private final long refreshTokenExpirationMs;
     private final Map<String, Long> revokedAccessTokens = new ConcurrentHashMap<>();
+    /**
+     * Per-user "tokens issued before" cutoff (epoch millis), set when a
+     * password reset or change must kill outstanding stateless access
+     * tokens. In-memory like the revocation list; a restart clears both,
+     * which is acceptable for access-token lifetimes. The filter checks
+     * iat against this cutoff for customer tokens.
+     */
+    private final Map<Integer, Long> userTokenCutoffs = new ConcurrentHashMap<>();
 
     public JwtTokenProvider(
             @Value("${app.jwt.secret:replace-with-a-strong-256-bit-secret}") String secret,
@@ -89,6 +97,21 @@ public class JwtTokenProvider {
                 .compact();
     }
 
+    /**
+     * The {@code tokenType} claim ("ACCESS" or "REFRESH"), or null when the
+     * token carries none (admin tokens use {@code typ} instead). Token-type
+     * confusion must be rejected by callers: a REFRESH token presented as a
+     * Bearer access token is not authenticated by the filter.
+     */
+    public String getTokenType(String token) {
+        try {
+            Object type = parseClaims(token).get("tokenType");
+            return type == null ? null : String.valueOf(type);
+        } catch (JwtException | IllegalArgumentException ex) {
+            return null;
+        }
+    }
+
     public boolean isAdminToken(String token) {
         if (token == null || token.isBlank()) {
             return false;
@@ -136,7 +159,18 @@ public class JwtTokenProvider {
             if (revokedAccessTokens.containsKey(tokenHash)) {
                 return false;
             }
-            return claims.getExpiration().after(new Date());
+            if (!claims.getExpiration().after(new Date())) {
+                return false;
+            }
+            Object userId = claims.get("userId");
+            if (userId instanceof Number number) {
+                Long cutoff = userTokenCutoffs.get(number.intValue());
+                if (cutoff != null && claims.getIssuedAt() != null
+                        && claims.getIssuedAt().getTime() < cutoff) {
+                    return false;
+                }
+            }
+            return true;
         } catch (JwtException | IllegalArgumentException ex) {
             return false;
         }
@@ -161,6 +195,17 @@ public class JwtTokenProvider {
             return list.stream().map(String::valueOf).collect(Collectors.toList());
         }
         return List.of();
+    }
+
+    /**
+     * Invalidates every customer token issued for this user before now.
+     * Used after a password reset or change so stolen access tokens die
+     * immediately instead of living out their full expiry.
+     */
+    public void revokeAllTokensIssuedBefore(Integer userId) {
+        if (userId != null) {
+            userTokenCutoffs.put(userId, System.currentTimeMillis());
+        }
     }
 
     public void revokeAccessToken(String token) {

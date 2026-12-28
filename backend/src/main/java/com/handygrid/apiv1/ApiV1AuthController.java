@@ -448,6 +448,7 @@ public class ApiV1AuthController {
         token.setUsedAt(now);
         passwordResetTokenRepository.save(token);
         userSessionRepository.revokeAllActiveSessionsForUser(user.getId(), now);
+        jwtTokenProvider.revokeAllTokensIssuedBefore(user.getId());
         return ResponseEntity.noContent().build();
     }
 
@@ -467,6 +468,11 @@ public class ApiV1AuthController {
         }
         user.setPasswordHash(passwordEncoder.encode(body.newPassword()));
         userRepository.save(user);
+        // Other sessions die with the old password; this request's token
+        // was issued before the cutoff, so the client must sign in again
+        // (it holds no refresh rotation here by design).
+        userSessionRepository.revokeAllActiveSessionsForUser(user.getId(), LocalDateTime.now(ZoneOffset.UTC));
+        jwtTokenProvider.revokeAllTokensIssuedBefore(user.getId());
         return ResponseEntity.noContent().build();
     }
 
