@@ -139,12 +139,14 @@ public class SecurityConfig {
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout",
                                 "/api/v1/auth/verify-email",
+                                "/api/v1/auth/verify-registration",
                                 "/api/v1/auth/verify-phone",
                                 "/api/v1/auth/resend",
                                 "/api/v1/auth/password/forgot",
                                 "/api/v1/auth/password/reset"
                         ).permitAll()
                         .requestMatchers(HttpMethod.GET,
+                                "/api/v1/auth/capabilities",
                                 "/api/v1/categories",
                                 "/api/v1/search/services",
                                 "/api/v1/services/*",

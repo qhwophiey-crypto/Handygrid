@@ -1,5 +1,6 @@
 package com.handygrid.apiv1;
 
+import com.handygrid.auth.AccountPendingException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -36,6 +37,13 @@ public class ApiV1ExceptionHandler {
             response.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
         }
         return response.body(body(ex.getCode(), ex.getMessage(), errors));
+    }
+
+    @ExceptionHandler(AccountPendingException.class)
+    public ResponseEntity<Map<String, Object>> handleAccountPending(AccountPendingException ex) {
+        Map<String, Object> out = body(AccountPendingException.CODE, AccountPendingException.DETAIL, List.of());
+        out.put("email", ex.getEmail());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(out);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)

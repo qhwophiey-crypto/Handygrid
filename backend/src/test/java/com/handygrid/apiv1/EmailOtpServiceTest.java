@@ -111,6 +111,37 @@ class EmailOtpServiceTest {
     }
 
     @Test
+    void sendCodeSmsEndsWithOriginBoundWebOtpLine() {
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+        when(smsSender.send(org.mockito.ArgumentMatchers.eq(PHONE), any())).thenReturn(true);
+
+        service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_SMS);
+
+        ArgumentCaptor<String> message = ArgumentCaptor.forClass(String.class);
+        verify(smsSender).send(org.mockito.ArgumentMatchers.eq(PHONE), message.capture());
+        String textedCode = extractCode(message.getValue());
+        assertThat(message.getValue()).endsWith("@" + "localhost #" + textedCode);
+    }
+
+    @Test
+    void verifyCodeWithChannelRejectsMismatchedChannelWithoutConsuming() {
+        EmailVerificationCode code = activeCode("123456", 0, LocalDateTime.now(ZoneOffset.UTC).plusMinutes(5));
+        when(codes.findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(
+                        7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(Optional.of(code));
+
+        assertThatThrownBy(() -> service.verifyCode(
+                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EmailOtpService.CHANNEL_SMS, "123456"))
+                .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY);
+                    assertThat(ex.getFieldErrors()).extracting(ApiV1Exception.FieldError::field).containsExactly("code");
+                });
+        assertThat(code.getConsumedAt()).isNull();
+        assertThat(code.getAttempts()).isZero();
+    }
+
+    @Test
     void sendCodeVoiceStoresChannelAndCallsVoiceSender() {
         when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(List.of());

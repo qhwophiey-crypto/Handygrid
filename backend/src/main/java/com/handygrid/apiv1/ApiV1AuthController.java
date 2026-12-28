@@ -128,6 +128,9 @@ public class ApiV1AuthController {
     public record VerifyPhoneBody(String phone, String code, String purpose) {
     }
 
+    public record VerifyRegistrationBody(String email, String code, String channel) {
+    }
+
     public record ResendBody(String channel, String purpose, String target) {
     }
 
@@ -300,6 +303,70 @@ public class ApiV1AuthController {
     }
 
     // ------------------------------------------------------------ verification
+
+    /** Public delivery capabilities so the verify screen only offers usable channels. */
+    @GetMapping("/capabilities")
+    public Map<String, Object> capabilities() {
+        boolean emailConfigured = emailOtpService.isMailConfigured() || emailOtpService.isBrevoConfigured();
+        boolean smsConfigured = emailOtpService.isSmsConfigured();
+        boolean emailAvailable = emailOtpService.isEmailAvailable();
+        boolean smsAvailable = emailOtpService.isSmsAvailable();
+        List<String> channels = new ArrayList<>();
+        if (emailAvailable) {
+            channels.add(EmailOtpService.CHANNEL_EMAIL);
+        }
+        if (smsAvailable) {
+            channels.add(EmailOtpService.CHANNEL_SMS);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("emailConfigured", emailConfigured);
+        out.put("smsConfigured", smsConfigured);
+        out.put("emailAvailable", emailAvailable);
+        out.put("smsAvailable", smsAvailable);
+        out.put("otpLogCodes", emailOtpService.isLogCodes());
+        out.put("channels", channels);
+        return out;
+    }
+
+    /**
+     * Completes registration verification over the chosen channel and opens a
+     * real session immediately (auto sign in): EMAIL marks the email verified,
+     * SMS marks the phone verified. Either one clears the login gate.
+     */
+    @PostMapping("/verify-registration")
+    public Map<String, Object> verifyRegistration(
+            @RequestBody VerifyRegistrationBody body, HttpServletRequest httpRequest, HttpServletResponse httpResponse) {
+        String email = body == null || body.email() == null ? "" : body.email().trim().toLowerCase();
+        if (!EMAIL_PATTERN.matcher(email).matches() || email.length() > 190) {
+            throw ApiV1Exception.validationField("email", "Enter a valid email address.");
+        }
+        String channel = body.channel() == null ? EmailOtpService.CHANNEL_EMAIL : body.channel().trim().toUpperCase();
+        if (!EmailOtpService.CHANNEL_EMAIL.equals(channel) && !EmailOtpService.CHANNEL_SMS.equals(channel)) {
+            throw ApiV1Exception.validationField("channel", "Choose how you want to get your code.");
+        }
+        checkCode(body.code());
+        User user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> ApiV1Exception.notFound("We could not find that account."));
+        if (EmailOtpService.CHANNEL_EMAIL.equals(channel) && user.getEmailVerifiedAt() != null) {
+            throw new ApiV1Exception(HttpStatus.CONFLICT, "VERIFICATION_ALREADY_USED", "That email is already verified.");
+        }
+        if (EmailOtpService.CHANNEL_SMS.equals(channel) && user.getPhoneVerifiedAt() != null) {
+            throw new ApiV1Exception(
+                    HttpStatus.CONFLICT, "VERIFICATION_ALREADY_USED", "That phone number is already verified.");
+        }
+        emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, channel, body.code());
+        LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
+        if (EmailOtpService.CHANNEL_EMAIL.equals(channel)) {
+            user.setEmailVerifiedAt(now);
+        } else {
+            user.setPhoneVerifiedAt(now);
+        }
+        userRepository.save(user);
+        AuthResponse auth = authService.issueVerifiedSession(
+                user, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
+        setRefreshCookie(httpResponse, auth.getRefreshToken());
+        return authBody(auth, user);
+    }
 
     @PostMapping("/verify-email")
     public ResponseEntity<Void> verifyEmail(@RequestBody VerifyEmailBody body, Authentication authentication) {

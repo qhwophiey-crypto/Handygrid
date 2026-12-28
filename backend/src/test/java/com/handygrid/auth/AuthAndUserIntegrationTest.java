@@ -82,6 +82,12 @@ class AuthAndUserIntegrationTest {
         JsonNode registerJson = objectMapper.readTree(registerResult.getResponse().getContentAsString());
         String accessToken = registerJson.path("data").path("accessToken").asText();
 
+        // Verification is required before a customer session is accepted.
+        userRepository.findByEmailIgnoreCase("kofi.boateng@example.com").ifPresent(user -> {
+            user.setEmailVerifiedAt(java.time.LocalDateTime.now());
+            userRepository.save(user);
+        });
+
         // 2. Get current user profile with Bearer token
         mockMvc.perform(get("/api/users/me")
                         .header("Authorization", "Bearer " + accessToken))
@@ -147,6 +153,12 @@ class AuthAndUserIntegrationTest {
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.user.role").value("customer"))
                 .andExpect(jsonPath("$.data.user.phone").value("0240000000"));
+
+        // Verification is required before login is allowed.
+        userRepository.findByEmailIgnoreCase("ama@example.com").ifPresent(user -> {
+            user.setEmailVerifiedAt(java.time.LocalDateTime.now());
+            userRepository.save(user);
+        });
 
         // 2. Duplicate email registration returns 409 Conflict
         mockMvc.perform(post("/api/auth/register")

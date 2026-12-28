@@ -275,6 +275,11 @@ class TrackingAndProgressIntegrationTest {
                 .andExpect(status().isCreated())
                 .andReturn();
         JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        // Verification is required before any customer token is accepted.
+        userRepository.findByEmailIgnoreCase(email).ifPresent(user -> {
+            user.setEmailVerifiedAt(LocalDateTime.now());
+            userRepository.save(user);
+        });
         return body.path("data").path("accessToken").asText();
     }
 

@@ -111,7 +111,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (userOpt.isPresent()) {
             User user = userOpt.get();
-            if ("ACTIVE".equalsIgnoreCase(user.getAccountStatus()) || "PENDING".equalsIgnoreCase(user.getAccountStatus())) {
+            boolean statusAllowed = "ACTIVE".equalsIgnoreCase(user.getAccountStatus())
+                    || "PENDING".equalsIgnoreCase(user.getAccountStatus());
+            // Unverified accounts have no usable customer session: old tokens
+            // issued before verification was required are rejected here too.
+            if (statusAllowed && AuthService.isVerified(user)) {
                 // Users-table ADMIN/SUPER_ADMIN roles are stripped: admin APIs
                 // require an admin-store token (ADMIN_TOKEN authority) now.
                 List<SimpleGrantedAuthority> authorities = user.getRoles().stream()

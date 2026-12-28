@@ -111,6 +111,16 @@ public class EmailOtpService {
         return logCodes;
     }
 
+    /** Email can actually be delivered (Brevo, SMTP or local log-codes mode). */
+    public boolean isEmailAvailable() {
+        return brevoService.isConfigured() || StringUtils.hasText(mailHost) || logCodes;
+    }
+
+    /** SMS can actually be delivered (provider configured or local log-codes mode). */
+    public boolean isSmsAvailable() {
+        return smsSender.isConfigured() || logCodes;
+    }
+
     /** Issues a fresh code (invalidating previous active ones for the purpose) and delivers it. */
     @Transactional
     public void sendCode(User user, String purpose, String target, String channel) {
@@ -150,8 +160,11 @@ public class EmailOtpService {
                     purpose, channel, destination, rawCode);
         }
         if (CHANNEL_SMS.equals(channel)) {
-            boolean sent = smsSender.send(
-                    destination, "Your HandyGrid code is " + rawCode + ". It expires in 10 minutes.");
+            // The trailing `@host #code` line is the WebOTP origin-bound
+            // format Android uses to auto-fill the code on the verified site.
+            String message = "Your HandyGrid code is " + rawCode + ". It expires in 10 minutes."
+                    + "\n\n@" + frontendHost() + " #" + rawCode;
+            boolean sent = smsSender.send(destination, message);
             failIfUndelivered(sent, code, smsChannelMessage(channel));
         } else if (CHANNEL_VOICE.equals(channel)) {
             boolean sent = smsSender.sendVoice(destination,
@@ -192,12 +205,30 @@ public class EmailOtpService {
     /** Verifies a submitted code against the latest active code for the purpose. */
     @Transactional
     public void verifyCode(User user, String purpose, String submittedCode) {
+        verifyActiveCode(user, purpose, null, submittedCode);
+    }
+
+    /**
+     * Verifies a code issued for a specific delivery channel (registration
+     * verify by EMAIL or SMS). A code sent over the other channel is rejected
+     * without consuming it so the user can still enter it on the right one.
+     */
+    @Transactional
+    public void verifyCode(User user, String purpose, String channel, String submittedCode) {
+        verifyActiveCode(user, purpose, channel, submittedCode);
+    }
+
+    private void verifyActiveCode(User user, String purpose, String channel, String submittedCode) {
         LocalDateTime now = LocalDateTime.now(ZoneOffset.UTC);
         EmailVerificationCode code = codes
                 .findTopByUserIdAndPurposeAndConsumedAtIsNullOrderByCreatedAtDesc(user.getId(), purpose)
                 .filter(c -> c.isActive(now))
                 .orElseThrow(() -> new ApiV1Exception(
                         HttpStatus.GONE, "VERIFICATION_EXPIRED", "That code has expired. Send a new one below."));
+        if (channel != null && !channel.equalsIgnoreCase(code.getChannel())) {
+            throw ApiV1Exception.validationField(
+                    "code", "That code was sent by a different method. Check the code and channel.");
+        }
         if (!jwtTokenProvider.sha256Hex(submittedCode.trim()).equals(code.getCodeHash())) {
             code.setAttempts(code.getAttempts() + 1);
             if (code.getAttempts() >= MAX_ATTEMPTS) {
@@ -281,5 +312,15 @@ public class EmailOtpService {
     private String generateCode() {
         // 100000-999999: always 6 digits, never the mock's reserved 000000.
         return String.valueOf(100_000 + RANDOM.nextInt(900_000));
+    }
+
+    /** Host of the configured frontend origin for the WebOTP `@host #code` suffix. */
+    private String frontendHost() {
+        try {
+            String host = java.net.URI.create(frontendUrl).getHost();
+            return StringUtils.hasText(host) ? host : "localhost";
+        } catch (Exception ex) {
+            return "localhost";
+        }
     }
 }

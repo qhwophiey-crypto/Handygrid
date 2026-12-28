@@ -122,10 +122,33 @@ public class AuthService {
             }
         }
 
+        // Password check happens first so an incorrect password never reveals
+        // the verification state. A correct password on an unverified account
+        // issues no access token and no refresh session.
+        if (!isVerified(user)) {
+            throw new AccountPendingException(user.getEmail());
+        }
+
         user.setLastLoginAt(LocalDateTime.now(ZoneOffset.UTC));
         User savedUser = userRepository.save(user);
 
         return createSessionAndAuthResponse(savedUser, request.getDeviceLabel(), ipAddress, userAgent);
+    }
+
+    /** An account is verified when either its email or its phone is confirmed. */
+    public static boolean isVerified(User user) {
+        return user != null && (user.getEmailVerifiedAt() != null || user.getPhoneVerifiedAt() != null);
+    }
+
+    /**
+     * Starts a fresh session for a user whose verification just succeeded
+     * (registration verify by email or SMS). Same token/cookie contract as login.
+     */
+    @Transactional
+    public AuthResponse issueVerifiedSession(User user, String ipAddress, String userAgent) {
+        user.setLastLoginAt(LocalDateTime.now(ZoneOffset.UTC));
+        User savedUser = userRepository.save(user);
+        return createSessionAndAuthResponse(savedUser, null, ipAddress, userAgent);
     }
 
     @Transactional
@@ -181,6 +204,9 @@ public class AuthService {
 
         User user = existingSession.getUser();
         validateAccountActive(user);
+        if (!isVerified(user)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Account verification required.");
+        }
 
         existingSession.setRevokedAt(LocalDateTime.now(ZoneOffset.UTC));
         userSessionRepository.save(existingSession);
