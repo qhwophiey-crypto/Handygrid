@@ -78,8 +78,25 @@ export const authService = {
    * @param {string} code
    * @returns {Promise<void>}
    */
-  async verifyEmail(email, code) {
-    await apiClient.post('/auth/verify-email', { email, code }, AUTH_ATTEMPT)
+  async verifyEmail(email, code, purpose) {
+    const body = { email, code }
+    if (purpose) body.purpose = purpose
+    await apiClient.post('/auth/verify-email', body, AUTH_ATTEMPT)
+  },
+
+  /**
+   * Confirm a pending phone change against the real /auth/verify-phone
+   * endpoint (the backend requires purpose PHONE_CHANGE to take the change
+   * path; a plain verify marks an existing account phone verified).
+   * @param {string} phone E.164 phone being confirmed
+   * @param {string} code
+   * @param {string} purpose
+   * @returns {Promise<void>}
+   */
+  async verifyPhone(phone, code, purpose) {
+    const body = { phone, code }
+    if (purpose) body.purpose = purpose
+    await apiClient.post('/auth/verify-phone', body, AUTH_ATTEMPT)
   },
 
   /**

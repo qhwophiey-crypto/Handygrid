@@ -126,7 +126,11 @@ export default function Verify() {
     setCodeError(null)
     setFormError(null)
     try {
-      await authService.verifyEmail(target, value)
+      if (purpose === 'PHONE_CHANGE') {
+        await authService.verifyPhone(target, value, purpose)
+      } else {
+        await authService.verifyEmail(target, value, purpose)
+      }
       setSucceeded(true)
       // Check draw, then the purpose redirect (reduced motion keeps a short
       // calm pause — the global calm-fade rules apply). An authenticated

@@ -195,6 +195,49 @@ describe('Verify purpose copy', () => {
       screen.getByRole('heading', { name: 'Confirm your new email' }),
     ).toBeInTheDocument()
   })
+
+  it('sends EMAIL_CHANGE purpose to the real verify-email endpoint', async () => {
+    let captured = null
+    server.use(
+      http.post('/api/v1/auth/verify-email', async ({ request }) => {
+        captured = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderVerify({ purpose: 'EMAIL_CHANGE', target: 'new.address@example.com' })
+
+    enterCode('123456')
+
+    await waitFor(() => expect(captured).toBeTruthy())
+    expect(captured).toMatchObject({
+      email: 'new.address@example.com',
+      code: '123456',
+      purpose: 'EMAIL_CHANGE',
+    })
+  })
+
+  it('sends PHONE_CHANGE to the real verify-phone endpoint', async () => {
+    let captured = null
+    server.use(
+      http.post('/api/v1/auth/verify-phone', async ({ request }) => {
+        captured = await request.json()
+        return new HttpResponse(null, { status: 204 })
+      }),
+    )
+    renderVerify({ purpose: 'PHONE_CHANGE', target: '+233241112233' })
+
+    expect(
+      screen.getByRole('heading', { name: 'Confirm your new phone' }),
+    ).toBeInTheDocument()
+    enterCode('123456')
+
+    await waitFor(() => expect(captured).toBeTruthy())
+    expect(captured).toMatchObject({
+      phone: '+233241112233',
+      code: '123456',
+      purpose: 'PHONE_CHANGE',
+    })
+  })
 })
 
 // Placed last: verifying the seeded pending user flips its mock override to
