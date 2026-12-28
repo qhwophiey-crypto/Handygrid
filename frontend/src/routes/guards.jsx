@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext'
 import {
   hasPermission,
   hasRole,
-  roleHome,
+  resolveLoginTarget,
 } from '../features/auth/roles'
 import SessionSplash from '../features/auth/SessionSplash'
 import ErrorScreen from '../pages/errors/ErrorScreen'
@@ -97,7 +97,7 @@ export function GuestOnly({ children }) {
 
   if (status === 'restoring') return <SessionSplash />
   if (status === 'authenticated' && user) {
-    return <Navigate to={roleHome(user)} replace />
+    return <Navigate to={resolveLoginTarget(user, undefined)} replace />
   }
   return children
 }

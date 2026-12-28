@@ -24,6 +24,9 @@ import {
  *   account-status routing. A 202 challenge returns `{ challenged: true }`
  *   with no session (modelled branch). Rejects with the normalised ApiError
  *   (e.g. INVALID_CREDENTIALS) for the screen to display.
+ * @property {(data: { accessToken: string, user: import('../services/authService').AuthUser }) => void}
+ *   acceptSession Adopts a session returned outside the login form (e.g. the
+ *   registration verification response) into memory and context.
  * @property {() => Promise<void>} logout Also announces the logout to every
  *   other tab (grill Q31).
  * @property {() => Promise<void>} refreshSession Force a refresh + re-fetch.
@@ -69,6 +72,15 @@ export function AuthProvider({ children }) {
     setStatus('authenticated')
     setSessionEnded(false)
     return { challenged: false, user: data.user }
+  }, [])
+
+  const acceptSession = useCallback((data) => {
+    if (!data?.accessToken || !data?.user) return false
+    setToken(data.accessToken)
+    setUser(data.user)
+    setStatus('authenticated')
+    setSessionEnded(false)
+    return true
   }, [])
 
   const logout = useCallback(async () => {
@@ -155,8 +167,8 @@ export function AuthProvider({ children }) {
   }, [status, refreshSession])
 
   const value = useMemo(
-    () => ({ status, user, sessionEnded, login, logout, refreshSession, reloadUser }),
-    [status, user, sessionEnded, login, logout, refreshSession, reloadUser],
+    () => ({ status, user, sessionEnded, login, acceptSession, logout, refreshSession, reloadUser }),
+    [status, user, sessionEnded, login, acceptSession, logout, refreshSession, reloadUser],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

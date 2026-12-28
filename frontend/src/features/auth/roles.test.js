@@ -1,16 +1,19 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
   ROLE_HOME,
+  getLastPortal,
   hasPermission,
   hasRole,
   isAuthenticatedUser,
-  loginIntentFromReturnTo,
+  rememberLastPortal,
   resolveLoginTarget,
   roleHome,
 } from './roles'
 
-// Seam: the role helpers — home resolution priority (Q7/Q23), role and
-// permission gates (Q18: permissions wired, unused until the API sends them).
+// Seam: role helpers control public sign-in landing. Sign in no longer asks
+// the visitor to pick Customer or Provider: the account roles decide, a
+// sanitised returnTo still wins, and dual-role users return to the last
+// portal remembered on this device.
 
 const customerUser = { roles: ['CUSTOMER'], permissions: [] }
 const multiRoleUser = { roles: ['CUSTOMER', 'PROVIDER'], permissions: [] }
@@ -18,8 +21,12 @@ const providerOnlyUser = { roles: ['PROVIDER'], permissions: [] }
 const adminUser = { roles: ['ADMIN'], permissions: [] }
 const superAdminUser = { roles: ['SUPER_ADMIN'], permissions: [] }
 
+beforeEach(() => {
+  localStorage.clear()
+})
+
 describe('roles', () => {
-  it('sends a multi-role user to the customer home by default (Q7)', () => {
+  it('sends a multi-role user to the customer home by default', () => {
     expect(roleHome(multiRoleUser)).toBe('/app')
   })
 
@@ -28,16 +35,11 @@ describe('roles', () => {
   })
 
   it('never sends an admin-only user to the admin portal from public sign in', () => {
-    // Dedicated admin sign in owns /admin. Public landing removes ADMIN and
-    // SUPER_ADMIN from priority, so an ADMIN only users table account
-    // falls back to the CUSTOMER home.
     expect(roleHome(adminUser)).toBe('/app')
   })
 
   it('sends a pure super-admin to the customer fallback on public sign in', () => {
     expect(roleHome(superAdminUser)).toBe('/app')
-    // The map entry remains for portal linking (RoleSwitcher); it is only
-    // the priority above that no longer lands public sign ins there.
     expect(ROLE_HOME.SUPER_ADMIN).toBe('/admin')
   })
 
@@ -67,52 +69,68 @@ describe('roles', () => {
   })
 })
 
-describe('login intent (segmented Customer/Provider preselect)', () => {
-  it('preselects Provider only from a /provider returnTo', () => {
-    expect(loginIntentFromReturnTo('/provider')).toBe('provider')
-    expect(loginIntentFromReturnTo('/provider/jobs?tab=open')).toBe('provider')
+describe('rememberLastPortal', () => {
+  it('remembers the customer or provider portal from a destination path', () => {
+    rememberLastPortal('/provider')
+    expect(getLastPortal()).toBe('provider')
+    rememberLastPortal('/app/bookings')
+    expect(getLastPortal()).toBe('customer')
   })
 
-  it('preselects Customer from /app and defaults to Customer otherwise', () => {
-    expect(loginIntentFromReturnTo('/app')).toBe('customer')
-    expect(loginIntentFromReturnTo('/app/bookings')).toBe('customer')
-    expect(loginIntentFromReturnTo('/admin')).toBe('customer')
-    expect(loginIntentFromReturnTo(null)).toBe('customer')
-    expect(loginIntentFromReturnTo(undefined)).toBe('customer')
-    expect(loginIntentFromReturnTo('https://evil.example/app')).toBe('customer')
+  it('ignores destinations outside the customer and provider portals', () => {
+    rememberLastPortal('/admin')
+    expect(getLastPortal()).toBeNull()
+    rememberLastPortal('/auth/login')
+    expect(getLastPortal()).toBeNull()
+    rememberLastPortal(null)
+    expect(getLastPortal()).toBeNull()
+  })
+
+  it('tolerates unavailable storage', () => {
+    const original = Storage.prototype.getItem
+    Storage.prototype.getItem = () => {
+      throw new Error('blocked')
+    }
+    try {
+      expect(getLastPortal()).toBeNull()
+    } finally {
+      Storage.prototype.getItem = original
+    }
   })
 })
 
 describe('resolveLoginTarget', () => {
-  it('sends a single-role user to their portal when the intent matches', () => {
-    expect(resolveLoginTarget(customerUser, 'customer', undefined)).toBe('/app')
-    expect(resolveLoginTarget(providerOnlyUser, 'provider', undefined)).toBe('/provider')
+  it('sends single-role users to their own portal', () => {
+    expect(resolveLoginTarget(customerUser, undefined)).toBe('/app')
+    expect(resolveLoginTarget(providerOnlyUser, undefined)).toBe('/provider')
   })
 
-  it('falls back to roleHome on a single-role intent mismatch', () => {
-    expect(resolveLoginTarget(providerOnlyUser, 'customer', undefined)).toBe('/provider')
-    expect(resolveLoginTarget(customerUser, 'provider', undefined)).toBe('/app')
+  it('lets a sanitised returnTo win over the role home', () => {
+    expect(resolveLoginTarget(multiRoleUser, '/app/bookings')).toBe('/app/bookings')
+    expect(resolveLoginTarget(customerUser, '/provider/jobs')).toBe('/provider/jobs')
   })
 
-  it('lets the intent win for a dual-role user', () => {
-    expect(resolveLoginTarget(multiRoleUser, 'provider', undefined)).toBe('/provider')
-    expect(resolveLoginTarget(multiRoleUser, 'customer', undefined)).toBe('/app')
+  it('sends dual-role users to their remembered portal', () => {
+    localStorage.setItem('hg_last_portal', 'provider')
+    expect(resolveLoginTarget(multiRoleUser, undefined)).toBe('/provider')
+    localStorage.setItem('hg_last_portal', 'customer')
+    expect(resolveLoginTarget(multiRoleUser, undefined)).toBe('/app')
   })
 
-  it('lets a sanitised returnTo win over the intent', () => {
-    expect(resolveLoginTarget(multiRoleUser, 'provider', '/app/bookings')).toBe('/app/bookings')
-    expect(resolveLoginTarget(customerUser, 'customer', '/provider/jobs')).toBe('/provider/jobs')
+  it('falls back to the customer dashboard when the remembered role is not held', () => {
+    localStorage.setItem('hg_last_portal', 'provider')
+    expect(resolveLoginTarget(customerUser, undefined)).toBe('/app')
+    localStorage.setItem('hg_last_portal', 'customer')
+    expect(resolveLoginTarget(providerOnlyUser, undefined)).toBe('/provider')
   })
 
-  it('sends admin-only users to /app on public sign in regardless of intent', () => {
-    expect(resolveLoginTarget(adminUser, 'customer', undefined)).toBe('/app')
-    expect(resolveLoginTarget(adminUser, 'provider', undefined)).toBe('/app')
-    expect(resolveLoginTarget(superAdminUser, 'provider', undefined)).toBe('/app')
+  it('sends admin-only users to /app on public sign in', () => {
+    expect(resolveLoginTarget(adminUser, undefined)).toBe('/app')
+    expect(resolveLoginTarget(superAdminUser, undefined)).toBe('/app')
   })
 
   it('falls back to /app for a null user', () => {
-    expect(resolveLoginTarget(null, 'provider', undefined)).toBe('/app')
-    expect(resolveLoginTarget(null, 'customer', undefined)).toBe('/app')
-    expect(resolveLoginTarget(undefined, undefined, undefined)).toBe('/app')
+    expect(resolveLoginTarget(null, undefined)).toBe('/app')
+    expect(resolveLoginTarget(undefined, undefined)).toBe('/app')
   })
 })

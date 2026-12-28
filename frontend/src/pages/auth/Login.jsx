@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../context/AuthContext'
 import {
-  loginIntentFromReturnTo,
+  rememberLastPortal,
   resolveLoginTarget,
 } from '../../features/auth/roles'
 import { retryAfterSeconds, useAttemptCooldown } from '../../features/auth/authLimits'
@@ -11,7 +11,6 @@ import { sanitiseReturnTo } from '../../routes/guards'
 import FloatingLabelField from '../../components/forms/FloatingLabelField'
 import PasswordField from '../../components/forms/PasswordField'
 import SubmitButton from '../../components/forms/SubmitButton'
-import AuthIntentSegmentedControl from './AuthIntentSegmentedControl'
 import AuthTabs from '../../components/auth/AuthTabs'
 
 /**
@@ -19,10 +18,11 @@ import AuthTabs from '../../components/auth/AuthTabs'
  * 0-phone, normalised to E.164 via libphonenumber-js), password with Caps
  * Lock hint, neutral wrong-credentials copy (never reveals which part
  * failed), live Retry-After countdown on 429 (ui-spec §3 + authLimits), and
- * account-status routing on success (non-blocked -> returnTo/role home —
- * unverified users included, the verification banner prompts them; blocked
- * -> status screen). The 202 challenge branch is modelled (grill Q20):
- * clear message, no session, no v1 code entry.
+ * role-based landing on success: a sanitised returnTo wins, else the
+ * account roles decide (dual-role accounts remember their last dashboard).
+ * Unverified accounts answer 403 ACCOUNT_PENDING after the password checks
+ * out and continue at the verify screen with a fresh code. Blocked accounts
+ * route to their status screen. The 202 challenge branch stays modelled.
  */
 
 const GENERIC_LOGIN_ERROR =
@@ -48,23 +48,12 @@ function normaliseIdentifier(value) {
 export default function Login() {
   const { login, sessionEnded } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
   const [searchParams] = useSearchParams()
 
-  // Sign-in intent (the Customer/Provider segmented control at the top of
-  // the form): the Create-account tab on a register screen navigates here
-  // carrying { intent } in router state, which preselects above all; else
-  // preselected from the sanitised returnTo — a /provider deep link
-  // preselects Provider, /app preselects Customer, else Customer. The
-  // selection only ever chooses between the two portals the user actually
-  // holds a role for (resolveLoginTarget); no destination hint is shown.
+  // Public sign in no longer asks for a portal: account roles decide where
+  // the user lands, with returnTo first and the remembered dashboard for
+  // dual-role accounts.
   const sanitisedReturnTo = sanitiseReturnTo(searchParams.get('returnTo'))
-  const carriedIntent = location.state?.intent
-  const [intent, setIntent] = useState(() =>
-    carriedIntent === 'provider' || carriedIntent === 'customer'
-      ? carriedIntent
-      : loginIntentFromReturnTo(sanitisedReturnTo),
-  )
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
@@ -140,15 +129,24 @@ export default function Login() {
       if (blockedStatus) {
         navigate(`/auth/status/${user.accountStatus.toLowerCase()}`, { replace: true })
       } else {
-        // Sanitised returnTo wins; else the intent portal when the user
-        // holds that role; else their role home (resolveLoginTarget).
-        // Unverified users (emailVerifiedAt == null, incl. PENDING) land
-        // here too — the banner in the shells prompts verification.
-        const target = resolveLoginTarget(user, intent, sanitisedReturnTo)
+        // Sanitised returnTo wins; else the role home, with dual-role users
+        // returning to their remembered portal. Remember where they landed.
+        const target = resolveLoginTarget(user, sanitisedReturnTo)
+        rememberLastPortal(target)
         navigate(target, { replace: true })
       }
     } catch (error) {
-      if (error.status === 429) {
+      if (error.status === 403 && error.code === 'ACCOUNT_PENDING') {
+        // Correct password, unverified account: no session was issued.
+        // Continue verification with the account email and auto-send a
+        // fresh code unless the cooldown is still active.
+        const pendingEmail =
+          error.email || (identifier.includes('@') ? normaliseIdentifier(identifier) : undefined)
+        navigate('/auth/verify?purpose=REGISTRATION&channel=EMAIL', {
+          replace: true,
+          state: { email: pendingEmail, autoSend: true },
+        })
+      } else if (error.status === 429) {
         // The countdown box below the fields is the whole message — no
         // duplicate alert above the form.
         setFormError(null)
@@ -168,11 +166,7 @@ export default function Login() {
 
   return (
     <div className="hg-login-card mx-auto" style={{ maxWidth: '26rem' }}>
-      <AuthTabs
-        active="signin"
-        intent={intent}
-        disabled={submitting || cooldown.active}
-      />
+      <AuthTabs active="signin" disabled={submitting || cooldown.active} />
       <h1
         className="mb-1"
         style={{
@@ -231,14 +225,6 @@ export default function Login() {
         noValidate
         className="hg-auth-stagger hg-form-stack"
       >
-        <div className="hg-auth-enter">
-          <AuthIntentSegmentedControl
-            value={intent}
-            onChange={setIntent}
-            ariaLabel="I am signing in as"
-            disabled={submitting || cooldown.active}
-          />
-        </div>
         <div className="hg-auth-enter">
           <FloatingLabelField
             id="login-identifier"

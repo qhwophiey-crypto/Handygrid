@@ -391,7 +391,21 @@ body {
 
 // Wrong code: the boxes shake once (transform only, ui-spec §5); reduced
 // motion keeps the colour + aria feedback with no movement.
-.hg-otp-error .hg-otp-box {
+.hg-otp-single {
+  height: 3.25rem;
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.35em;
+  border-radius: var(--hg-field-radius, 0.5rem);
+  &:focus {
+    border-color: var(--hg-primary);
+    box-shadow: 0 0 0 var(--hg-focus-ring-width) var(--hg-primary-tint);
+    outline: none;
+  }
+}
+
+.hg-otp-error .hg-otp-box,
+.hg-otp-error .hg-otp-single {
   border-color: var(--hg-danger);
 }
 .hg-otp-error {

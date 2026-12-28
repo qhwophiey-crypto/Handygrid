@@ -1,36 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../../context/AuthContext'
-import { roleHome } from '../../features/auth/roles'
+import { rememberLastPortal, roleHome } from '../../features/auth/roles'
 import { authService } from '../../services/authService'
 import { retryAfterSeconds, useAttemptCooldown } from '../../features/auth/authLimits'
-import CodeInput from '../../components/forms/CodeInput'
+import OtpCodeField from '../../components/forms/OtpCodeField'
 import SubmitButton from '../../components/forms/SubmitButton'
 
 /**
  * Verification (flow 3): one screen, five purposes — REGISTRATION in v1's
- * entry points (register, and signed-in unverified users from the banner);
- * EMAIL/PHONE_CHANGE and PASSWORD_RESET reuse it later; the LOGIN challenge
- * branch stays modelled, not v1 UI. Channel EMAIL in v1; the screen is
- * channel-agnostic (it shows what the query says). The target (email)
- * arrives in location state — never in the URL (PII discipline, PR #3) —
- * so a direct guest visit gets an honest entry-point fallback (no deep
- * links in v1 — grill Q21); an authenticated REGISTRATION visit falls back
- * to the signed-in user's own email.
+ * entry points (register, blocked unverified login), EMAIL/PHONE_CHANGE and
+ * PASSWORD_RESET reuse it later. Channel EMAIL/SMS for registration, with
+ * SMS offered only when the backend reports SMS delivery available. The
+ * target arrives in location state, never in the URL.
  *
- * 204: check draw → redirect by purpose (register never logged in, grill
- * Q5, so a guest REGISTRATION ends at login with a verified note; an
- * authenticated REGISTRATION reloads the user and lands on their role
- * home). 409 already-used:
- * designed dead-end. 410 expired: recovery is a resend. Wrong code: inline
- * + shake, cleared for retry. 429: the shared countdown.
+ * Successful REGISTRATION verification issues a real session and opens the
+ * user's dashboard immediately (no second sign in). 409 already-used: dead
+ * end. 410 expired / 422 wrong code: inline + clear for retry. 429: shared
+ * countdown. One accessible OTP input supports paste and WebOTP autofill.
  */
 
 const PURPOSE_COPY = {
   REGISTRATION: {
-    heading: 'Check your email',
-    body: 'We sent a 6-digit code to verify your address. It expires in 10 minutes.',
-    success: 'Email verified. Sign in and pick up your craft.',
+    EMAIL: {
+      heading: 'Check your email',
+      body: 'We sent a 6-digit code to verify your address.',
+      success: 'Verified. Opening your dashboard.',
+    },
+    SMS: {
+      heading: 'Check your phone',
+      body: 'We sent a 6-digit code by text to verify your phone number.',
+      success: 'Verified. Opening your dashboard.',
+    },
   },
   EMAIL_CHANGE: {
     heading: 'Confirm your new email',
@@ -60,6 +61,8 @@ const DEFAULT_COPY = {
   success: 'Code confirmed.',
 }
 
+const SMS_HEADING_FALLBACK = 'Check your phone'
+
 /** Mask the target for display: `ko***@example.com` / `+233•••56`. */
 function maskTarget(target) {
   if (target.includes('@')) {
@@ -72,37 +75,21 @@ function maskTarget(target) {
   return `${digits.slice(0, 4)}${'•'.repeat(Math.max(2, digits.length - 6))}${digits.slice(-2)}`
 }
 
-/**
- * Where success lands, by purpose (flow 3: check animation → redirect).
- * An authenticated REGISTRATION user goes to their role home (the caller
- * reloads the user first); guests keep the verified-note login landing.
- */
-function successRoute(purpose, authenticatedUser) {
-  if (purpose === 'REGISTRATION') {
-    return authenticatedUser ? roleHome(authenticatedUser) : '/auth/login?verified=1'
-  }
-  // EMAIL/PHONE_CHANGE land in the account area (later PRs); PASSWORD_RESET
-  // is PR #6's flow. Until their pages exist, the safe public landing is
-  // login — never a broken portal route.
-  return '/auth/login'
-}
-
 export default function Verify() {
   const navigate = useNavigate()
   const location = useLocation()
   const [searchParams] = useSearchParams()
-  const { status, user, reloadUser } = useAuth()
-  // Latest auth snapshot for the post-check-draw redirect: boot restore may
-  // still settle between submit and the 900 ms timer firing.
-  const authRef = useRef(null)
-  useEffect(() => {
-    authRef.current = { status, user, reloadUser }
-  }, [status, user, reloadUser])
+  const { status, user, acceptSession } = useAuth()
 
   const purpose = searchParams.get('purpose') ?? 'REGISTRATION'
-  const [channel, setChannel] = useState(
-    () => (searchParams.get('channel') ?? 'EMAIL').toUpperCase(),
-  )
+  const initialChannel = (searchParams.get('channel') ?? 'EMAIL').toUpperCase()
+  const [channel, setChannel] = useState(initialChannel === 'SMS' ? 'SMS' : 'EMAIL')
+  const [capabilities, setCapabilities] = useState({
+    smsAvailable: false,
+    emailAvailable: true,
+    channels: ['EMAIL'],
+  })
+
   const target =
     location.state?.email ??
     location.state?.identifier ??
@@ -110,46 +97,87 @@ export default function Verify() {
       ? user.email
       : '')
 
-  const copy = PURPOSE_COPY[purpose] ?? DEFAULT_COPY
+  const registrationCopy =
+    channel === 'SMS' ? PURPOSE_COPY.REGISTRATION.SMS : PURPOSE_COPY.REGISTRATION.EMAIL
+  const copy =
+    purpose === 'REGISTRATION' ? registrationCopy : (PURPOSE_COPY[purpose] ?? DEFAULT_COPY)
+  const heading = purpose === 'REGISTRATION' && channel === 'SMS' ? (copy.heading || SMS_HEADING_FALLBACK) : copy.heading
+
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState(null)
+  const [notice, setNotice] = useState(null)
   const [formError, setFormError] = useState(null)
   const [deadEnd, setDeadEnd] = useState(null)
   const [succeeded, setSucceeded] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [resending, setResending] = useState(false)
+  const [webOtpGeneration, setWebOtpGeneration] = useState(0)
+  // Attempt lock (429 on code submission) disables the form; resend
+  // cooldown only gates sending another code so an existing code can still
+  // be entered during the wait.
   const cooldown = useAttemptCooldown()
+  const resendCooldown = useAttemptCooldown()
+  const resendWait = cooldown.active ? cooldown : resendCooldown
+  const autoSentRef = useRef(false)
+  const redirectTimerRef = useRef(null)
+  const destinationRef = useRef('/auth/login')
+
+  useEffect(() => {
+    let cancelled = false
+    authService
+      .fetchCapabilities()
+      .then((caps) => {
+        if (cancelled || !caps) return
+        setCapabilities((current) => ({ ...current, ...caps }))
+        if (caps.smsAvailable === false && channel === 'SMS') setChannel('EMAIL')
+      })
+      .catch(() => {
+        // Capability lookup failed: keep the safe Email-only default.
+      })
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (redirectTimerRef.current) window.clearTimeout(redirectTimerRef.current)
+    },
+    [],
+  )
 
   async function submitCode(value) {
     if (submitting || succeeded || deadEnd) return
+    if (!/^\d{6}$/.test(value)) {
+      setCodeError('Enter the 6-digit code we sent you.')
+      return
+    }
     setSubmitting(true)
     setCodeError(null)
     setFormError(null)
+    setNotice(null)
+    setWebOtpGeneration((generation) => generation + 1)
     try {
+      let verifiedUser = null
       if (purpose === 'PHONE_CHANGE') {
         await authService.verifyPhone(target, value, purpose)
+      } else if (purpose === 'REGISTRATION') {
+        const data = await authService.verifyRegistration(target, value, channel)
+        acceptSession(data)
+        verifiedUser = data.user
       } else {
         await authService.verifyEmail(target, value, purpose)
       }
+      const destination =
+        purpose === 'REGISTRATION' ? roleHome(verifiedUser) : '/auth/login'
+      if (purpose === 'REGISTRATION') rememberLastPortal(destination)
+      destinationRef.current = destination
       setSucceeded(true)
-      // Check draw, then the purpose redirect (reduced motion keeps a short
-      // calm pause — the global calm-fade rules apply). An authenticated
-      // REGISTRATION success first reloads the user (so the banner clears
-      // and roles are fresh), then lands on their role home.
-      window.setTimeout(() => {
-        void (async () => {
-          const current = authRef.current
-          const currentUser =
-            current?.status === 'authenticated' ? current.user : null
-          if (purpose === 'REGISTRATION' && currentUser) {
-            try {
-              await current.reloadUser()
-            } catch {
-              // Best-effort reload: the verified user still belongs home.
-            }
-          }
-          navigate(successRoute(purpose, currentUser), { replace: true })
-        })()
+      // Check draw, then land in the verified user's dashboard (or login for
+      // the change flows).
+      redirectTimerRef.current = window.setTimeout(() => {
+        navigate(destinationRef.current, { replace: true })
       }, 900)
     } catch (error) {
       if (error.status === 409) {
@@ -170,28 +198,30 @@ export default function Verify() {
     }
   }
 
-  async function handleResend(channelOverride) {
-    if (resending || cooldown.active || succeeded) return
+  async function handleResend(channelOverride, { auto = false } = {}) {
+    if (resending || cooldown.active || resendCooldown.active || succeeded || deadEnd) return
     const resendChannel = channelOverride ?? channel
     setResending(true)
     setFormError(null)
+    setCodeError(null)
+    if (!auto) setNotice(null)
     try {
       const { retryAfterSeconds: seconds } = await authService.resend({
         channel: resendChannel,
         purpose,
         target,
       })
-      cooldown.start(seconds)
-      setCodeError(
+      resendCooldown.start(seconds)
+      setCode('')
+      setNotice(
         resendChannel === 'SMS'
           ? 'New code sent. Check your texts.'
-          : resendChannel === 'VOICE'
-            ? 'We are calling you now. Listen for the code.'
-            : 'New code sent. Check your inbox.',
+          : 'New code sent. Check your inbox.',
       )
+      setWebOtpGeneration((generation) => generation + 1)
     } catch (error) {
       if (error.status === 429) {
-        cooldown.start(retryAfterSeconds(error))
+        resendCooldown.start(retryAfterSeconds(error))
       } else {
         setFormError(error.message)
       }
@@ -200,16 +230,81 @@ export default function Verify() {
     }
   }
 
-  // Channel switch (Email/SMS): flips the delivery channel and immediately
-  // sends a fresh code via the new channel (unless cooling down).
+  // Arriving from a blocked unverified login: try a fresh code right away
+  // unless the 30 second cooldown is still running.
+  useEffect(() => {
+    if (
+      purpose !== 'REGISTRATION' ||
+      !location.state?.autoSend ||
+      !target ||
+      autoSentRef.current
+    ) {
+      return
+    }
+    autoSentRef.current = true
+    void handleResend(channel, { auto: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [purpose, target])
+
+  // Single-input auto submit when six digits are entered or autofilled.
+  useEffect(() => {
+    if (code.length === 6 && !submitting && !succeeded && !deadEnd) {
+      void submitCode(code)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code])
+
+  // WebOTP: on supporting Android browsers, ask for the SMS code bound to
+  // this origin. Abort whenever the code request state changes or on unmount.
+  useEffect(() => {
+    if (
+      purpose !== 'REGISTRATION' ||
+      channel !== 'SMS' ||
+      succeeded ||
+      deadEnd ||
+      submitting
+    ) {
+      return undefined
+    }
+    if (typeof window === 'undefined' || !('OTPCredential' in window)) {
+      return undefined
+    }
+    const credentials =
+      typeof navigator !== 'undefined' ? navigator.credentials : null
+    if (!credentials || typeof credentials.get !== 'function') {
+      return undefined
+    }
+    const controller = new AbortController()
+    let active = true
+    Promise.resolve(
+      credentials.get({ otp: { transport: ['sms'] }, signal: controller.signal }),
+    )
+      .then((otp) => {
+        if (!active || !otp?.code) return
+        const digits = String(otp.code).replace(/\D/g, '').slice(0, 6)
+        if (digits.length === 6) setCode(digits)
+      })
+      .catch(() => {
+        // Cancellation or unsupported transport: the manual input still works.
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [purpose, channel, succeeded, deadEnd, submitting, webOtpGeneration])
+
+  // Channel switch: choosing SMS flips the channel and asks the server for a
+  // fresh code unless the shared cooldown is still running.
   function switchChannel(nextChannel) {
     if (nextChannel === channel || succeeded) return
+    if (nextChannel === 'SMS' && !capabilities.smsAvailable) return
     setChannel(nextChannel)
-    if (!cooldown.active) handleResend(nextChannel)
+    setCodeError(null)
+    setNotice(null)
+    setCode('')
+    if (!cooldown.active && !resendCooldown.active) void handleResend(nextChannel)
   }
 
-  // Direct visit without a target: v1 has no deep links (grill Q21) — the
-  // honest entry-point fallback instead of a broken submit.
   if (!target) {
     return (
       <div className="hg-login-card mx-auto" style={{ maxWidth: '26rem' }}>
@@ -221,11 +316,11 @@ export default function Verify() {
             letterSpacing: 'var(--hg-tracking-tight)',
           }}
         >
-          {copy.heading}
+          {heading}
         </h1>
         <p className="mb-4" style={{ color: 'var(--hg-fg-muted)' }}>
-          Open the verification screen from where you started. We cannot
-          verify an address we do not have.
+          Open the verification screen from where you started. We cannot verify
+          an address we do not have.
         </p>
         <Link to="/auth/login" className="btn btn-primary hg-submit">
           Go to sign in
@@ -244,7 +339,7 @@ export default function Verify() {
           letterSpacing: 'var(--hg-tracking-tight)',
         }}
       >
-        {copy.heading}
+        {heading}
       </h1>
       <p className="mb-4" style={{ color: 'var(--hg-fg-muted)' }}>
         {copy.body}{' '}
@@ -261,8 +356,8 @@ export default function Verify() {
 
       {deadEnd === 'already-used' ? (
         <div className="alert alert-info mb-3" role="status">
-          This email is already verified. No new code is needed. Sign in and
-          continue where you left off.{' '}
+          {channel === 'SMS' ? 'This phone number is already verified.' : 'This email is already verified.'}{' '}
+          No new code is needed. Sign in and continue where you left off.{' '}
           <Link to="/auth/login">Sign in</Link>
         </div>
       ) : null}
@@ -272,6 +367,18 @@ export default function Verify() {
           Too many attempts. Try again in{' '}
           <span className="hg-numeric">{cooldown.remaining}</span>{' '}
           {cooldown.remaining === 1 ? 'second.' : 'seconds.'}
+        </div>
+      ) : resendCooldown.active && !succeeded ? (
+        <div className="alert alert-warning mb-3" role="status">
+          You can send another code in{' '}
+          <span className="hg-numeric">{resendCooldown.remaining}</span>{' '}
+          {resendCooldown.remaining === 1 ? 'second.' : 'seconds.'}
+        </div>
+      ) : null}
+
+      {notice && !succeeded ? (
+        <div className="alert alert-info mb-3" role="status">
+          {notice}
         </div>
       ) : null}
 
@@ -296,73 +403,64 @@ export default function Verify() {
           <form
             onSubmit={(event) => {
               event.preventDefault()
-              if (code.length === 6) submitCode(code)
+              if (code.length === 6) {
+                void submitCode(code)
+              } else {
+                setCodeError('Enter the 6-digit code we sent you.')
+                document.getElementById('verify-code')?.focus()
+              }
             }}
             noValidate
           >
-            <div
-              className="d-flex align-items-center gap-2 mb-3 flex-wrap"
-              role="group"
-              aria-label="Code delivery channel"
-            >
-              <span className="small text-muted">Send my code via</span>
-              <button
-                type="button"
-                className={`btn btn-sm ${
-                  channel === 'EMAIL' ? 'btn-primary' : 'btn-outline-primary'
-                }`}
-                aria-pressed={channel === 'EMAIL'}
-                onClick={() => switchChannel('EMAIL')}
-                disabled={resending || succeeded}
+            {purpose === 'REGISTRATION' ? (
+              <div
+                className="d-flex align-items-center gap-2 mb-3 flex-wrap"
+                role="group"
+                aria-label="Code delivery channel"
               >
-                Email
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${
-                  channel === 'SMS' ? 'btn-primary' : 'btn-outline-primary'
-                }`}
-                aria-pressed={channel === 'SMS'}
-                onClick={() => switchChannel('SMS')}
-                disabled={resending || succeeded}
-              >
-                Text (SMS)
-              </button>
-              <button
-                type="button"
-                className={`btn btn-sm ${
-                  channel === 'VOICE' ? 'btn-primary' : 'btn-outline-primary'
-                }`}
-                aria-pressed={channel === 'VOICE'}
-                onClick={() => switchChannel('VOICE')}
-                disabled={resending || succeeded}
-              >
-                Voice call
-              </button>
-            </div>
-            {channel === 'SMS' ? (
+                <span className="small text-muted">Send my code via</span>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${
+                    channel === 'EMAIL' ? 'btn-primary' : 'btn-outline-primary'
+                  }`}
+                  aria-pressed={channel === 'EMAIL'}
+                  onClick={() => switchChannel('EMAIL')}
+                  disabled={resending || succeeded}
+                >
+                  Email
+                </button>
+                {capabilities.smsAvailable ? (
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${
+                      channel === 'SMS' ? 'btn-primary' : 'btn-outline-primary'
+                    }`}
+                    aria-pressed={channel === 'SMS'}
+                    onClick={() => switchChannel('SMS')}
+                    disabled={resending || succeeded}
+                  >
+                    Text (SMS)
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+            {purpose === 'REGISTRATION' && channel === 'SMS' ? (
               <p className="small text-muted mb-3">
                 We&apos;ll text the code to the phone number on your account.
               </p>
             ) : null}
-            {channel === 'VOICE' ? (
-              <p className="small text-muted mb-3">
-                We&apos;ll call your phone and read the code aloud.
-              </p>
-            ) : null}
-            <CodeInput
+            <OtpCodeField
+              id="verify-code"
               value={code}
-              onChange={setCode}
-              onComplete={submitCode}
+              onChange={(next) => {
+                setCode(next)
+                if (codeError) setCodeError(null)
+                if (notice) setNotice(null)
+              }}
               error={codeError}
-              success={succeeded}
               disabled={submitting || cooldown.active}
             />
-            {codeError ? (
-              <p className="hg-field-error text-center mt-2" role="alert">
-                {codeError}
-              </p>
-            ) : null}
 
             <div className="d-grid gap-2 pt-4">
               <SubmitButton loading={submitting} disabled={cooldown.active}>
@@ -372,12 +470,12 @@ export default function Verify() {
                 type="button"
                 className="btn btn-link hg-resend-link"
                 onClick={() => handleResend()}
-                disabled={resending || cooldown.active || succeeded}
+                disabled={resending || resendWait.active || succeeded}
               >
                 {resending
                   ? 'Sending a new code…'
-                  : cooldown.active
-                    ? `Resend code in ${cooldown.remaining}s`
+                  : resendWait.active
+                    ? `Resend code in ${resendWait.remaining}s`
                     : 'Send a new code'}
               </button>
             </div>

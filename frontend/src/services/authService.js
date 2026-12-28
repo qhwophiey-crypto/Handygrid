@@ -100,6 +100,34 @@ export const authService = {
   },
 
   /**
+   * Complete registration verification over the chosen channel and receive a
+   * real session (access token + refresh cookie), so the user lands in their
+   * dashboard without a second sign in.
+   * @param {string} email
+   * @param {string} code
+   * @param {'EMAIL' | 'SMS'} [channel]
+   * @returns {Promise<LoginResponse>}
+   */
+  async verifyRegistration(email, code, channel = 'EMAIL') {
+    const { data } = await apiClient.post(
+      '/auth/verify-registration',
+      { email, code, channel },
+      AUTH_ATTEMPT,
+    )
+    return data
+  },
+
+  /**
+   * Public delivery capabilities: which verification channels can actually
+   * deliver right now (email configured, SMS configured or local log codes).
+   * @returns {Promise<{ emailAvailable: boolean, smsAvailable: boolean, channels: string[] }>}
+   */
+  async fetchCapabilities() {
+    const { data } = await apiClient.get('/auth/capabilities', AUTH_ATTEMPT)
+    return data
+  },
+
+  /**
    * Resend the code (A-3). The response's retryAfterSeconds arms the shared
    * cooldown (authLimits) — the server is the authority on the cadence.
    * @param {{ channel: 'EMAIL' | 'SMS', purpose: string, target: string }} payload

@@ -12,6 +12,8 @@
  *   inline by the feedback system.
  * @property {number} [retryAfterSeconds] Parsed `Retry-After` seconds on 429s
  *   (ui-spec §3: auth screens show a live countdown from it).
+ * @property {string} [email] Account email attached to ACCOUNT_PENDING so
+ *   the login screen can resume verification.
  */
 
 /**
@@ -61,6 +63,7 @@ export function normaliseApiError(error) {
     message: String(data.detail ?? data.title ?? messageForStatus(status)),
     fieldErrors,
     retryAfterSeconds: retryAfter > 0 ? retryAfter : undefined,
+    email: typeof data.email === 'string' && data.email ? data.email : undefined,
   })
 }
 

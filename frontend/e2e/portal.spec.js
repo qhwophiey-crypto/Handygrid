@@ -121,6 +121,29 @@ test('admins get their console', async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/verification$/)
 })
 
+test('a dual-role user returns to their last used portal on the next sign in', async ({
+  page,
+}) => {
+  await signIn(page, 'provider@handygrid.test')
+  await expect(page).toHaveURL(/\/app$/)
+
+  await page.getByRole('button', { name: /Ama Boateng/ }).click()
+  await page.getByTestId('switch-to-provider').click()
+  await expect(page).toHaveURL(/\/provider$/)
+
+  await page.getByRole('button', { name: /Ama Boateng/ }).click()
+  await page.getByTestId('sign-out').click()
+  await expect(page).toHaveURL(/\/auth\/login/)
+
+  // No Customer/Provider selector on sign in: the remembered device portal
+  // decides where this returning dual-role user lands.
+  await expect(page.getByRole('button', { name: 'Provider' })).toHaveCount(0)
+  await page.getByLabel(/Email or phone number/).fill('provider@handygrid.test')
+  await page.getByLabel('Password', { exact: true }).fill('Password123!')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(/\/provider$/)
+})
+
 test('a customer hitting the admin shell gets the designed 403', async ({
   page,
 }) => {

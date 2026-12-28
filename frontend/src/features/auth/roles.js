@@ -14,6 +14,9 @@ export const ROLE_HOME = Object.freeze({
   SUPER_ADMIN: '/admin',
 })
 
+/** Device-local memory of the last customer/provider dashboard used. */
+export const LAST_PORTAL_KEY = 'hg_last_portal'
+
 /**
  * Priority for PUBLIC (customer) sign in landing only. Administrators are
  * deliberately absent: the public sign in page never lands anyone in the
@@ -43,44 +46,57 @@ export function roleHome(user) {
   return ROLE_HOME[role] ?? ROLE_HOME.CUSTOMER
 }
 
-/** Login intent (the segmented Customer/Provider choice) → its role. */
-const INTENT_ROLE = Object.freeze({
-  customer: 'CUSTOMER',
-  provider: 'PROVIDER',
-})
-
 /**
- * Preselect the login intent from an already-sanitised returnTo: a provider
- * deep link preselects Provider, an app deep link preselects Customer, and
- * everything else (including no returnTo) defaults to Customer.
- * @param {string | null | undefined} returnTo Sanitised returnTo (see guards).
- * @returns {'customer' | 'provider'}
+ * Read the remembered customer/provider portal, if any.
+ * @returns {'customer' | 'provider' | null}
  */
-export function loginIntentFromReturnTo(returnTo) {
-  if (typeof returnTo === 'string') {
-    if (returnTo.startsWith('/provider')) return 'provider'
-    if (returnTo.startsWith('/app')) return 'customer'
+export function getLastPortal() {
+  try {
+    const value = window.localStorage.getItem(LAST_PORTAL_KEY)
+    return value === 'provider' || value === 'customer' ? value : null
+  } catch {
+    return null
   }
-  return 'customer'
 }
 
 /**
- * Where an ACTIVE login lands (pure; PENDING/challenge paths never call it):
+ * Remember which dashboard the user landed in or switched to. Destinations
+ * outside /app and /provider (auth pages, admin) are ignored.
+ * @param {string | null | undefined} destination
+ */
+export function rememberLastPortal(destination) {
+  if (typeof destination !== 'string') return
+  let portal = null
+  if (destination === '/provider' || destination.startsWith('/provider/')) {
+    portal = 'provider'
+  } else if (destination === '/app' || destination.startsWith('/app/')) {
+    portal = 'customer'
+  }
+  if (!portal) return
+  try {
+    window.localStorage.setItem(LAST_PORTAL_KEY, portal)
+  } catch {
+    // Storage unavailable (private mode): the preference simply is not kept.
+  }
+}
+
+/**
+ * Where a verified sign in (or auto sign in after verification) lands:
  *   1. a present (sanitised) returnTo always wins;
- *   2. otherwise the chosen intent's portal when the user actually holds
- *      that role (CUSTOMER → /app, PROVIDER → /provider);
- *   3. otherwise roleHome(user) — single-role mismatch, admin-only users
- *      (who fall back to CUSTOMER /app on public sign in), and a null user
- *      (→ /app) all fall through to it.
+ *   2. a dual-role account returns to its remembered portal when that role
+ *      is still held (localStorage, surviving logout);
+ *   3. otherwise roleHome(user) — single-role accounts go to their own
+ *      portal, admin-only and null users fall back to /app.
  * @param {AuthUser | null | undefined} user
- * @param {string | null | undefined} intent 'customer' | 'provider' (roles accepted too)
  * @param {string | null | undefined} returnTo Sanitised returnTo (see guards).
+ * @param {'customer' | 'provider' | null} [preferredPortal]
  * @returns {string}
  */
-export function resolveLoginTarget(user, intent, returnTo) {
+export function resolveLoginTarget(user, returnTo, preferredPortal = getLastPortal()) {
   if (returnTo) return returnTo
-  const intentRole = INTENT_ROLE[String(intent ?? '').trim().toLowerCase()]
-  if (intentRole && hasRole(user, intentRole)) return ROLE_HOME[intentRole]
+  const dualRole = hasRole(user, 'CUSTOMER') && hasRole(user, 'PROVIDER')
+  if (dualRole && preferredPortal === 'provider') return ROLE_HOME.PROVIDER
+  if (dualRole && preferredPortal === 'customer') return ROLE_HOME.CUSTOMER
   return roleHome(user)
 }
 

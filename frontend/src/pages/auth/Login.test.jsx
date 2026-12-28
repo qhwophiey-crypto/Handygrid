@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { server } from '../../services/mocks/server'
 import { FakeBroadcastChannel, resetFakeChannels } from '../../services/mocks/fakeBroadcastChannel'
 import { AuthProvider } from '../../context/AuthContext'
@@ -11,6 +11,17 @@ import Login from './Login'
 // Seam: the login screen's public contract (flow 2 / ui-spec §2-§3): neutral
 // wrong-credentials copy, account-status routing, safe returnTo consumption,
 // 429 countdown, the modelled 202 branch, and E.164 phone normalisation.
+
+function VerifyProbe() {
+  const location = useLocation()
+  return (
+    <div>
+      <div>Verify Screen</div>
+      <div data-testid="verify-search">{location.search}</div>
+      <div data-testid="verify-state">{JSON.stringify(location.state ?? null)}</div>
+    </div>
+  )
+}
 
 /** Render Login at `initialPath` with stub destination routes to observe navigation. */
 function renderLogin(initialPath = '/auth/login', locationState) {
@@ -28,7 +39,7 @@ function renderLogin(initialPath = '/auth/login', locationState) {
           <Route path="/app/bookings" element={<div>Bookings Page</div>} />
           <Route path="/provider" element={<div>Provider Portal</div>} />
           <Route path="/auth/register" element={<div>Create Account Screen</div>} />
-          <Route path="/auth/verify" element={<div>Verify Screen</div>} />
+          <Route path="/auth/verify" element={<VerifyProbe />} />
           <Route
             path="/auth/status/suspended"
             element={<div>Suspended Status Screen</div>}
@@ -218,16 +229,20 @@ describe('Login', () => {
     expect(await screen.findByText('Customer App')).toBeInTheDocument()
   })
 
-  it('signs an unverified PENDING account in to its role home (no verify redirect)', async () => {
+  it('routes an unverified account to verification with auto-send after ACCOUNT_PENDING', async () => {
     renderLogin()
 
-    // The mock now logs unverified users in (emailVerifiedAt: null); the
-    // banner in the shells prompts verification instead of this screen
-    // diverting to /auth/verify on a 403 ACCOUNT_PENDING that never comes.
     await submitCredentials('pending@handygrid.test', 'Password123!')
 
-    expect(await screen.findByText('Customer App')).toBeInTheDocument()
-    expect(screen.queryByText('Verify Screen')).not.toBeInTheDocument()
+    expect(await screen.findByText('Verify Screen')).toBeInTheDocument()
+    expect(screen.getByTestId('verify-search')).toHaveTextContent(
+      '?purpose=REGISTRATION&channel=EMAIL',
+    )
+    expect(JSON.parse(screen.getByTestId('verify-state').textContent)).toMatchObject({
+      email: 'pending@handygrid.test',
+      autoSend: true,
+    })
+    expect(getToken()).toBeNull()
   })
 
   it('routes a SUSPENDED account to its status screen', async () => {
@@ -280,51 +295,13 @@ describe('Login', () => {
     expect(await screen.findByText('You have been signed out.')).toBeInTheDocument()
   })
 
-  it('renders the intent selector on Customer by default, with no destination hint', async () => {
+  it('does not ask the visitor to choose Customer or Provider on sign in', async () => {
     renderLogin()
 
-    const customer = await screen.findByRole('button', { name: 'Customer' })
-    const provider = screen.getByRole('button', { name: 'Provider' })
-    expect(customer).toHaveAttribute('aria-pressed', 'true')
-    expect(provider).toHaveAttribute('aria-pressed', 'false')
-    // The v5 brief: the selector never says where the user will land.
-    expect(screen.queryByText(/will land/)).not.toBeInTheDocument()
-
-    fireEvent.click(provider)
-    expect(provider).toHaveAttribute('aria-pressed', 'true')
-    expect(customer).toHaveAttribute('aria-pressed', 'false')
-
-    // Arrow keys move the selection (and focus) within the group.
-    fireEvent.keyDown(provider, { key: 'ArrowRight' })
-    expect(customer).toHaveAttribute('aria-pressed', 'true')
-    expect(document.activeElement).toBe(customer)
-  })
-
-  it('preselects the Provider intent from a /provider returnTo', async () => {
-    renderLogin('/auth/login?returnTo=%2Fprovider%2Fjobs')
-
-    expect(
-      await screen.findByRole('button', { name: 'Provider' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
-  })
-
-  it('preselects the intent from router state, ahead of a returnTo', async () => {
-    // The Create-account tab on a register screen navigates here carrying
-    // { intent }; it must beat the returnTo-derived preselect (here the
-    // /app returnTo alone would preselect Customer).
-    renderLogin('/auth/login?returnTo=%2Fapp%2Fbookings', { intent: 'provider' })
-
-    expect(
-      await screen.findByRole('button', { name: 'Provider' }),
-    ).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: 'Customer' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    )
+    expect(await screen.findByRole('heading', { name: 'Welcome back' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Customer' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Provider' })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('auth-intent-segmented')).not.toBeInTheDocument()
   })
 
   it('renders the AuthTabs with Sign in active and navigates to create account', async () => {
@@ -341,33 +318,45 @@ describe('Login', () => {
     expect(await screen.findByText('Create Account Screen')).toBeInTheDocument()
   })
 
-  it('falls back to the role home when the intent role is not held', async () => {
-    renderLogin()
-
-    fireEvent.click(await screen.findByRole('button', { name: 'Provider' }))
-    await submitCredentials('demo@handygrid.test', 'Password123!')
-
-    // Customer-only account: the Provider intent cannot override the role.
-    expect(await screen.findByText('Customer App')).toBeInTheDocument()
-  })
-
-  it('sends a dual-role user to the intent portal', async () => {
+  it('sends a dual-role user to their last remembered portal', async () => {
     mockDualRoleLogin()
+    localStorage.setItem('hg_last_portal', 'provider')
     renderLogin()
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Provider' }))
     await submitCredentials('dual@handygrid.test', 'Password123!')
 
     expect(await screen.findByText('Provider Portal')).toBeInTheDocument()
+    expect(localStorage.getItem('hg_last_portal')).toBe('provider')
   })
 
-  it('lets a sanitised returnTo win over the chosen intent', async () => {
+  it('remembers the portal used on successful sign in', async () => {
     mockDualRoleLogin()
+    renderLogin()
+
+    await submitCredentials('dual@handygrid.test', 'Password123!')
+
+    expect(await screen.findByText('Customer App')).toBeInTheDocument()
+    expect(localStorage.getItem('hg_last_portal')).toBe('customer')
+  })
+
+  it('falls back to customer when the remembered portal role is not held', async () => {
+    localStorage.setItem('hg_last_portal', 'provider')
+    renderLogin()
+
+    await submitCredentials('demo@handygrid.test', 'Password123!')
+
+    expect(await screen.findByText('Customer App')).toBeInTheDocument()
+    expect(localStorage.getItem('hg_last_portal')).toBe('customer')
+  })
+
+  it('lets a sanitised returnTo win and remembers that portal', async () => {
+    mockDualRoleLogin()
+    localStorage.setItem('hg_last_portal', 'provider')
     renderLogin('/auth/login?returnTo=%2Fapp%2Fbookings')
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Provider' }))
     await submitCredentials('dual@handygrid.test', 'Password123!')
 
     expect(await screen.findByText('Bookings Page')).toBeInTheDocument()
+    expect(localStorage.getItem('hg_last_portal')).toBe('customer')
   })
 })

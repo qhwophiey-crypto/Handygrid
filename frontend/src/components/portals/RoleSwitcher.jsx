@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ROLE_HOME } from '../../features/auth/roles'
+import { ROLE_HOME, rememberLastPortal } from '../../features/auth/roles'
 
 /**
  * Role switcher (flow 1: "Shell + role switcher"). A user with several roles
@@ -42,6 +42,7 @@ export default function RoleSwitcher({ roles = [], currentBasePath }) {
           to={portal.home}
           className="dropdown-item"
           data-testid={`switch-to-${portal.role.toLowerCase()}`}
+          onClick={() => rememberLastPortal(portal.home)}
         >
           Switch to your {copy[portal.role]}
         </Link>

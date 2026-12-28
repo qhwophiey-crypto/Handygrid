@@ -13,7 +13,7 @@
 //   provider@handygrid.test / Password123! (ACTIVE customer + provider),
 //   admin@handygrid.test / Password123! (ACTIVE admin),
 //   pending@handygrid.test / Password123! (PENDING + unverified: login
-//   succeeds with emailVerifiedAt null — the banner prompts verification),
+//   answers 403 ACCOUNT_PENDING and sends the user to verify),
 //   suspended@handygrid.test / Password123! (SUSPENDED, status screen),
 //   challenge@handygrid.test / Password123! (202 LOGIN-challenge branch),
 //   admin@handygrid.com / any password of 8 or more characters (dedicated
@@ -85,6 +85,11 @@ function stripMockPassword(user) {
 function withStatus(user, accountStatus, emailVerifiedAt) {
   const { mockPassword: _stash, ...rest } = user
   return { ...rest, accountStatus, emailVerifiedAt }
+}
+
+/** Verified when either email or phone is confirmed (mirrors the backend). */
+function isVerifiedMock(user) {
+  return Boolean(user && (user.emailVerifiedAt || user.phoneVerifiedAt))
 }
 
 /** Test seam: pin the mock session state before a test boots. */
@@ -271,7 +276,7 @@ function guarded() {
   }
   const key = currentAccountKey()
   const user = overrideUser(key, MOCK_USERS)
-  if (!user || user.accountStatus !== 'ACTIVE') {
+  if (!user || user.accountStatus !== 'ACTIVE' || !isVerifiedMock(user)) {
     return { response: HttpResponse.json({ code: 'SESSION_EXPIRED' }, { status: 401 }) }
   }
   return { key, user }
@@ -285,6 +290,19 @@ export const handlers = [
   // Health check for the foundation (also the apiClient test seam).
   http.get('/api/v1/health', () =>
     HttpResponse.json({ status: 'ok', service: 'handygrid-mock' }),
+  ),
+
+  // Public auth capabilities: local mock mirrors log-codes mode, so both
+  // Email and SMS verification channels can deliver.
+  http.get('/api/v1/auth/capabilities', () =>
+    HttpResponse.json({
+      emailConfigured: true,
+      smsConfigured: false,
+      emailAvailable: true,
+      smsAvailable: true,
+      otpLogCodes: true,
+      channels: ['EMAIL', 'SMS'],
+    }),
   ),
 
   // POST /auth/login — ASSUMED shape: { identifier, password } -> LoginResponse.
@@ -327,10 +345,106 @@ export const handlers = [
       failedAttempts.set(key, (failedAttempts.get(key) ?? 0) + 1)
       return HttpResponse.json({ code: 'INVALID_CREDENTIALS' }, { status: 401 })
     }
+    if (!isVerifiedMock(user)) {
+      // Password checked out, but no session until email or phone verifies.
+      return HttpResponse.json(
+        {
+          code: 'ACCOUNT_PENDING',
+          detail: 'Verify your email or phone number to sign in.',
+          title: 'Verify your email or phone number to sign in.',
+          errors: [],
+          email: user.email,
+        },
+        { status: 403 },
+      )
+    }
     failedAttempts.delete(key)
     setMockSession(true)
     window.localStorage.setItem(MOCK_USER_KEY, user.email.toLowerCase())
     return HttpResponse.json({ accessToken: nextAccessToken(), user })
+  }),
+
+  // POST /auth/verify-registration — completes sign-up verification over
+  // EMAIL or SMS with dev code 123456, marks that channel verified and
+  // returns a real session so the verified user lands in their dashboard.
+  http.post('/api/v1/auth/verify-registration', async ({ request }) => {
+    const body = await request.json()
+    const email = String(body?.email ?? '').trim().toLowerCase()
+    const code = String(body?.code ?? '')
+    const channel = String(body?.channel ?? 'EMAIL').toUpperCase()
+
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      return badRequest([{ field: 'email', message: 'Enter a valid email address.' }])
+    }
+    if (channel !== 'EMAIL' && channel !== 'SMS') {
+      return badRequest([{ field: 'channel', message: 'Choose how you want to get your code.' }])
+    }
+    if (!/^\d{6}$/.test(code)) {
+      return badRequest([{ field: 'code', message: 'Enter the 6-digit code we sent you.' }])
+    }
+    if (code === '000000') {
+      return HttpResponse.json({ code: 'VERIFICATION_EXPIRED' }, { status: 410 })
+    }
+    const known =
+      overrideUser(email, MOCK_USERS) ??
+      registeredUsers.get(email) ??
+      accountOverrides.get(email)
+    if (known && channel === 'EMAIL' && known.emailVerifiedAt) {
+      return HttpResponse.json({ code: 'VERIFICATION_ALREADY_USED' }, { status: 409 })
+    }
+    if (known && channel === 'SMS' && known.phoneVerifiedAt) {
+      return HttpResponse.json({ code: 'VERIFICATION_ALREADY_USED' }, { status: 409 })
+    }
+    if (code !== '123456') {
+      if ((verifyFailures.get(email) ?? 0) >= 3) {
+        return HttpResponse.json(
+          { code: 'RATE_LIMITED' },
+          { status: 429, headers: { 'Retry-After': '30' } },
+        )
+      }
+      verifyFailures.set(email, (verifyFailures.get(email) ?? 0) + 1)
+      return badRequest([
+        { field: 'code', message: 'That code is not right. Check it and try again.' },
+      ])
+    }
+    verifyFailures.delete(email)
+    const now = new Date().toISOString()
+    const base = known ?? {
+      publicId: `verify-${email.replace(/[^a-z0-9]/g, '').slice(0, 16)}`,
+      email,
+      phone: '+233241234567',
+      firstName: 'Journey',
+      lastName: 'Tester',
+      profileImageUrl: null,
+      accountStatus: 'ACTIVE',
+      emailVerifiedAt: null,
+      phoneVerifiedAt: null,
+      roles: ['CUSTOMER'],
+      permissions: [],
+    }
+    const { mockPassword: _stash, ...cleanBase } = base
+    const updated = {
+      ...cleanBase,
+      accountStatus: cleanBase.accountStatus === 'PENDING' ? 'ACTIVE' : cleanBase.accountStatus,
+      ...(channel === 'EMAIL'
+        ? { emailVerifiedAt: now }
+        : { phoneVerifiedAt: now }),
+    }
+    if (registeredUsers.has(email)) {
+      registeredUsers.set(email, updated)
+      persistRegistered()
+    } else if (overrideUser(email, MOCK_USERS) || accountOverrides.has(email)) {
+      saveUserOverride(email, updated)
+    }
+    // Unknown emails stay synthetic in this mock (the real backend answers
+    // 404); known seeded/registered accounts are persisted above.
+    setMockSession(true)
+    window.localStorage.setItem(MOCK_USER_KEY, email)
+    return HttpResponse.json({
+      accessToken: nextAccessToken(),
+      expiresIn: 900,
+      user: updated,
+    })
   }),
 
   // POST /auth/verify-email — A-1: { email, code } -> 204. Dev codes
@@ -351,7 +465,7 @@ export const handlers = [
       if (body.code === '000000')
         return HttpResponse.json({ code: 'VERIFICATION_EXPIRED' }, { status: 410 })
       if (body.code !== '123456')
-        return badRequest([{ field: 'code', message: 'That code is not right. Check and try again.' }])
+        return badRequest([{ field: 'code', message: 'That code is not right. Check it and try again.' }])
       const moved = passwordOverrides.get(guard.key)
       if (moved !== undefined) {
         passwordOverrides.set(newKey, moved)
@@ -401,7 +515,7 @@ export const handlers = [
       return HttpResponse.json(
         {
           code: 'VALIDATION_ERROR',
-          errors: [{ field: 'code', message: 'That code is not right. Check and try again.' }],
+          errors: [{ field: 'code', message: 'That code is not right. Check it and try again.' }],
         },
         { status: 422 },
       )
@@ -649,6 +763,16 @@ export const handlers = [
     if (!mockSessionActive()) {
       return HttpResponse.json({ code: 'SESSION_EXPIRED' }, { status: 401 })
     }
+    const key = currentAccountKey()
+    const user = stripMockPassword(
+      overrideUser(key, MOCK_USERS) ??
+        registeredUsers.get(key) ??
+        accountOverrides.get(key) ??
+        MOCK_USERS['demo@handygrid.test'],
+    )
+    if (!isVerifiedMock(user)) {
+      return HttpResponse.json({ code: 'SESSION_EXPIRED' }, { status: 401 })
+    }
     return HttpResponse.json({ accessToken: nextAccessToken(), expiresIn: 900 })
   }),
 
@@ -727,7 +851,11 @@ export const handlers = [
     const user =
       stripMockPassword(seeded) ??
       stripMockPassword(registered) ??
+      accountOverrides.get(key) ??
       MOCK_USERS['demo@handygrid.test']
+    if (!isVerifiedMock(user)) {
+      return HttpResponse.json({ code: 'SESSION_EXPIRED' }, { status: 401 })
+    }
     return HttpResponse.json(user)
   }),
 
@@ -811,7 +939,7 @@ export const handlers = [
       if (body.code === '000000')
         return HttpResponse.json({ code: 'VERIFICATION_EXPIRED' }, { status: 410 })
       if (body.code !== '123456')
-        return badRequest([{ field: 'code', message: 'That code is not right. Check and try again.' }])
+        return badRequest([{ field: 'code', message: 'That code is not right. Check it and try again.' }])
       const updated = {
         ...guard.user,
         phone: String(body.phone ?? '').replace(/[\s-]/g, ''),
