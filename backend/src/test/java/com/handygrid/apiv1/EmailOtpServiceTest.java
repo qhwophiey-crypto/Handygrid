@@ -215,6 +215,25 @@ class EmailOtpServiceTest {
     }
 
     @Test
+    void sendCodeWithLogCodesSucceedsWithoutMailDelivery() {
+        // Local profile: logCodes on, no Brevo key, no MAIL_HOST. The code
+        // is delivered via the log line, so sendCode must not fail closed
+        // or consume the code (registration would roll back otherwise).
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+        EmailOtpService local = new EmailOtpService(
+                codes, jwt, mailSenderProvider, brevoService, smsSender,
+                "no-reply@handygrid.gh", "http://localhost:5173", true, "");
+
+        local.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, EMAIL, EmailOtpService.CHANNEL_EMAIL);
+
+        ArgumentCaptor<EmailVerificationCode> saved = ArgumentCaptor.forClass(EmailVerificationCode.class);
+        verify(codes).save(saved.capture());
+        assertThat(saved.getValue().getConsumedAt()).isNull();
+        assertThat(saved.getValue().getCodeHash()).isNotBlank();
+    }
+
+    @Test
     void sendCodeSmsFailsClosedWhenSmsNotConfigured() {
         SmsOtpSender smsOff = mock(SmsOtpSender.class);
         EmailOtpService strict = new EmailOtpService(

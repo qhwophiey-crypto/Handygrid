@@ -160,7 +160,11 @@ public class EmailOtpService {
                     "Your HandyGrid verification code",
                     "Your HandyGrid verification code is " + rawCode + ".\n\n"
                             + "It expires in 10 minutes. If you did not request it, ignore this email.\n");
-            if (!sent) {
+            if (!sent && !logCodes) {
+                // Fail closed only when log-only delivery cannot save the
+                // flow: with logCodes on (local profile) the code above was
+                // already logged for the developer, which counts as
+                // delivered and the code stays usable.
                 code.setConsumedAt(LocalDateTime.now(ZoneOffset.UTC));
                 codes.save(code);
                 throw new ApiV1Exception(HttpStatus.SERVICE_UNAVAILABLE, "DELIVERY_UNAVAILABLE",
