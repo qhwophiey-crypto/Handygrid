@@ -4,8 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.handygrid.auth.EmailVerificationCodeRepository;
 import com.handygrid.auth.PasswordResetTokenRepository;
+import com.handygrid.provider.ProviderRepository;
+import com.handygrid.provider.entity.ProviderProfile;
 import com.handygrid.user.UserRepository;
 import com.handygrid.user.UserSessionRepository;
+import com.handygrid.user.entity.User;
+import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,6 +48,7 @@ class ApiV1AuthRegistrationIT {
     @Autowired private PasswordResetTokenRepository passwordResetTokenRepository;
     @Autowired private UserSessionRepository userSessionRepository;
     @Autowired private UserRepository userRepository;
+    @Autowired private ProviderRepository providerRepository;
 
     @BeforeEach
     @AfterEach
@@ -51,6 +56,7 @@ class ApiV1AuthRegistrationIT {
         verificationCodeRepository.deleteAll();
         passwordResetTokenRepository.deleteAll();
         userSessionRepository.deleteAll();
+        providerRepository.deleteAll();
         userRepository.deleteAll();
     }
 
@@ -62,6 +68,21 @@ class ApiV1AuthRegistrationIT {
                 "phone", phone,
                 "password", "StrongPassword123",
                 "consentAcceptedAt", "2026-12-15T00:00:00Z"));
+    }
+
+    private String body(String firstName, String email, String phone, String password, Map<String, Object> provider)
+            throws Exception {
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("firstName", firstName);
+        payload.put("lastName", "Tester");
+        payload.put("email", email);
+        payload.put("phone", phone);
+        payload.put("password", password);
+        payload.put("consentAcceptedAt", "2026-12-15T00:00:00Z");
+        if (provider != null) {
+            payload.put("provider", provider);
+        }
+        return objectMapper.writeValueAsString(payload);
     }
 
     private void register(String firstName, String email, String phone) throws Exception {
@@ -127,5 +148,86 @@ class ApiV1AuthRegistrationIT {
                 .andReturn();
         JsonNode json = objectMapper.readTree(result.getResponse().getContentAsString());
         assertThat(json.path("code").asText()).isEqualTo("PHONE_TAKEN");
+    }
+
+    // ------------------------------------------------- HG-02 validation rules
+
+    @Test
+    void emailOverColumnLimit_returns422FieldErrorNot500() throws Exception {
+        String longEmail = "a".repeat(190) + "@example.com";
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Ama", longEmail, "0241234506")))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("email"));
+    }
+
+    @Test
+    void commonPassword_returns422PasswordError() throws Exception {
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Ama", "ama.weak@example.com", "0241234507", "password123", null)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("password"))
+                .andExpect(jsonPath("$.errors[0].message")
+                        .value("Choose a stronger password. Check the list under the field."));
+    }
+
+    @Test
+    void providerBusinessNameOverLimit_returns422FieldError() throws Exception {
+        Map<String, Object> provider = new HashMap<>();
+        provider.put("providerType", "BUSINESS");
+        provider.put("displayName", "Ama the Seamstress");
+        provider.put("businessName", "B".repeat(161));
+        provider.put("headline", "Custom dresses");
+        provider.put("yearsOfExperience", 7);
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Ama", "ama.biz@example.com", "0241234508", "StrongPassword123", provider)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("businessName"));
+    }
+
+    @Test
+    void providerHeadlineOverLimit_returns422FieldError() throws Exception {
+        Map<String, Object> provider = new HashMap<>();
+        provider.put("providerType", "INDIVIDUAL");
+        provider.put("displayName", "Ama the Seamstress");
+        provider.put("headline", "h".repeat(121));
+        provider.put("yearsOfExperience", 7);
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Ama", "ama.headline@example.com", "0241234509", "StrongPassword123", provider)))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("headline"));
+    }
+
+    @Test
+    void providerRegistration_persistsCraftProfile() throws Exception {
+        Map<String, Object> provider = new HashMap<>();
+        provider.put("providerType", "INDIVIDUAL");
+        provider.put("displayName", "Ama the Seamstress");
+        provider.put("headline", "Custom dresses, finished in 5 days");
+        provider.put("yearsOfExperience", 7);
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body("Ama", "ama.craft@example.com", "0241234510", "StrongPassword123", provider)))
+                .andExpect(status().isCreated());
+
+        User user = userRepository.findByEmailIgnoreCase("ama.craft@example.com").orElseThrow();
+        assertThat(user.getRoles()).extracting(role -> role.getCode()).contains("PROVIDER");
+        ProviderProfile profile = providerRepository.findByUserId(user.getId()).orElseThrow();
+        assertThat(profile.getDisplayName()).isEqualTo("Ama the Seamstress");
+        assertThat(profile.getProviderType()).isEqualTo("INDIVIDUAL");
+        assertThat(profile.getHeadline()).isEqualTo("Custom dresses, finished in 5 days");
+        assertThat(profile.getYearsExperience()).isEqualTo(7);
     }
 }

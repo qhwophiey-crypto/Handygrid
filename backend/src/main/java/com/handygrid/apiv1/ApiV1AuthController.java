@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.handygrid.auth.AuthService;
 import com.handygrid.auth.JwtTokenProvider;
+import com.handygrid.auth.PasswordPolicy;
 import com.handygrid.auth.PasswordResetTokenRepository;
 import com.handygrid.auth.dto.AuthResponse;
 import com.handygrid.auth.dto.LoginRequest;
@@ -11,6 +12,8 @@ import com.handygrid.auth.dto.LogoutRequest;
 import com.handygrid.auth.dto.RefreshTokenRequest;
 import com.handygrid.auth.dto.RegisterRequest;
 import com.handygrid.auth.entity.PasswordResetToken;
+import com.handygrid.provider.ProviderRepository;
+import com.handygrid.provider.entity.ProviderProfile;
 import com.handygrid.user.UserRepository;
 import com.handygrid.user.UserSessionRepository;
 import com.handygrid.user.entity.User;
@@ -79,6 +82,7 @@ public class ApiV1AuthController {
     private final JwtTokenProvider jwtTokenProvider;
     private final ObjectMapper objectMapper;
     private final EmailOtpService emailOtpService;
+    private final ProviderRepository providerRepository;
 
     public ApiV1AuthController(
             AuthService authService,
@@ -88,7 +92,8 @@ public class ApiV1AuthController {
             PasswordEncoder passwordEncoder,
             JwtTokenProvider jwtTokenProvider,
             ObjectMapper objectMapper,
-            EmailOtpService emailOtpService) {
+            EmailOtpService emailOtpService,
+            ProviderRepository providerRepository) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
@@ -97,6 +102,7 @@ public class ApiV1AuthController {
         this.jwtTokenProvider = jwtTokenProvider;
         this.objectMapper = objectMapper;
         this.emailOtpService = emailOtpService;
+        this.providerRepository = providerRepository;
     }
 
     public record ProviderBody(
@@ -153,15 +159,16 @@ public class ApiV1AuthController {
             errors.add(new ApiV1Exception.FieldError("lastName", "Enter your last name (up to 60 characters)."));
         }
         String email = body == null || body.email() == null ? "" : body.email().trim().toLowerCase();
-        if (!EMAIL_PATTERN.matcher(email).matches()) {
+        if (!EMAIL_PATTERN.matcher(email).matches() || email.length() > 190) {
             errors.add(new ApiV1Exception.FieldError("email", "Enter a valid email address."));
         }
         String phone = body == null ? null : normalizeGhPhone(body.phone());
         if (phone == null) {
             errors.add(new ApiV1Exception.FieldError("phone", "Enter a valid Ghana phone number."));
         }
-        if (body == null || body.password() == null || body.password().length() < 8 || body.password().length() > 64) {
-            errors.add(new ApiV1Exception.FieldError("password", "Use 8 to 64 characters."));
+        String passwordError = PasswordPolicy.errorFor(body == null ? null : body.password());
+        if (passwordError != null) {
+            errors.add(new ApiV1Exception.FieldError("password", passwordError));
         }
         if (body == null || !StringUtils.hasText(body.consentAcceptedAt())) {
             errors.add(new ApiV1Exception.FieldError("consent", "Accept the terms to continue."));
@@ -174,8 +181,13 @@ public class ApiV1AuthController {
             if (blankOrTooLong(p.displayName(), 60)) {
                 errors.add(new ApiV1Exception.FieldError("displayName", "Enter a display name (up to 60 characters)."));
             }
-            if ("BUSINESS".equals(p.providerType()) && !StringUtils.hasText(p.businessName())) {
+            if (StringUtils.hasText(p.businessName()) && p.businessName().trim().length() > 160) {
+                errors.add(new ApiV1Exception.FieldError("businessName", "Business name is up to 160 characters."));
+            } else if ("BUSINESS".equals(p.providerType()) && !StringUtils.hasText(p.businessName())) {
                 errors.add(new ApiV1Exception.FieldError("businessName", "Enter your business name."));
+            }
+            if (StringUtils.hasText(p.headline()) && p.headline().trim().length() > 120) {
+                errors.add(new ApiV1Exception.FieldError("headline", "Headline is up to 120 characters."));
             }
             if (p.yearsOfExperience() == null || p.yearsOfExperience() < 0 || p.yearsOfExperience() > 60) {
                 errors.add(new ApiV1Exception.FieldError("yearsOfExperience", "Enter your years of experience (0 to 60)."));
@@ -199,8 +211,22 @@ public class ApiV1AuthController {
         // Register never logs the frontend in (it routes to verification);
         // the tokens AuthService mints here are discarded by this adapter.
         authService.register(request, clientIp(httpRequest), httpRequest.getHeader("User-Agent"));
-        userRepository.findByEmailIgnoreCase(email).ifPresent(user ->
-                emailOtpService.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email, EmailOtpService.CHANNEL_EMAIL));
+        User savedUser = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ApiV1Exception(
+                        HttpStatus.INTERNAL_SERVER_ERROR, "REGISTRATION_FAILED", "We could not create the account."));
+        if (body.provider() != null) {
+            ProviderBody p = body.provider();
+            ProviderProfile profile = new ProviderProfile();
+            profile.setUserId(savedUser.getId());
+            profile.setDisplayName(p.displayName().trim());
+            profile.setProviderType(p.providerType());
+            profile.setBusinessName(StringUtils.hasText(p.businessName()) ? p.businessName().trim() : null);
+            profile.setHeadline(StringUtils.hasText(p.headline()) ? p.headline().trim() : null);
+            profile.setYearsExperience(p.yearsOfExperience());
+            providerRepository.save(profile);
+        }
+        emailOtpService.sendCode(
+                savedUser, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, email, EmailOtpService.CHANNEL_EMAIL);
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("status", "PENDING");
