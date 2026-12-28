@@ -142,18 +142,22 @@ public class SmsOtpSender {
         }
         
         try {
-            String uri = hubtelBaseUrl + "/sms/send?" +
-                    "mesmid=handygrid_otp&" +
-                    "from=" + hubtelSenderId + "&" +
-                    "to=" + to + "&" +
-                    "text=" + java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8);
-
+            // Hubtel accepts form fields on POST /sms/send. Form encoding
+            // handles spaces and the leading '+' in E.164 numbers
+            // unambiguously (a literal '+' in a GET query decodes to space).
             String auth = hubtelCustomerId + ":" + hubtelApiKey;
             String encodedAuth = java.util.Base64.getEncoder().encodeToString(auth.getBytes());
+            MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+            form.add("mesmid", "handygrid_otp");
+            form.add("from", hubtelSenderId);
+            form.add("to", to);
+            form.add("text", message);
 
-            ResponseEntity<String> response = restClient.get()
-                    .uri(uri)
+            ResponseEntity<String> response = restClient.post()
+                    .uri(hubtelBaseUrl + "/sms/send")
                     .header("Authorization", "Basic " + encodedAuth)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form)
                     .exchange((req, res) -> {
                         byte[] bytes = res.getBody() == null ? new byte[0] : res.getBody().readAllBytes();
                         return ResponseEntity.status(res.getStatusCode())
@@ -165,6 +169,20 @@ public class SmsOtpSender {
         } catch (Exception ex) {
             log.error("Failed to send Hubtel SMS to {}: {}", to, ex.getMessage());
             return false;
+        }
+    }
+
+    private static String hostOf(String baseUrl) {
+        try {
+            java.net.URI parsed = java.net.URI.create(baseUrl);
+            String host = parsed.getHost();
+            int port = parsed.getPort();
+            if (host != null && port > 0) {
+                return host + ":" + port;
+            }
+            return host != null ? host : baseUrl;
+        } catch (Exception ex) {
+            return baseUrl;
         }
     }
 

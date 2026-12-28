@@ -84,6 +84,41 @@ class SmsOtpSenderTest {
     }
 
     @Test
+    void hubtelSendGetsWithBasicAuthAndEncodedParams() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        SmsOtpSender sender = new SmsOtpSender(
+                builder.build(), "hubtel", "sandbox", "", "", "", "", "", "", "Hellio",
+                "cust-123", "hubtel-key", "Handy Grid", "http://api.hubtel.com");
+
+        String expectedAuth = "Basic " + java.util.Base64.getEncoder()
+                .encodeToString("cust-123:hubtel-key".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        server.expect(requestTo("http://api.hubtel.com/sms/send"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(header("Authorization", expectedAuth))
+                .andExpect(content().string(containsString("mesmid=handygrid_otp")))
+                .andExpect(content().string(containsString("from=Handy+Grid")))
+                .andExpect(content().string(containsString("to=%2B233241112233")))
+                .andExpect(content().string(containsString("text=Your+HandyGrid+code+is+123456")))
+                .andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+
+        assertThat(sender.isConfigured()).isTrue();
+        assertThat(sender.send("+233241112233",
+                "Your HandyGrid code is 123456. It expires in 10 minutes.")).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void hubtelWithoutCredentialsIsNotConfiguredAndDoesNotSend() {
+        RestClient client = RestClient.builder().build();
+        SmsOtpSender sender = new SmsOtpSender(client, "hubtel", "sandbox", "", "", "", "", "", "", "Hellio",
+                "", "", "Hubtel", "http://api.hubtel.com");
+
+        assertThat(sender.isConfigured()).isFalse();
+        assertThat(sender.send("+233241112233", "Your HandyGrid code is 123456")).isFalse();
+    }
+
+    @Test
     void hellioWithoutApiKeyIsNotConfigured() {
         RestClient client = RestClient.builder().build();
         SmsOtpSender sender = new SmsOtpSender(client, "hellio", "sandbox", "", "", "", "", "", "", "Hellio",

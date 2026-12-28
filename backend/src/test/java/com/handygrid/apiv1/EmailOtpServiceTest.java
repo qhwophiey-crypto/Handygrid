@@ -95,6 +95,7 @@ class EmailOtpServiceTest {
     void sendCodeSmsStoresChannelAndCallsSmsSender() {
         when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(List.of());
+        when(smsSender.send(org.mockito.ArgumentMatchers.eq(PHONE), any())).thenReturn(true);
 
         service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_SMS);
 
@@ -113,6 +114,7 @@ class EmailOtpServiceTest {
     void sendCodeVoiceStoresChannelAndCallsVoiceSender() {
         when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
                 .thenReturn(List.of());
+        when(smsSender.sendVoice(org.mockito.ArgumentMatchers.eq(PHONE), any())).thenReturn(true);
 
         service.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_VOICE);
 
@@ -231,6 +233,58 @@ class EmailOtpServiceTest {
         verify(codes).save(saved.capture());
         assertThat(saved.getValue().getConsumedAt()).isNull();
         assertThat(saved.getValue().getCodeHash()).isNotBlank();
+    }
+
+    @Test
+    void sendCodeSmsFailsClosedWhenSmsSendReturnsFalse() {
+        // Provider configured but the send itself failed (e.g. Hubtel 401 or
+        // insufficient balance): the code must be consumed and the caller
+        // gets DELIVERY_UNAVAILABLE, never a silent success.
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+        when(smsSender.send(org.mockito.ArgumentMatchers.eq(PHONE), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.sendCode(
+                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_SMS))
+                .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(ex.getCode()).isEqualTo("DELIVERY_UNAVAILABLE");
+                });
+        ArgumentCaptor<EmailVerificationCode> consumed = ArgumentCaptor.forClass(EmailVerificationCode.class);
+        verify(codes, org.mockito.Mockito.atLeast(2)).save(consumed.capture());
+        assertThat(consumed.getValue().getConsumedAt()).isNotNull();
+    }
+
+    @Test
+    void sendCodeVoiceFailsClosedWhenVoiceSendReturnsFalse() {
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+        when(smsSender.sendVoice(org.mockito.ArgumentMatchers.eq(PHONE), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> service.sendCode(
+                        user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_VOICE))
+                .isInstanceOfSatisfying(ApiV1Exception.class, ex -> {
+                    assertThat(ex.getStatus()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+                    assertThat(ex.getCode()).isEqualTo("DELIVERY_UNAVAILABLE");
+                });
+    }
+
+    @Test
+    void sendCodeSmsWithLogCodesSucceedsWhenSmsSendReturnsFalse() {
+        // Local dev mirror of the email log-codes rule: the logged code is
+        // the delivery, so a failed provider send must not strand the user.
+        when(codes.findAllByUserIdAndPurposeAndConsumedAtIsNull(7, EmailOtpService.PURPOSE_EMAIL_VERIFICATION))
+                .thenReturn(List.of());
+        when(smsSender.send(org.mockito.ArgumentMatchers.eq(PHONE), any())).thenReturn(false);
+        EmailOtpService local = new EmailOtpService(
+                codes, jwt, mailSenderProvider, brevoService, smsSender,
+                "no-reply@handygrid.gh", "http://localhost:5173", true, "smtp.test");
+
+        local.sendCode(user, EmailOtpService.PURPOSE_EMAIL_VERIFICATION, PHONE, EmailOtpService.CHANNEL_SMS);
+
+        ArgumentCaptor<EmailVerificationCode> saved = ArgumentCaptor.forClass(EmailVerificationCode.class);
+        verify(codes, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        assertThat(saved.getValue().getConsumedAt()).isNull();
     }
 
     @Test

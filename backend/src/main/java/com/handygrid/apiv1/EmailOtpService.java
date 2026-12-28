@@ -150,27 +150,43 @@ public class EmailOtpService {
                     purpose, channel, destination, rawCode);
         }
         if (CHANNEL_SMS.equals(channel)) {
-            smsSender.send(destination, "Your HandyGrid code is " + rawCode + ". It expires in 10 minutes.");
+            boolean sent = smsSender.send(
+                    destination, "Your HandyGrid code is " + rawCode + ". It expires in 10 minutes.");
+            failIfUndelivered(sent, code, smsChannelMessage(channel));
         } else if (CHANNEL_VOICE.equals(channel)) {
-            smsSender.sendVoice(destination,
+            boolean sent = smsSender.sendVoice(destination,
                     "Your HandyGrid verification code is " + rawCode + ". I repeat, " + rawCode + ".");
+            failIfUndelivered(sent, code, smsChannelMessage(channel));
         } else {
             boolean sent = trySendMail(
                     destination,
                     "Your HandyGrid verification code",
                     "Your HandyGrid verification code is " + rawCode + ".\n\n"
                             + "It expires in 10 minutes. If you did not request it, ignore this email.\n");
-            if (!sent && !logCodes) {
-                // Fail closed only when log-only delivery cannot save the
-                // flow: with logCodes on (local profile) the code above was
-                // already logged for the developer, which counts as
-                // delivered and the code stays usable.
-                code.setConsumedAt(LocalDateTime.now(ZoneOffset.UTC));
-                codes.save(code);
-                throw new ApiV1Exception(HttpStatus.SERVICE_UNAVAILABLE, "DELIVERY_UNAVAILABLE",
-                        "Email verification is temporarily unavailable. Please try again later.");
-            }
+            failIfUndelivered(sent, code, "Email verification is temporarily unavailable. Please try again later.");
         }
+    }
+
+    private static String smsChannelMessage(String channel) {
+        return CHANNEL_VOICE.equals(channel)
+                ? "Verification calls are temporarily unavailable. Please try again later."
+                : "Verification codes are temporarily unavailable. Please try again later.";
+    }
+
+    /**
+     * Fails closed when a configured channel did not deliver: the code is
+     * consumed so nobody can verify against an undelivered code, and the
+     * caller gets DELIVERY_UNAVAILABLE. With logCodes on (local profile)
+     * the code was already logged for the developer, which counts as
+     * delivered and the code stays usable.
+     */
+    private void failIfUndelivered(boolean sent, EmailVerificationCode code, String message) {
+        if (sent || logCodes) {
+            return;
+        }
+        code.setConsumedAt(LocalDateTime.now(ZoneOffset.UTC));
+        codes.save(code);
+        throw new ApiV1Exception(HttpStatus.SERVICE_UNAVAILABLE, "DELIVERY_UNAVAILABLE", message);
     }
 
     /** Verifies a submitted code against the latest active code for the purpose. */
