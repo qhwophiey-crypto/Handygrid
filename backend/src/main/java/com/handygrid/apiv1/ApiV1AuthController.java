@@ -347,6 +347,9 @@ public class ApiV1AuthController {
         }
         User user = userRepository.findByPhoneNumber(phone)
                 .orElseThrow(() -> ApiV1Exception.notFound("We could not find that account."));
+        // Verification is real on every path: check the latest SMS/voice
+        // code for this phone before marking it verified.
+        emailOtpService.verifyCode(user, EmailOtpService.PURPOSE_PHONE_CHANGE, body.code());
         user.setPhoneVerifiedAt(LocalDateTime.now(ZoneOffset.UTC));
         userRepository.save(user);
         return ResponseEntity.noContent().build();
