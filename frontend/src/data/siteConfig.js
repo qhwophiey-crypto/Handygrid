@@ -66,7 +66,7 @@ export const footerNav = [
     heading: 'For providers',
     links: [
       { label: 'Why join HandyGrid', to: '/for-providers' },
-      { label: 'Create a provider account', to: '/create-account?intent=provider' },
+      { label: 'Create a provider account', to: '/auth/register/provider' },
       { label: 'Approval process', to: '/for-providers#approval' },
     ],
   },
@@ -75,8 +75,8 @@ export const footerNav = [
     links: [
       { label: 'About HandyGrid', to: '/about' },
       { label: 'Contact', to: '/contact' },
-      { label: 'Sign in', to: '/sign-in' },
-      { label: 'Create account', to: '/create-account' },
+      { label: 'Sign in', to: '/auth/login' },
+      { label: 'Create account', to: '/auth/register' },
     ],
   },
 ];

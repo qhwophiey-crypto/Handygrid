@@ -1,4 +1,4 @@
-import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter } from 'react-router'
+import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter, useSearchParams } from 'react-router'
 import { AuthProvider } from '../context/AuthContext'
 import { ThemeProvider } from '../context/ThemeContext'
 import { lazy } from 'react'
@@ -17,6 +17,13 @@ import ForProvidersPage from '../pages/public/ForProvidersPage'
 import TermsOfService from '../pages/legal/TermsOfService'
 import PrivacyPolicy from '../pages/legal/PrivacyPolicy'
 import { registryRoutes } from '../portals/registryRoutes'
+
+/** Legacy /create-account redirect: intent=provider survives to the provider form. */
+function LegacyCreateAccountRedirect() {
+  const [searchParams] = useSearchParams()
+  const to = searchParams.get('intent') === 'provider' ? '/auth/register/provider' : '/auth/register'
+  return <Navigate to={to} replace />
+}
 
 // Portal shells are their own chunks (grill Q28): a customer never downloads
 // provider or admin code, and each page inside a portal is lazy on top
@@ -132,6 +139,17 @@ export const router = createBrowserRouter([
           // AppLayout already renders /admin paths without public chrome,
           // and the page adds its own minimal layout.
           { path: 'admin/login', element: <AdminLoginPage /> },
+          // Legacy ABK auth URLs (bookmarks, old emails, siteConfig links):
+          // redirect into the real auth pages instead of the 404 screen.
+          // The provider intent survives on /create-account?intent=provider.
+          {
+            path: 'sign-in',
+            element: <Navigate to="/auth/login" replace />,
+          },
+          {
+            path: 'create-account',
+            element: <LegacyCreateAccountRedirect />,
+          },
           ...portalRoute(
             'app',
             'CUSTOMER',
