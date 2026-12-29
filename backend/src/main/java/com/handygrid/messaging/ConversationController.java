@@ -35,7 +35,7 @@ import org.springframework.web.bind.annotation.RestController;
  * - POST /api/bookings/{bookingId}/conversation get-or-create (customer/provider only)
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping({"/api", "/api/v1"})
 public class ConversationController {
 
     private final MessagingService messagingService;
