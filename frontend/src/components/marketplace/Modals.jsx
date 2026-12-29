@@ -21,11 +21,10 @@ import {
 import {
   createFullStackBooking,
   submitProviderApplication,
-  submitProviderReview,
-  subscribeProviderReviews,
 } from '../../services/demoCatalogService.js';
 import { ResilientImage } from '../common/ResilientImage.jsx';
 import { useMarketplace } from '../../context/AuthContext.jsx';
+import ReviewSection from '../reviews/ReviewSection.jsx';
 
 function ModalBackdrop({ onClose, title, children }) {
   useEffect(() => {
@@ -234,45 +233,6 @@ export function ProviderProfileModal({
   onClose,
   onBookNow,
 }) {
-  const [liveReviews, setLiveReviews] = useState([]);
-  const [reviewText, setReviewText] = useState('');
-  const [reviewRating, setReviewRating] = useState(5);
-  const [reviewLocality, setReviewLocality] = useState('Anaji, Takoradi');
-  const [submittingReview, setSubmittingReview] = useState(false);
-  const [reviewStatus, setReviewStatus] = useState('');
-
-  useEffect(() => {
-    const unsub = subscribeProviderReviews(provider.id, setLiveReviews);
-    return () => unsub();
-  }, [provider.id]);
-
-  const handleReviewSubmit = async (e) => {
-    e.preventDefault();
-    if (!currentUser) {
-      setReviewStatus('Please sign in first to publish a review.');
-      return;
-    }
-    if (reviewText.trim().length < 5) {
-      setReviewStatus('Please enter at least 5 characters for your review.');
-      return;
-    }
-    setSubmittingReview(true);
-    setReviewStatus('');
-    try {
-      await submitProviderReview(currentUser, provider.id, {
-        locality: reviewLocality,
-        rating: reviewRating,
-        comment: reviewText.trim(),
-      });
-      setReviewText('');
-      setReviewStatus('Your verified review has been saved.');
-    } catch {
-      setReviewStatus('Could not save review right now.');
-    } finally {
-      setSubmittingReview(false);
-    }
-  };
-
   return (
     <ModalBackdrop title={`${provider.name}: ${provider.category}`} onClose={onClose}>
       <div className="d-flex flex-column flex-sm-row gap-3 align-items-start">
@@ -301,7 +261,7 @@ export function ProviderProfileModal({
             <span>·</span>
             <span className="d-inline-flex align-items-center gap-1 text-hg-navy fw-semibold">
               <Star size={14} fill="var(--hg-primary)" color="var(--hg-primary)" aria-hidden="true" />
-              {provider.rating.toFixed(1)} ({provider.reviewCount + liveReviews.length} reviews)
+              {provider.rating.toFixed(1)} ({provider.reviewCount} reviews)
             </span>
             <span>·</span>
             <span>{provider.completedJobs} completed jobs</span>
@@ -338,82 +298,11 @@ export function ProviderProfileModal({
         <h4 className="font-display small fw-semibold text-hg-navy mb-2">
           Verified Customer Reviews
         </h4>
-        <div className="d-flex flex-column gap-2">
-          {liveReviews.map((review) => (
-            <div key={review.id} className="p-3 rounded-3 bg-hg-soft border border-hg-blue">
-              <div className="d-flex align-items-center justify-content-between gap-2 small">
-                <span className="fw-semibold text-hg-navy">
-                  {review.authorName} · {review.locality}
-                </span>
-                <span className="text-hg-blue fw-semibold tabular-nums">
-                  {review.rating}.0 ★
-                </span>
-              </div>
-              <p className="mt-1 small text-body mb-0">{review.comment}</p>
-            </div>
-          ))}
-
-          {provider.recentReviews.map((review) => (
-            <div key={review.id} className="p-3 rounded-3 bg-hg-soft border border-hg-blue">
-              <div className="d-flex align-items-center justify-content-between gap-2 small">
-                <span className="fw-semibold text-hg-navy">
-                  {review.author} · {review.locality}
-                </span>
-                <span className="text-secondary">{review.date}</span>
-              </div>
-              <p className="mt-1 small text-body mb-0">{review.comment}</p>
-            </div>
-          ))}
-        </div>
-
-        {currentUser && (
-          <form onSubmit={handleReviewSubmit} className="mt-3 p-3 rounded-3 border">
-            <p className="small fw-semibold text-hg-navy mb-2">Leave a Review</p>
-            <div className="row g-2 mb-2">
-              <div className="col-6">
-                <select
-                  value={reviewRating}
-                  onChange={(e) => setReviewRating(Number(e.target.value))}
-                  aria-label="Rating"
-                  className="form-select form-select-sm"
-                >
-                  <option value={5}>5 Stars: Excellent</option>
-                  <option value={4}>4 Stars: Good</option>
-                  <option value={3}>3 Stars: Fair</option>
-                </select>
-              </div>
-              <div className="col-6">
-                <select
-                  value={reviewLocality}
-                  onChange={(e) => setReviewLocality(e.target.value)}
-                  aria-label="Your locality"
-                  className="form-select form-select-sm"
-                >
-                  {GHANA_LOCALITIES.filter((l) => l !== DEFAULT_LOCALITY).map((loc) => (
-                    <option key={loc} value={loc}>
-                      {loc}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <textarea
-              rows={2}
-              value={reviewText}
-              onChange={(e) => setReviewText(e.target.value)}
-              placeholder="Share your experience with this specialist..."
-              className="form-control form-control-sm mb-2"
-            />
-            {reviewStatus && <p className="small text-hg-blue mb-2">{reviewStatus}</p>}
-            <button
-              type="submit"
-              disabled={submittingReview}
-              className="btn btn-sm hg-btn-primary"
-            >
-              {submittingReview ? 'Posting...' : 'Post Review'}
-            </button>
-          </form>
-        )}
+        <ReviewSection
+          providerUserId={provider.userId}
+          currentUser={currentUser}
+          bookingId={provider.reviewBookingId}
+        />
       </div>
 
       <div className="mt-4 pt-3 border-top d-flex align-items-center justify-content-between gap-3">

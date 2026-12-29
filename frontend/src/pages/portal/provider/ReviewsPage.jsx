@@ -1,136 +1,143 @@
-import { useState } from 'react'
-import usePageMeta from '../../../hooks/usePageMeta'
-import Icon from '../../../components/common/Icon'
-import { INITIAL_REVIEWS } from '../../../data/providerDashboardData'
-import useCountUp from '../../../hooks/useCountUp'
+import { useEffect, useState } from 'react'
+import { useAuth } from '../../../context/AuthContext'
+import {
+  fetchProviderReviews,
+  fetchRatingSummary,
+  respondToReview,
+} from '../../../services/reviewsService'
 
+/**
+ * Provider portal: reviews received for my services, with reply.
+ * Real API only (no demo data): /api/v1/providers/{userId}/reviews.
+ */
 export default function ReviewsPage() {
-  usePageMeta({
-    title: 'Provider Reviews: HANDY GRID',
-    description: 'Read verified customer ratings and publish replies.',
-  })
+  const { user } = useAuth()
+  const [summary, setSummary] = useState(null)
+  const [reviews, setReviews] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [drafts, setDrafts] = useState({})
+  const [statusByReview, setStatusByReview] = useState({})
 
-  const [reviews, setReviews] = useState(INITIAL_REVIEWS)
-  const [replyingId, setReplyingId] = useState(null)
-  const [replyText, setReplyText] = useState('')
+  useEffect(() => {
+    if (!user?.id) {
+      setLoading(false)
+      return undefined
+    }
+    const controller = new AbortController()
+    ;(async () => {
+      try {
+        const [summaryData, page] = await Promise.all([
+          fetchRatingSummary(user.id, { signal: controller.signal }),
+          fetchProviderReviews(user.id, { signal: controller.signal }),
+        ])
+        setSummary(summaryData)
+        setReviews(page.items ?? [])
+      } catch (error) {
+        if (error?.code !== 'REQUEST_CANCELLED') {
+          setLoadError(error.message || 'Could not load your reviews right now.')
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    })()
+    return () => controller.abort()
+  }, [user])
 
-  const avg = (
-    reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length
-  ).toFixed(1)
-
-  // Count-up in tenths so the one-decimal display is preserved.
-  const displayedAvgTenths = useCountUp(Math.round(Number(avg) * 10))
-
-  const handleSaveReply = (id) => {
-    const clean = replyText.trim()
-    if (!clean) return
-    setReviews((prev) =>
-      prev.map((rev) => (rev.id === id ? { ...rev, reply: clean } : rev)),
-    )
-    setReplyingId(null)
-    setReplyText('')
+  async function handleRespond(reviewId) {
+    const text = (drafts[reviewId] ?? '').trim()
+    if (!text) {
+      setStatusByReview((s) => ({ ...s, [reviewId]: 'Write a response first.' }))
+      return
+    }
+    setStatusByReview((s) => ({ ...s, [reviewId]: 'Sending…' }))
+    try {
+      const saved = await respondToReview(user.id, reviewId, text)
+      setReviews((list) =>
+        list.map((r) =>
+          r.id === reviewId
+            ? { ...r, response: { responseText: saved.responseText, createdAt: saved.createdAt } }
+            : r,
+        ),
+      )
+      setDrafts((d) => ({ ...d, [reviewId]: '' }))
+      setStatusByReview((s) => ({ ...s, [reviewId]: 'Response saved.' }))
+    } catch (error) {
+      setStatusByReview((s) => ({
+        ...s,
+        [reviewId]: error.message || 'Could not save your response.',
+      }))
+    }
   }
 
   return (
-    <div className="row g-4">
-      <div className="col-12 col-lg-4">
-        <section className="hg-provider-panel">
-          <p className="text-secondary small mb-1">Overall rating</p>
-          <div className="d-flex align-items-baseline gap-2 mb-3">
-            <span className="display-5 fw-bold tabular-nums">
-              <span aria-hidden="true">{(displayedAvgTenths / 10).toFixed(1)}</span>
-              <span className="visually-hidden">{avg}</span>
-            </span>
-            <span className="text-secondary">/ 5.0 ({reviews.length} reviews)</span>
-          </div>
+    <main className="container py-4">
+      <h1 className="h4 fw-bold text-hg-navy mb-1">Reviews</h1>
+      <p className="small text-secondary mb-3">
+        {summary?.averageRating == null
+          ? 'No ratings yet — completed jobs will collect reviews here.'
+          : `${Number(summary.averageRating).toFixed(1)} average · ${summary.totalReviews} reviews`}
+      </p>
 
-          {[5, 4, 3, 2, 1].map((stars) => {
-            const count = reviews.filter((r) => r.rating === stars).length
-            const pct = Math.round((count / reviews.length) * 100)
-            return (
-              <div key={stars} className="d-flex align-items-center gap-2 mb-2 small">
-                <span style={{ width: 42 }}>{stars} ★</span>
-                <div className="progress flex-grow-1" style={{ height: 8 }}>
-                  <div
-                    className="progress-bar"
-                    style={{ width: `${pct}%` }}
-                    role="progressbar"
-                    aria-valuenow={pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                  />
+      {loading ? (
+        <p className="text-secondary">Loading your reviews…</p>
+      ) : loadError ? (
+        <p className="text-danger" role="alert">{loadError}</p>
+      ) : reviews.length === 0 ? (
+        <p className="text-secondary">No reviews yet.</p>
+      ) : (
+        <div className="d-flex flex-column gap-3">
+          {reviews.map((review) => (
+            <article key={review.id} className="card">
+              <div className="card-body">
+                <div className="d-flex justify-content-between gap-2 small">
+                  <span className="fw-semibold text-hg-navy">
+                    {review.authorName} · {review.locality || ''}
+                  </span>
+                  <span className="text-hg-blue fw-semibold tabular-nums">
+                    {review.rating}.0 ★
+                  </span>
                 </div>
-                <span className="text-secondary tabular-nums" style={{ width: 24 }}>
-                  {count}
-                </span>
+                {review.reviewText ? (
+                  <p className="mt-2 mb-2">{review.reviewText}</p>
+                ) : null}
+                {review.response ? (
+                  <div className="mt-2 small border-start border-3 ps-2">
+                    <span className="fw-semibold text-hg-navy">Your response: </span>
+                    {review.response.responseText}
+                  </div>
+                ) : (
+                  <div className="mt-2">
+                    <label className="form-label small" htmlFor={`respond-${review.id}`}>
+                      Respond to this review
+                    </label>
+                    <textarea
+                      id={`respond-${review.id}`}
+                      rows={2}
+                      className="form-control form-control-sm mb-2"
+                      value={drafts[review.id] ?? ''}
+                      onChange={(e) =>
+                        setDrafts((d) => ({ ...d, [review.id]: e.target.value }))
+                      }
+                      placeholder="Thank the customer and address any concerns…"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-sm hg-btn-primary"
+                      onClick={() => handleRespond(review.id)}
+                    >
+                      Save response
+                    </button>
+                    {statusByReview[review.id] ? (
+                      <span className="small text-hg-blue ms-2">{statusByReview[review.id]}</span>
+                    ) : null}
+                  </div>
+                )}
               </div>
-            )
-          })}
-        </section>
-      </div>
-
-      <div className="col-12 col-lg-8 d-flex flex-column gap-3">
-        {reviews.map((rev) => (
-          <article key={rev.id} className="hg-provider-panel">
-            <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-              <div>
-                <strong>{rev.customerName}</strong>
-                <div className="small text-secondary">
-                  {rev.serviceName} · {rev.date}
-                </div>
-              </div>
-              <span className="hg-provider-pill is-confirmed">
-                <Icon name="star-fill" />
-                {rev.rating}.0
-              </span>
-            </div>
-
-            <p className="mb-2">{rev.comment}</p>
-
-            {rev.reply ? (
-              <div className="p-3 rounded-3 bg-hg-soft small">
-                <strong>Your reply:</strong> {rev.reply}
-              </div>
-            ) : replyingId === rev.id ? (
-              <div className="d-flex gap-2 mt-2">
-                <input
-                  type="text"
-                  className="form-control form-control-sm"
-                  placeholder="Write a thank-you or clarification…"
-                  value={replyText}
-                  onChange={(e) => setReplyText(e.target.value)}
-                  aria-label="Reply to review"
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => handleSaveReply(rev.id)}
-                >
-                  Post
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary btn-sm"
-                  onClick={() => {
-                    setReplyingId(null)
-                    setReplyText('')
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-outline-primary btn-sm"
-                onClick={() => setReplyingId(rev.id)}
-              >
-                Reply to review
-              </button>
-            )}
-          </article>
-        ))}
-      </div>
-    </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </main>
   )
 }

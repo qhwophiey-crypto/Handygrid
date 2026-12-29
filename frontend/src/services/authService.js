@@ -5,6 +5,7 @@ import { apiClient } from './apiClient'
  *
  * @typedef {object} AuthUser Mirrors GET /users/me (auth-api-needs.md; ASSUMED
  *   until Swagger overrides — the login response reuses this exact shape).
+ * @property {number} id Numeric user id (provider URLs, e.g. reviews, use this).
  * @property {string} publicId Opaque string; never parsed.
  * @property {string} email
  * @property {string} phone E.164.

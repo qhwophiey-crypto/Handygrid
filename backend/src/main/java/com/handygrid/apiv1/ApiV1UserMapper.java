@@ -31,6 +31,7 @@ final class ApiV1UserMapper {
 
     static Map<String, Object> toFrontendUser(User user) {
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("id", user.getId());
         out.put("publicId", user.getPublicId());
         out.put("email", user.getEmail());
         out.put("phone", user.getPhoneNumber());

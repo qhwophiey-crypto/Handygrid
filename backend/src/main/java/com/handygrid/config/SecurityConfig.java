@@ -151,7 +151,9 @@ public class SecurityConfig {
                                 "/api/v1/search/services",
                                 "/api/v1/services/*",
                                 "/api/v1/regions",
-                                "/api/v1/regions/*/cities"
+                                "/api/v1/regions/*/cities",
+                                "/api/v1/providers/*/reviews",
+                                "/api/v1/providers/*/rating-summary"
                         ).permitAll()
                         // Admin APIs require an admin-store token (typ=admin, marked with the
                         // ADMIN_TOKEN authority by JwtAuthenticationFilter). Customer tokens
