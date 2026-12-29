@@ -29,13 +29,19 @@ public class LocationController {
         this.locationTrackingService = locationTrackingService;
     }
 
-    @GetMapping("/api/customer/addresses")
+    @GetMapping({"/api/customer/addresses", "/api/v1/customer/addresses"})
     @PreAuthorize("hasRole('CUSTOMER')")
     public ApiResponse<List<CustomerAddressResponse>> addresses(Authentication a) {
         return ApiResponse.ok(service.listAddresses(a.getName()));
     }
 
-    @PostMapping("/api/customer/addresses")
+    @GetMapping({"/api/customer/addresses/{id}", "/api/v1/customer/addresses/{id}"})
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ApiResponse<CustomerAddressResponse> getAddress(Authentication a, @PathVariable Integer id) {
+        return ApiResponse.ok(service.getAddress(a.getName(), id));
+    }
+
+    @PostMapping({"/api/customer/addresses", "/api/v1/customer/addresses"})
     @PreAuthorize("hasRole('CUSTOMER')")
     public ResponseEntity<ApiResponse<CustomerAddressResponse>> createAddress(
             Authentication a, @Valid @RequestBody CustomerAddressRequest q) {
@@ -43,56 +49,56 @@ public class LocationController {
                 .body(ApiResponse.ok("Address saved successfully", service.createAddress(a.getName(), q)));
     }
 
-    @PutMapping("/api/customer/addresses/{id}")
+    @PutMapping({"/api/customer/addresses/{id}", "/api/v1/customer/addresses/{id}"})
     @PreAuthorize("hasRole('CUSTOMER')")
     public ApiResponse<CustomerAddressResponse> updateAddress(
             Authentication a, @PathVariable Integer id, @Valid @RequestBody CustomerAddressRequest q) {
         return ApiResponse.ok(service.updateAddress(a.getName(), id, q));
     }
 
-    @DeleteMapping("/api/customer/addresses/{id}")
+    @DeleteMapping({"/api/customer/addresses/{id}", "/api/v1/customer/addresses/{id}"})
     @PreAuthorize("hasRole('CUSTOMER')")
     public ApiResponse<Void> deleteAddress(Authentication a, @PathVariable Integer id) {
         service.deleteAddress(a.getName(), id);
         return ApiResponse.okMessage("Address deleted successfully");
     }
 
-    @PutMapping("/api/customer/addresses/{id}/default")
+    @PutMapping({"/api/customer/addresses/{id}/default", "/api/v1/customer/addresses/{id}/default"})
     @PreAuthorize("hasRole('CUSTOMER')")
     public ApiResponse<CustomerAddressResponse> selectDefault(Authentication a, @PathVariable Integer id) {
         return ApiResponse.ok(service.selectDefaultAddress(a.getName(), id));
     }
 
-    @GetMapping("/api/geography/regions")
+    @GetMapping({"/api/geography/regions", "/api/regions", "/api/v1/regions"})
     public ApiResponse<List<GeographyResponse>> regions() {
         return ApiResponse.ok(service.regions());
     }
 
-    @GetMapping("/api/geography/cities")
+    @GetMapping({"/api/geography/cities", "/api/cities", "/api/v1/cities"})
     public ApiResponse<List<GeographyResponse>> cities(@RequestParam(required = false) Integer regionId) {
         return ApiResponse.ok(service.cities(regionId));
     }
 
-    @PostMapping("/api/geography/regions")
+    @PostMapping({"/api/geography/regions", "/api/admin/regions"})
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<GeographyResponse>> createRegion(@Valid @RequestBody RegionRequest q) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(service.createRegion(q)));
     }
 
-    @PutMapping("/api/geography/regions/{id}")
+    @PutMapping({"/api/geography/regions/{id}", "/api/admin/regions/{id}"})
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ApiResponse<GeographyResponse> updateRegion(
             @PathVariable Integer id, @Valid @RequestBody RegionRequest q) {
         return ApiResponse.ok(service.updateRegion(id, q));
     }
 
-    @PostMapping("/api/geography/cities")
+    @PostMapping({"/api/geography/cities", "/api/admin/cities"})
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<GeographyResponse>> createCity(@Valid @RequestBody CityRequest q) {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.ok(service.createCity(q)));
     }
 
-    @PutMapping("/api/geography/cities/{id}")
+    @PutMapping({"/api/geography/cities/{id}", "/api/admin/cities/{id}"})
     @PreAuthorize("hasAnyRole('ADMIN','SUPER_ADMIN')")
     public ApiResponse<GeographyResponse> updateCity(
             @PathVariable Integer id, @Valid @RequestBody CityRequest q) {
@@ -100,8 +106,8 @@ public class LocationController {
     }
 
     // ---------------------------------------------------------------------
-    // Booking-based journey/location API (HG-67). Additive aliases; the
-    // original session-based API below remains intact for existing clients.
+    // Booking-based journey/location API (HG-67). These are additive aliases;
+    // the original session-based API below remains intact for existing clients.
     // ---------------------------------------------------------------------
 
     @PostMapping({"/api/bookings/{bookingId}/location-session", "/api/v1/bookings/{bookingId}/location-session"})

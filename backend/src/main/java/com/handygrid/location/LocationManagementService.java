@@ -36,69 +36,104 @@ public class LocationManagementService {
         return addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(u.getId()).stream().map(CustomerAddressResponse::from).toList();
     }
 
+    @Transactional(readOnly = true)
+    public CustomerAddressResponse getAddress(String email, Integer id) {
+        User u = user(email);
+        CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Address was not found"));
+        return CustomerAddressResponse.from(a);
+    }
+
     @Transactional
     public CustomerAddressResponse createAddress(String email, CustomerAddressRequest req) {
         User u = user(email);
         CustomerAddress a = new CustomerAddress();
         a.setUser(u);
         applyAddress(a, req);
-        boolean d = Boolean.TRUE.equals(req.isDefault()) || addresses.findFirstByUserIdAndIsDefaultTrue(u.getId()).isEmpty();
-        if (d) addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(u.getId()).forEach(x -> x.setDefault(false));
-        a.setDefault(d);
+        boolean def = Boolean.TRUE.equals(req.isDefault()) || addresses.findFirstByUserIdAndIsDefaultTrue(u.getId()).isEmpty();
+        if (def) clearDefault(u.getId());
+        a.setDefault(def);
         return CustomerAddressResponse.from(addresses.save(a));
     }
 
     @Transactional
     public CustomerAddressResponse updateAddress(String email, Integer id, CustomerAddressRequest req) {
         User u = user(email);
-        CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Saved address was not found"));
-        boolean was = a.isDefault();
+        CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Address was not found"));
         applyAddress(a, req);
-        boolean d = Boolean.TRUE.equals(req.isDefault()) || (req.isDefault() == null && was);
-        if (d)
-            addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(u.getId()).stream().filter(x -> !id.equals(x.getId())).forEach(x -> x.setDefault(false));
-        a.setDefault(d);
+        if (Boolean.TRUE.equals(req.isDefault())) {
+            clearDefault(u.getId());
+            a.setDefault(true);
+        } else if (Boolean.FALSE.equals(req.isDefault())) {
+            a.setDefault(false);
+        }
         CustomerAddress saved = addresses.save(a);
-        if (was && !d)
-            addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(u.getId()).stream().filter(x -> !id.equals(x.getId())).findFirst().ifPresent(x -> x.setDefault(true));
+        if (Boolean.FALSE.equals(req.isDefault())) ensureDefault(u.getId());
         return CustomerAddressResponse.from(saved);
     }
 
     @Transactional
     public void deleteAddress(String email, Integer id) {
         User u = user(email);
-        CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Saved address was not found"));
-        boolean was = a.isDefault();
+        CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Address was not found"));
+        boolean was = Boolean.TRUE.equals(a.isDefault());
         addresses.delete(a);
-        if (was)
-            addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(u.getId()).stream().findFirst().ifPresent(x -> x.setDefault(true));
+        if (was) ensureDefault(u.getId());
+    }
+
+    @Transactional
+    public CustomerAddressResponse setDefaultAddress(String email, Integer id) {
+        User u = user(email);
+        CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Address was not found"));
+        clearDefault(u.getId());
+        a.setDefault(true);
+        return CustomerAddressResponse.from(addresses.save(a));
+    }
+
+    private void clearDefault(Integer userId) {
+        addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(userId).forEach(a -> a.setDefault(false));
+    }
+
+    private void ensureDefault(Integer userId) {
+        List<CustomerAddress> list = addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(userId);
+        if (!list.isEmpty() && list.stream().noneMatch(x -> Boolean.TRUE.equals(x.isDefault()))) list.get(0).setDefault(true);
     }
 
     @Transactional
     public CustomerAddressResponse selectDefaultAddress(String email, Integer id) {
         User u = user(email);
         CustomerAddress a = addresses.findByIdAndUserId(id, u.getId()).orElseThrow(() -> nf("Saved address was not found"));
-        addresses.findAllByUserIdOrderByIsDefaultDescCreatedAtDesc(u.getId()).forEach(x -> x.setDefault(false));
+        clearDefault(u.getId());
         a.setDefault(true);
         return CustomerAddressResponse.from(addresses.save(a));
     }
 
     @Transactional(readOnly = true)
     public List<GeographyResponse> regions() {
-        return regions.findAllByActiveTrueOrderByNameAsc().stream().map(r -> new GeographyResponse(r.getId(), r.getCode(), r.getName(), null, null, r.isActive())).toList();
+        return listRegions();
     }
 
     @Transactional(readOnly = true)
     public List<GeographyResponse> cities(Integer regionId) {
-        List<City> all = regionId == null ? cities.findAllByActiveTrueOrderByNameAsc() : cities.findAllByRegionIdAndActiveTrueOrderByNameAsc(regionId);
-        return all.stream().filter(c -> c.getRegion().isActive()).map(c -> new GeographyResponse(c.getId(), c.getCode(), c.getName(), c.getRegion().getId(), c.getRegion().getName(), c.isActive())).toList();
+        return listCities(regionId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<GeographyResponse> listRegions() {
+        return regions.findAllByActiveTrueOrderByNameAsc().stream().map(r -> new GeographyResponse(r.getId(), r.getCode(), r.getName(), null, null, r.isActive())).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<GeographyResponse> listCities(Integer regionId) {
+        List<City> list = regionId == null ? cities.findAllByActiveTrueOrderByNameAsc() : cities.findAllByRegionIdAndActiveTrueOrderByNameAsc(regionId);
+        return list.stream().map(this::cityDto).toList();
     }
 
     @Transactional
     public GeographyResponse createRegion(RegionRequest req) {
         String code = req.code().trim().toUpperCase(Locale.ROOT);
-        if (regions.existsByCodeIgnoreCase(code) || regions.existsByNameIgnoreCase(req.name().trim()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Region already exists");
+        if (regions.existsByCodeIgnoreCase(code)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Region code already exists");
+        }
         Region r = new Region();
         r.setCode(code);
         r.setName(req.name().trim());
@@ -156,6 +191,13 @@ public class LocationManagementService {
         return locations.findAllByProviderIdOrderByPrimaryDescCreatedAtDesc(p.getId()).stream().map(ProviderLocationResponse::from).toList();
     }
 
+    @Transactional(readOnly = true)
+    public ProviderLocationResponse getLocation(String email, Integer id) {
+        User p = provider(email);
+        ProviderLocation l = locations.findByIdAndProviderId(id, p.getId()).orElseThrow(() -> nf("Provider location was not found"));
+        return ProviderLocationResponse.from(l);
+    }
+
     @Transactional
     public ProviderLocationResponse createLocation(String email, ProviderLocationRequest req) {
         User p = provider(email);
@@ -189,6 +231,11 @@ public class LocationManagementService {
         clearPrimary(p.getId(), id);
         l.setPrimary(true);
         return ProviderLocationResponse.from(locations.save(l));
+    }
+
+    @Transactional
+    public ProviderLocationResponse setPrimaryLocation(String email, Integer id) {
+        return selectPrimary(email, id);
     }
 
     @Transactional
@@ -250,18 +297,18 @@ public class LocationManagementService {
         City c = q.cityId() == null ? cities.findByNameIgnoreCaseAndRegionId(q.city().trim(), r.getId()).orElse(null) : cities.findByIdAndActiveTrue(q.cityId()).orElse(null);
         if (c == null || !c.getRegion().getId().equals(r.getId()) || !c.getRegion().isActive())
             throw bad("Select an active city in the chosen region");
-        a.setLabel(q.label());
-        a.setRecipientName(q.recipientName());
-        a.setPhoneNumber(q.phoneNumber());
+        a.setLabel(clean(q.label()));
+        a.setRecipientName(clean(q.recipientName()));
+        a.setPhoneNumber(clean(q.phoneNumber()));
         a.setAddressLine1(q.addressLine1().trim());
-        a.setAddressLine2(q.addressLine2());
+        a.setAddressLine2(clean(q.addressLine2()));
         a.setArea(clean(q.area()));
         a.setCity(c.getName());
         a.setRegion(r.getName());
         a.setCityRecord(c);
         a.setRegionRecord(r);
-        a.setCountryCode(q.countryCode() == null ? "GH" : q.countryCode().toUpperCase(Locale.ROOT));
-        a.setPostalCode(q.postalCode());
+        a.setCountryCode(q.countryCode() == null || q.countryCode().isBlank() ? "GH" : q.countryCode().toUpperCase(Locale.ROOT));
+        a.setPostalCode(clean(q.postalCode()));
         a.setLatitude(q.latitude());
         a.setLongitude(q.longitude());
     }
@@ -269,10 +316,10 @@ public class LocationManagementService {
     private void applyLocation(ProviderLocation l, ProviderLocationRequest q) {
         l.setLabel(q.label().trim());
         l.setAddressLine1(q.addressLine1().trim());
-        l.setAddressLine2(q.addressLine2());
+        l.setAddressLine2(clean(q.addressLine2()));
         l.setArea(clean(q.area()));
         l.setCity(activeCity(q.cityId()));
-        l.setCountryCode(q.countryCode() == null ? "GH" : q.countryCode().toUpperCase(Locale.ROOT));
+        l.setCountryCode(q.countryCode() == null || q.countryCode().isBlank() ? "GH" : q.countryCode().toUpperCase(Locale.ROOT));
         l.setLatitude(q.latitude());
         l.setLongitude(q.longitude());
     }
@@ -288,7 +335,7 @@ public class LocationManagementService {
     }
 
     private void promotePrimary(Integer id, Integer except) {
-        locations.findAllByProviderIdOrderByPrimaryDescCreatedAtDesc(id).stream().filter(l -> !except.equals(l.getId())).findFirst().ifPresent(l -> l.setPrimary(true));
+        locations.findAllByProviderIdOrderByPrimaryDescCreatedAtDesc(id).stream().filter(l -> !l.getId().equals(except)).findFirst().ifPresent(l -> l.setPrimary(true));
     }
 
     private User user(String e) {
