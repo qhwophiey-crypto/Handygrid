@@ -597,7 +597,9 @@ public class BookingService {
                 : null;
         BookingRequest bookingRequest = bookingRequestRepository.findByBookingId(booking.getId())
                 .orElse(null);
-        return BookingResponse.from(booking, customerName, providerName, serviceTitle, bookingRequest, pricingOptionName);
+        Integer providerUserId = provider != null ? provider.getUserId() : null;
+        return BookingResponse.from(
+                booking, customerName, providerName, providerUserId, serviceTitle, bookingRequest, pricingOptionName);
     }
 
     private String resolveName(Integer userId) {

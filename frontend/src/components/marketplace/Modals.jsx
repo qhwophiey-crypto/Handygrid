@@ -18,10 +18,7 @@ import {
   GHANA_LOCALITIES,
   SERVICE_CATEGORIES,
 } from '../../data/marketplaceData.js';
-import {
-  createFullStackBooking,
-  submitProviderApplication,
-} from '../../services/demoCatalogService.js';
+import { submitProviderApplication } from '../../services/demoCatalogService.js';
 import { ResilientImage } from '../common/ResilientImage.jsx';
 import { useMarketplace } from '../../context/AuthContext.jsx';
 import ReviewSection from '../reviews/ReviewSection.jsx';
@@ -438,49 +435,14 @@ setBookedSlots(occupiedBookings.map((booking) => booking.timeSlot));
   setTimeSlot(slots.length > 0 ? slots[0].value : '');
      }, [date, selectedService]);
 
-  const handleConfirm = async (e) => {
+  const handleConfirm = (e) => {
     e.preventDefault();
-    if (address.trim().length < 5) {
-      setError('Please enter your neighbourhood street or GhanaPost GPS address.');
-      return;
-    }
-    if (phone.trim().length < 9) {
-      setError('Please provide an active Ghanaian phone number for arrival updates.');
-      return;
-    }
-
-    setSubmitting(true);
-    setError('');
-    try {
-      let activeUser = currentUser;
-      if (!activeUser) {
-        activeUser = signInOrRegister({
-          fullName: 'Takoradi Customer',
-          email: `customer.${phone.replace(/\D/g, '').slice(-4)}@handygrid.gh`,
-          role: 'customer',
-          locality: provider.locality,
-        });
-        onUserSignedIn(activeUser);
-      }
-
-      const refCode = await createFullStackBooking(activeUser, {
-        provider,
-        serviceName: selectedService,
-        preferredDate: date,
-        timeSlot,
-        address: address.trim(),
-        phone: phone.trim(),
-        paymentMethod,
-        notes: notes.trim(),
-      });
-      setBookingRef(refCode);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to save booking. Please try again.'
-      );
-    } finally {
-      setSubmitting(false);
-    }
+    // Phase 2: the legacy modal no longer writes demo bookings. Real
+    // booking creation lives in the provider/customer portals via
+    // /api/v1/bookings (see services/bookingService.js).
+    setError(
+      "Booking from this catalogue page is not available yet. Sign in and book from the provider's page.",
+    );
   };
 
   return (

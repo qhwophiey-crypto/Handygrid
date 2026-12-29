@@ -20,6 +20,7 @@ public class BookingResponse {
     private String customerName;
     private Integer providerId;
     private String providerDisplayName;
+    private Integer providerUserId;
     private Integer serviceId;
     private String serviceTitle;
     private Integer pricingOptionId;
@@ -59,6 +60,7 @@ public class BookingResponse {
     public static BookingResponse from(Booking booking,
                                        String customerName,
                                        String providerDisplayName,
+                                       Integer providerUserId,
                                        String serviceTitle,
                                        BookingRequest bookingRequest,
                                        String pricingOptionName) {
@@ -70,6 +72,7 @@ public class BookingResponse {
         dto.setCustomerName(customerName);
         dto.setProviderId(booking.getProviderId());
         dto.setProviderDisplayName(providerDisplayName);
+        dto.setProviderUserId(booking.getProviderId() == null ? null : providerUserId);
         dto.setServiceId(booking.getServiceId());
         dto.setServiceTitle(serviceTitle);
         dto.setPricingOptionId(booking.getPricingOptionId());
@@ -136,6 +139,8 @@ public class BookingResponse {
     public void setProviderId(Integer providerId) { this.providerId = providerId; }
     public String getProviderDisplayName() { return providerDisplayName; }
     public void setProviderDisplayName(String providerDisplayName) { this.providerDisplayName = providerDisplayName; }
+    public Integer getProviderUserId() { return providerUserId; }
+    public void setProviderUserId(Integer providerUserId) { this.providerUserId = providerUserId; }
     public Integer getServiceId() { return serviceId; }
     public void setServiceId(Integer serviceId) { this.serviceId = serviceId; }
     public String getServiceTitle() { return serviceTitle; }

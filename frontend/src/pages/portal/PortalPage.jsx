@@ -31,9 +31,9 @@ export default function PortalPage({ kicker, title, children }) {
       >
         {title}
       </h1>
-      <p className="mb-0" style={{ color: 'var(--hg-fg-muted)', maxWidth: '42rem' }}>
+      <div className="mb-0" style={{ color: 'var(--hg-fg-muted)', maxWidth: '42rem' }}>
         {children}
-      </p>
+      </div>
     </section>
   )
 }
