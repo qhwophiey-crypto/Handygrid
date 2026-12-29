@@ -19,6 +19,7 @@ export const portalEntries = [
   entry('bookings', 'Bookings', 20, () => import('../pages/portal/customer/BookingsPage')),
   entry('inbox', 'Inbox', 30, () => import('../pages/portal/customer/InboxPage')),
   entry('favourites', 'Favourites', 40, () => import('../pages/portal/customer/FavouritesPage')),
+  entry('tracking', 'Tracking', 60, () => import('../pages/portal/customer/TrackingPage')),
   // The account area (PR #8): its surfaces are a sub-registry the slice
   // owns — routes nest under 'account', the sub-nav derives from the list.
   entry(

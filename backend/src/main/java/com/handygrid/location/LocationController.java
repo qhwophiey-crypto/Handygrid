@@ -99,6 +99,60 @@ public class LocationController {
         return ApiResponse.ok(service.updateCity(id, q));
     }
 
+    // ---------------------------------------------------------------------
+    // Booking-based journey/location API (HG-67). Additive aliases; the
+    // original session-based API below remains intact for existing clients.
+    // ---------------------------------------------------------------------
+
+    @PostMapping({"/api/bookings/{bookingId}/location-session", "/api/v1/bookings/{bookingId}/location-session"})
+    public ResponseEntity<ApiResponse<StartLocationSessionResponse>> startLocationSession(
+            @PathVariable Integer bookingId, Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("Location tracking started",
+                        locationTrackingService.startSession(bookingId, authentication)));
+    }
+
+    @GetMapping({"/api/bookings/{bookingId}/location-session", "/api/v1/bookings/{bookingId}/location-session"})
+    public ApiResponse<LocationSessionResponse> getLocationSession(
+            @PathVariable Integer bookingId, Authentication authentication) {
+        return ApiResponse.ok(locationTrackingService.getCurrentSession(bookingId, authentication));
+    }
+
+    @PostMapping({"/api/bookings/{bookingId}/location-updates", "/api/v1/bookings/{bookingId}/location-updates"})
+    public ResponseEntity<ApiResponse<LocationResponse>> postLocationUpdate(
+            @PathVariable Integer bookingId,
+            @Valid @RequestBody LocationUpdateRequest request,
+            Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.ok("Location update recorded",
+                        locationTrackingService.appendLocation(bookingId, request, authentication)));
+    }
+
+    @PostMapping({"/api/bookings/{bookingId}/location-session/stop", "/api/v1/bookings/{bookingId}/location-session/stop"})
+    public ApiResponse<LocationSessionResponse> stopLocationSession(
+            @PathVariable Integer bookingId, Authentication authentication) {
+        return ApiResponse.ok("Location tracking stopped",
+                locationTrackingService.stopSession(bookingId, authentication));
+    }
+
+    @GetMapping({"/api/bookings/{bookingId}/location-updates", "/api/v1/bookings/{bookingId}/location-updates"})
+    public ApiResponse<Page<LocationResponse>> listBookingLocationUpdates(
+            @PathVariable Integer bookingId,
+            @PageableDefault(size = 100) Pageable pageable,
+            Authentication authentication) {
+        return ApiResponse.ok(locationTrackingService.listLocationUpdates(bookingId, pageable, authentication));
+    }
+
+    @GetMapping({"/api/bookings/{bookingId}/location/latest", "/api/v1/bookings/{bookingId}/location/latest"})
+    public ApiResponse<LocationResponse> getBookingLatestLocation(
+            @PathVariable Integer bookingId, Authentication authentication) {
+        return ApiResponse.ok(locationTrackingService.getLatestLocation(bookingId, authentication));
+    }
+
+    // ---------------------------------------------------------------------
+    // Original session-based tracking API (preserved for existing clients).
+    // ---------------------------------------------------------------------
+
     @PostMapping("/api/location/bookings/{bookingId}/sessions")
     public ResponseEntity<ApiResponse<StartLocationSessionResponse>> startSession(
             Authentication authentication,

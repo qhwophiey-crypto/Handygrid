@@ -2,8 +2,8 @@
  * Owner: Member 4
  * Purpose: Provider active job console for journey updates, work-progress events, and completion.
  */
-import React from 'react';
+import JourneyBoard from '../../components/tracking/JourneyBoard'
 
 export default function JobExecutionTrackerPage() {
-  return null;
+  return <JourneyBoard mode="provider" />
 }

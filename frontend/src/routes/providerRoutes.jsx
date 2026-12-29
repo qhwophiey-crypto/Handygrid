@@ -19,4 +19,6 @@ export const portalEntries = [
   entry('earnings', 'Earnings', 70, () => import('../pages/portal/provider/EarningsPage')),
   entry('reviews', 'Reviews', 80, () => import('../pages/portal/provider/ReviewsPage')),
   entry('verification', 'Verification', 90, () => import('../pages/portal/provider/VerificationPage')),
+  entry('tracking', 'Tracking', 100, () => import('../pages/portal/provider/TrackingPage')),
+  entry('notifications', 'Notifications', 110, () => import('../pages/portal/provider/NotificationsPage')),
 ]

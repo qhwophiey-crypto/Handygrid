@@ -3,6 +3,7 @@ package com.handygrid.apiv1;
 import com.handygrid.location.LocationManagementService;
 import com.handygrid.location.dto.CustomerAddressRequest;
 import com.handygrid.location.dto.CustomerAddressResponse;
+import com.handygrid.notification.NotificationService;
 import com.handygrid.user.UserRepository;
 import com.handygrid.user.UserSessionRepository;
 import com.handygrid.user.entity.User;
@@ -18,7 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -47,34 +47,33 @@ import org.springframework.web.multipart.MultipartFile;
  * regions/cities, notification preferences, deactivate), delegating address
  * and geography work to the existing LocationManagementService.
  *
- * Demo limitations: notification preferences are kept in-memory per user (no
- * backend model exists yet), and profile photos are stored on local disk
- * under app.upload.dir and served back through this controller.
+ * Notification preferences are persisted via NotificationService. Profile
+ * photos are stored on local disk under app.upload.dir and served back
+ * through this controller.
  */
 @RestController
 @RequestMapping("/api/v1/users")
 @Transactional
 public class ApiV1UsersController {
 
-    private static final List<String> PREF_KEYS =
-            List.of("emailBookingUpdates", "smsBookingUpdates", "emailMarketing", "smsMarketing");
-
     private final UserRepository userRepository;
     private final UserSessionRepository userSessionRepository;
     private final LocationManagementService locationService;
+    private final NotificationService notificationService;
     private final PasswordEncoder passwordEncoder;
     private final String uploadDir;
-    private final Map<Integer, Map<String, Boolean>> preferencesByUser = new ConcurrentHashMap<>();
 
     public ApiV1UsersController(
             UserRepository userRepository,
             UserSessionRepository userSessionRepository,
             LocationManagementService locationService,
+            NotificationService notificationService,
             PasswordEncoder passwordEncoder,
             @Value("${app.upload.dir:uploads}") String uploadDir) {
         this.userRepository = userRepository;
         this.userSessionRepository = userSessionRepository;
         this.locationService = locationService;
+        this.notificationService = notificationService;
         this.passwordEncoder = passwordEncoder;
         this.uploadDir = uploadDir;
     }
@@ -225,22 +224,14 @@ public class ApiV1UsersController {
     @GetMapping("/me/notification-preferences")
     public Map<String, Boolean> preferences(Authentication authentication) {
         User user = ApiV1UserMapper.requireUser(userRepository, authentication);
-        return new LinkedHashMap<>(preferencesFor(user.getId()));
+        return notificationService.getFrontendPreferences(user.getId());
     }
 
     @PatchMapping("/me/notification-preferences")
     public Map<String, Boolean> updatePreferences(
             @RequestBody Map<String, Object> body, Authentication authentication) {
         User user = ApiV1UserMapper.requireUser(userRepository, authentication);
-        Map<String, Boolean> prefs = preferencesFor(user.getId());
-        if (body != null) {
-            for (String key : PREF_KEYS) {
-                if (body.get(key) instanceof Boolean value) {
-                    prefs.put(key, value);
-                }
-            }
-        }
-        return new LinkedHashMap<>(prefs);
+        return notificationService.updateFrontendPreferences(user.getId(), body);
     }
 
     // -------------------------------------------------------------- deactivate
@@ -268,17 +259,6 @@ public class ApiV1UsersController {
     }
 
     // ----------------------------------------------------------------- helpers
-
-    private Map<String, Boolean> preferencesFor(Integer userId) {
-        return preferencesByUser.computeIfAbsent(userId, id -> {
-            Map<String, Boolean> defaults = new LinkedHashMap<>();
-            defaults.put("emailBookingUpdates", true);
-            defaults.put("smsBookingUpdates", true);
-            defaults.put("emailMarketing", false);
-            defaults.put("smsMarketing", false);
-            return defaults;
-        });
-    }
 
     private CustomerAddressRequest toRequest(AddressBody body) {
         List<ApiV1Exception.FieldError> errors = new ArrayList<>();

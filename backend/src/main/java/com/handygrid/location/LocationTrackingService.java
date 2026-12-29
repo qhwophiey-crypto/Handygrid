@@ -142,6 +142,117 @@ public class LocationTrackingService {
         return LocationSessionResponse.from(session);
     }
 
+    @Transactional
+    public StartLocationSessionResponse startSession(Integer bookingId, Authentication authentication) {
+        User user = currentUserResolver.requireUser(authentication);
+        Booking booking = loadBooking(bookingId);
+        requireAssignedProvider(booking, user);
+        if (booking.getStatus() != BookingStatus.CONFIRMED && booking.getStatus() != BookingStatus.IN_PROGRESS) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Journey tracking is available only for confirmed or in-progress bookings");
+        }
+        ProviderProfile provider = providerRepository.findByUserId(user.getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Provider profile not found"));
+        if (!Boolean.TRUE.equals(provider.getIsAvailable())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Provider must be available to start tracking");
+        }
+        Optional<LocationSession> active = locationSessionRepository.findFirstByBookingIdAndStatus(bookingId, LocationSessionStatus.ACTIVE);
+        LocationSession session = active.orElseGet(() -> {
+            LocationSession s = new LocationSession();
+            s.setBookingId(booking.getId());
+            s.setProviderId(booking.getProviderId());
+            s.setStartedBy(user.getId());
+            s.setStatus(LocationSessionStatus.ACTIVE);
+            return locationSessionRepository.save(s);
+        });
+        return StartLocationSessionResponse.from(session);
+    }
+
+    @Transactional
+    public LocationResponse appendLocation(Integer bookingId, LocationUpdateRequest request, Authentication authentication) {
+        User user = currentUserResolver.requireUser(authentication);
+        Booking booking = loadBooking(bookingId);
+        requireAssignedProvider(booking, user);
+        LocationSession session = locationSessionRepository.findFirstByBookingIdAndStatus(bookingId, LocationSessionStatus.ACTIVE)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "No active tracking session for this booking"));
+        if (session.getProviderId() == null || !session.getProviderId().equals(booking.getProviderId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the assigned provider can update this session");
+        }
+        LocalDateTime receivedAt = nowUtc();
+        LocalDateTime recordedAt = request.getRecordedAt() != null ? request.getRecordedAt() : receivedAt;
+        if (recordedAt.isAfter(receivedAt.plusSeconds(30))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "recordedAt cannot be in the future");
+        }
+        LocationUpdate update = new LocationUpdate();
+        update.setSessionId(session.getId());
+        update.setLatitude(request.getLatitude());
+        update.setLongitude(request.getLongitude());
+        update.setAccuracyMeters(request.getAccuracyMeters());
+        update.setSpeedMps(request.getSpeedMps());
+        update.setHeadingDegrees(request.getHeadingDegrees());
+        update.setRecordedAt(recordedAt);
+        LocationUpdate saved = locationUpdateRepository.save(update);
+        session.setLastUpdateAt(receivedAt);
+        locationSessionRepository.save(session);
+        return LocationResponse.from(saved);
+    }
+
+    @Transactional
+    public LocationSessionResponse stopSession(Integer bookingId, Authentication authentication) {
+        User user = currentUserResolver.requireUser(authentication);
+        Booking booking = loadBooking(bookingId);
+        requireAssignedProvider(booking, user);
+        LocationSession session = locationSessionRepository.findFirstByBookingIdAndStatus(bookingId, LocationSessionStatus.ACTIVE)
+                .orElse(null);
+        if (session == null) {
+            return locationSessionRepository.findByBookingIdOrderBySharingStartedAtDescIdDesc(bookingId, Pageable.unpaged())
+                    .stream().findFirst().map(LocationSessionResponse::from)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No tracking session for this booking"));
+        }
+        session.setStatus(LocationSessionStatus.STOPPED);
+        session.setSharingEndedAt(nowUtc());
+        locationSessionRepository.save(session);
+        return LocationSessionResponse.from(session);
+    }
+
+    @Transactional(readOnly = true)
+    public LocationSessionResponse getCurrentSession(Integer bookingId, Authentication authentication) {
+        User user = currentUserResolver.requireUser(authentication);
+        Booking booking = loadBooking(bookingId);
+        requireParticipant(booking, user, authentication);
+        return locationSessionRepository.findFirstByBookingIdAndStatus(bookingId, LocationSessionStatus.ACTIVE)
+                .map(LocationSessionResponse::from)
+                .or(() -> locationSessionRepository.findByBookingIdOrderBySharingStartedAtDescIdDesc(bookingId, Pageable.unpaged())
+                        .stream().findFirst().map(LocationSessionResponse::from))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No tracking session for this booking"));
+    }
+
+    @Transactional(readOnly = true)
+    public LocationResponse getLatestLocation(Integer bookingId, Authentication authentication) {
+        User user = currentUserResolver.requireUser(authentication);
+        Booking booking = loadBooking(bookingId);
+        requireParticipant(booking, user, authentication);
+        LocationSession session = locationSessionRepository.findFirstByBookingIdAndStatus(bookingId, LocationSessionStatus.ACTIVE)
+                .orElseGet(() -> locationSessionRepository.findByBookingIdOrderBySharingStartedAtDescIdDesc(bookingId, Pageable.unpaged()).stream().findFirst()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No tracking session for this booking")));
+        return locationUpdateRepository.findFirstBySessionIdOrderByRecordedAtDesc(session.getId())
+                .map(LocationResponse::from)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No location updates for this booking"));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<LocationResponse> listLocationUpdates(Integer bookingId, Pageable pageable, Authentication authentication) {
+        User user = currentUserResolver.requireUser(authentication);
+        Booking booking = loadBooking(bookingId);
+        requireParticipant(booking, user, authentication);
+        requirePaged(pageable);
+        LocationSession session = locationSessionRepository.findFirstByBookingIdAndStatus(bookingId, LocationSessionStatus.ACTIVE)
+                .orElseGet(() -> locationSessionRepository.findByBookingIdOrderBySharingStartedAtDescIdDesc(bookingId, Pageable.unpaged()).stream().findFirst()
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No tracking session for this booking")));
+        return locationUpdateRepository.findBySessionIdOrderByRecordedAtAscIdAsc(session.getId(), pageable)
+                .map(LocationResponse::from);
+    }
+
     @Transactional(readOnly = true)
     public Optional<LocationSessionResponse> getActiveSession(Authentication authentication, Integer bookingId) {
         User user = currentUserResolver.requireUser(authentication);

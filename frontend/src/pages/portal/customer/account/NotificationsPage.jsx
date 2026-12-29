@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Alert, Form, ListGroup } from 'react-bootstrap'
+import { Link } from 'react-router'
+import { Alert, Form } from 'react-bootstrap'
+import Icon from '../../../../components/common/Icon'
 import {
   fetchPreferences,
   savePreferences,
@@ -16,21 +18,25 @@ const PREFERENCES = [
     flag: 'emailBookingUpdates',
     label: 'Booking updates by email',
     help: 'Confirmations, reminders and status changes for your jobs.',
+    icon: 'envelope',
   },
   {
     flag: 'smsBookingUpdates',
     label: 'Booking updates by SMS',
     help: 'The same updates, as text messages.',
+    icon: 'phone',
   },
   {
     flag: 'emailMarketing',
     label: 'Tips and offers by email',
-    help: 'Occasional news about Handy Grid, never more than monthly.',
+    help: 'Occasional news about Handy Grid — never more than monthly.',
+    icon: 'lightbulb',
   },
   {
     flag: 'smsMarketing',
     label: 'Tips and offers by SMS',
     help: 'Rare, and only for major news.',
+    icon: 'chat-square-text',
   },
 ]
 
@@ -51,18 +57,25 @@ export default function NotificationsPage() {
 
   if (error) {
     return (
-      <Alert variant="danger" role="alert">
-        {error.message}
-      </Alert>
+      <div className="hg-ntf-root">
+        <Alert variant="danger" role="alert">
+          {error.message}
+        </Alert>
+      </div>
     )
   }
   if (preferences === null) {
-    return <p role="status">Loading your preferences…</p>
+    return (
+      <div className="hg-ntf-root" role="status">
+        <p>Loading your preferences…</p>
+      </div>
+    )
   }
 
   async function toggle(flag, value) {
     const previous = preferences[flag]
     setSaved(false)
+    setError(null)
     // Optimistic: the toggle flips now; a failed save rolls it back.
     setPreferences({ ...preferences, [flag]: value })
     try {
@@ -76,36 +89,61 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div>
-      <h2 className="h5 mb-2">Notifications</h2>
-      <p className="mb-3" style={{ color: 'var(--hg-fg-muted)' }}>
-        Choose how Handy Grid reaches you. Booking updates are the ones your
-        jobs depend on. Marketing is easy to switch off.
-      </p>
-      <ListGroup variant="flush" className="rounded-3 overflow-hidden" data-testid="notification-preferences">
+    <div className="hg-ntf-root">
+      <section className="hg-ntf-hero">
+        <div className="hg-ntf-hero-glow" aria-hidden="true" />
+        <div className="position-relative">
+          <p className="hg-ntf-kicker mb-2">Account settings</p>
+          <h2 className="hg-ntf-title mb-2">Notifications</h2>
+          <p className="hg-ntf-subtitle mb-3">
+            Choose how Handy Grid reaches you. Booking updates are the ones your
+            jobs depend on — marketing is easy to switch off.
+          </p>
+          <Link to="/app/inbox" className="hg-ntf-btn hg-ntf-btn-primary">
+            <Icon name="bell" /> View notification centre
+          </Link>
+        </div>
+      </section>
+
+      {saved && (
+        <div className="hg-ntf-toast" role="status" aria-live="polite">
+          <Icon name="check-circle" /> Preferences saved.
+        </div>
+      )}
+      {error && (
+        <Alert variant="danger" role="alert" className="mb-0">
+          {error.message}
+        </Alert>
+      )}
+
+      <div className="hg-ntf-pref-list" data-testid="notification-preferences">
         {PREFERENCES.map((preference) => (
-          <ListGroup.Item
-            key={preference.flag}
-            style={{ background: 'var(--hg-surface)' }}
-          >
+          <div key={preference.flag} className="hg-ntf-pref-item">
+            <div className="d-flex gap-3 align-items-start min-w-0">
+              <span className="hg-ntf-icon" aria-hidden="true">
+                <Icon name={preference.icon} />
+              </span>
+              <div className="min-w-0">
+                <label
+                  className="hg-ntf-pref-label d-block"
+                  htmlFor={`pref-${preference.flag}`}
+                >
+                  {preference.label}
+                </label>
+                <p className="hg-ntf-pref-help">{preference.help}</p>
+              </div>
+            </div>
             <Form.Check
               id={`pref-${preference.flag}`}
               type="switch"
-              label={<strong>{preference.label}</strong>}
+              aria-label={preference.label}
               checked={Boolean(preferences[preference.flag])}
               onChange={(e) => toggle(preference.flag, e.target.checked)}
+              className="mb-0 flex-shrink-0"
             />
-            <p className="mb-0 small" style={{ color: 'var(--hg-fg-muted)' }}>
-              {preference.help}
-            </p>
-          </ListGroup.Item>
+          </div>
         ))}
-      </ListGroup>
-      {saved && (
-        <Alert variant="success" className="mt-2" role="status">
-          Preferences saved.
-        </Alert>
-      )}
+      </div>
     </div>
   )
 }

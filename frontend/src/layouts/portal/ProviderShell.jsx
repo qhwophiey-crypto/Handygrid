@@ -20,7 +20,7 @@ import EmailVerificationBanner from '../../components/auth/EmailVerificationBann
 
 const GROUPS = [
   { label: 'Overview', paths: [''] },
-  { label: 'Work & Schedule', paths: ['bookings', 'services', 'availability', 'inbox'] },
+  { label: 'Work & Schedule', paths: ['bookings', 'services', 'availability', 'inbox', 'tracking', 'notifications'] },
   { label: 'Growth & Pay', paths: ['earnings', 'reviews'] },
   { label: 'Account', paths: ['profile', 'verification'] },
 ]
@@ -32,6 +32,8 @@ const ICONS = {
   availability: 'calendar-week-fill',
   bookings: 'calendar-check-fill',
   inbox: 'chat-dots-fill',
+  tracking: 'geo-alt-fill',
+  notifications: 'bell-fill',
   earnings: 'wallet2',
   reviews: 'star-fill',
   verification: 'shield-check',
@@ -61,6 +63,14 @@ const PAGE_META = {
   inbox: {
     title: 'Customer inbox',
     subtitle: 'Message customers directly about quotes, arrival times, and job details.',
+  },
+  tracking: {
+    title: 'Journey tracking',
+    subtitle: 'Share your live journey with customers while an active booking is in progress.',
+  },
+  notifications: {
+    title: 'Notifications',
+    subtitle: 'New booking requests, job status changes, and account alerts in one place.',
   },
   earnings: {
     title: 'Earnings & payouts',

@@ -12,6 +12,8 @@ import com.handygrid.booking.entity.BookingRequest;
 import com.handygrid.booking.entity.BookingStatus;
 import com.handygrid.booking.entity.BookingStatusHistory;
 import com.handygrid.booking.entity.BookingType;
+import com.handygrid.location.LocationTrackingService;
+import com.handygrid.notification.NotificationService;
 import com.handygrid.provider.ProviderRepository;
 import com.handygrid.provider.entity.ProviderProfile;
 import com.handygrid.service.ServicePricingRepository;
@@ -73,6 +75,8 @@ public class BookingService {
     private final UserRepository userRepository;
     private final CurrentUserResolver currentUserResolver;
     private final AvailabilityService availabilityService;
+    private final NotificationService notificationService;
+    private final LocationTrackingService locationTrackingService;
 
     public BookingService(
             BookingRepository bookingRepository,
@@ -83,7 +87,9 @@ public class BookingService {
             ProviderRepository providerRepository,
             UserRepository userRepository,
             CurrentUserResolver currentUserResolver,
-            AvailabilityService availabilityService) {
+            AvailabilityService availabilityService,
+            NotificationService notificationService,
+            LocationTrackingService locationTrackingService) {
         this.bookingRepository = bookingRepository;
         this.bookingRequestRepository = bookingRequestRepository;
         this.bookingStatusHistoryRepository = bookingStatusHistoryRepository;
@@ -93,6 +99,8 @@ public class BookingService {
         this.userRepository = userRepository;
         this.currentUserResolver = currentUserResolver;
         this.availabilityService = availabilityService;
+        this.notificationService = notificationService;
+        this.locationTrackingService = locationTrackingService;
     }
 
     // -------------------------------------------------------------------------
@@ -193,6 +201,17 @@ public class BookingService {
         recordHistory(saved, null, initialStatus, customer.getId(),
                 "Booking created as " + request.getBookingType());
 
+        Integer providerUserId = provider.getUserId();
+        if (request.getBookingType() == BookingType.REQUEST) {
+            notifyBookingEvent(saved, "BOOKING_CREATED", "New booking request",
+                    "You have a new booking request (" + saved.getBookingReference() + ").", providerUserId);
+        } else {
+            notifyBookingEvent(saved, "BOOKING_CREATED", "New instant booking",
+                    "A new instant booking (" + saved.getBookingReference() + ") has been confirmed.", providerUserId);
+            notifyBookingEvent(saved, "BOOKING_ACCEPTED", "Booking confirmed",
+                    "Your booking (" + saved.getBookingReference() + ") is confirmed.", customer.getId());
+        }
+
         return toResponse(saved);
     }
 
@@ -250,6 +269,8 @@ public class BookingService {
                 "Provider accepted the booking request");
         booking.setAcceptedAt(LocalDateTime.now());
         respondToBookingRequest(booking, null);
+        notifyBookingEvent(booking, "BOOKING_ACCEPTED", "Booking confirmed",
+                "Your booking (" + booking.getBookingReference() + ") was accepted by the provider.", booking.getCustomerId());
         return toResponse(booking);
     }
 
@@ -261,6 +282,12 @@ public class BookingService {
         String reason = request != null ? request.getReason() : null;
         transition(booking, BookingStatus.PENDING, BookingStatus.REJECTED, actor.providerUserId(), reason);
         respondToBookingRequest(booking, reason);
+        locationTrackingService.expireActiveSessionsForBooking(booking.getId());
+        String msg = "Your booking (" + booking.getBookingReference() + ") was declined by the provider.";
+        if (reason != null && !reason.isBlank()) {
+            msg = msg + " Reason: " + reason.trim();
+        }
+        notifyBookingEvent(booking, "BOOKING_REJECTED", "Booking declined", msg, booking.getCustomerId());
         return toResponse(booking);
     }
 
@@ -271,6 +298,8 @@ public class BookingService {
         transition(booking, BookingStatus.CONFIRMED, BookingStatus.IN_PROGRESS, actor.providerUserId(),
                 "Provider started the work");
         booking.setStartedAt(LocalDateTime.now());
+        notifyBookingEvent(booking, "BOOKING_STARTED", "Booking in progress",
+                "Your booking (" + booking.getBookingReference() + ") is now in progress.", booking.getCustomerId());
         return toResponse(booking);
     }
 
@@ -281,6 +310,9 @@ public class BookingService {
         transition(booking, BookingStatus.IN_PROGRESS, BookingStatus.COMPLETED, actor.providerUserId(),
                 "Provider marked the work as completed");
         booking.setCompletedAt(LocalDateTime.now());
+        locationTrackingService.expireActiveSessionsForBooking(booking.getId());
+        notifyBookingEvent(booking, "BOOKING_COMPLETED", "Booking completed",
+                "Your booking (" + booking.getBookingReference() + ") was marked completed. Please confirm it.", booking.getCustomerId());
         return toResponse(booking);
     }
 
@@ -320,6 +352,14 @@ public class BookingService {
                     .filter(br -> br.getRespondedAt() == null)
                     .ifPresent(br -> br.setRespondedAt(LocalDateTime.now()));
         }
+        locationTrackingService.expireActiveSessionsForBooking(booking.getId());
+        Integer recipient = isCustomer ? resolveProviderUserId(booking) : booking.getCustomerId();
+        String who = isCustomer ? "customer" : "provider";
+        String msg = "Booking (" + booking.getBookingReference() + ") was cancelled by the " + who + ".";
+        if (reason != null && !reason.isBlank()) {
+            msg = msg + " Reason: " + reason.trim();
+        }
+        notifyBookingEvent(booking, "BOOKING_CANCELLED", "Booking cancelled", msg, recipient);
         return toResponse(booking);
     }
 
@@ -347,7 +387,37 @@ public class BookingService {
         booking.setFinalAmount(booking.getQuotedAmount());
         recordHistory(booking, BookingStatus.COMPLETED, BookingStatus.COMPLETED, user.getId(),
                 "Customer confirmed completion");
+        notifyBookingEvent(booking, "BOOKING_COMPLETED", "Completion confirmed",
+                "The customer confirmed completion for booking (" + booking.getBookingReference() + ").",
+                resolveProviderUserId(booking));
         return toResponse(booking);
+    }
+
+    // -------------------------------------------------------------------------
+    // Notifications
+    // -------------------------------------------------------------------------
+
+    private void notifyBookingEvent(Booking booking, String type, String title, String message, Integer recipientUserId) {
+        if (recipientUserId == null || notificationService == null) {
+            return;
+        }
+        String payload = "{\"bookingId\":" + booking.getId() + ",\"bookingReference\":\"" + booking.getBookingReference() + "\"}";
+        try {
+            notificationService.dispatchToUser(recipientUserId, type, title, message, payload);
+        } catch (RuntimeException ex) {
+            // Notification failures must not roll back booking state transitions.
+            org.slf4j.LoggerFactory.getLogger(BookingService.class)
+                    .warn("Failed to dispatch {} notification for booking {}: {}", type, booking.getId(), ex.getMessage());
+        }
+    }
+
+    private Integer resolveProviderUserId(Booking booking) {
+        if (booking.getProviderId() == null) {
+            return null;
+        }
+        return providerRepository.findById(booking.getProviderId())
+                .map(ProviderProfile::getUserId)
+                .orElse(null);
     }
 
     // -------------------------------------------------------------------------
