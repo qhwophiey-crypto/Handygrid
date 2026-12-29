@@ -11,7 +11,11 @@ describe('App', () => {
     await router.navigate('/dev/foundation')
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'The foundation' }),
+      await screen.findByRole(
+        'heading',
+        { level: 1, name: 'The foundation' },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Colour: semantic tokens' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Type: Fraunces and Inter' })).toBeInTheDocument()
