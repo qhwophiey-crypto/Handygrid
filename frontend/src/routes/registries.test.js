@@ -13,7 +13,7 @@ import { portalEntries as adminEntries } from './adminRoutes'
 const REGISTRIES = [
   ['customer', customerEntries, 8],
   ['provider', providerEntries, 11],
-  ['admin', adminEntries, 10],
+  ['admin', adminEntries, 11],
 ]
 
 describe.each(REGISTRIES)('%s registry', (_name, entries, expectedCount) => {

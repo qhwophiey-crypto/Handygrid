@@ -28,7 +28,7 @@ const GROUPS = [
     label: 'Operations',
     paths: ['bookings', 'categories', 'transactions', 'disputes', 'reviews'],
   },
-  { label: 'Account', paths: ['profile'] },
+  { label: 'Account', paths: ['profile', 'admins'] },
 ]
 
 const ICONS = {
@@ -42,6 +42,7 @@ const ICONS = {
   disputes: 'exclamation-octagon-fill',
   reviews: 'star-fill',
   profile: 'person-circle',
+  admins: 'person-badge',
 }
 
 /** Per-page band copy, keyed on the registry path. */
@@ -104,6 +105,10 @@ const PAGE_META = {
     title: 'Administrator profile',
     subtitle: 'Your identity and session in the Administration Portal.',
   },
+  admins: {
+    title: 'Administrator accounts',
+    subtitle: 'Create and review administrator accounts. Restricted to Super Administrators.',
+  },
 }
 
 function initialsOf(user) {
@@ -131,8 +136,15 @@ export default function AdminShell({ basePath, portalLabel, entries }) {
   const location = useLocation()
   const { admin, logout } = useAdminAuth()
   const user = admin
+  const isSuperAdmin = String(user?.role || '').toUpperCase() === 'SUPER_ADMIN'
 
-  const ordered = useMemo(() => navFromRegistry(entries), [entries])
+  const ordered = useMemo(
+    () =>
+      navFromRegistry(entries).filter(
+        (entry) => entry.path !== 'admins' || isSuperAdmin,
+      ),
+    [entries, isSuperAdmin],
+  )
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase()

@@ -23,4 +23,5 @@ export const portalEntries = [
   entry('disputes', 'Disputes', 80, () => import('../pages/admin/DisputeResolutionPage')),
   entry('reviews', 'Reviews & ratings', 90, () => import('../pages/admin/ReviewModerationPage')),
   entry('profile', 'Profile', 100, () => import('../pages/admin/AdminProfilePage')),
+  entry('admins', 'Admins', 110, () => import('../pages/admin/AdminProfilesPage')),
 ]
