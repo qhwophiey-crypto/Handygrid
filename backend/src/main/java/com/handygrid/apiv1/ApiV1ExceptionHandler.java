@@ -1,6 +1,7 @@
 package com.handygrid.apiv1;
 
 import com.handygrid.auth.AccountPendingException;
+import com.handygrid.payment.gateway.GatewayException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -92,6 +93,15 @@ public class ApiV1ExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(body("FORBIDDEN", "You do not have permission to do that.", List.of()));
+    }
+
+    @ExceptionHandler(GatewayException.class)
+    public ResponseEntity<Map<String, Object>> handleGateway(GatewayException ex) {
+        String detail = ex.getMessage() != null && !ex.getMessage().isBlank()
+                ? ex.getMessage()
+                : "The payment gateway could not be reached. Please try again.";
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(body("PAYMENT_GATEWAY_ERROR", detail, List.of()));
     }
 
     private String codeFor(HttpStatus status, String reason, String uri) {

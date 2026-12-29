@@ -5,6 +5,7 @@ import com.handygrid.common.ApiResponse;
 import com.handygrid.payment.dto.InitializePaymentRequest;
 import com.handygrid.payment.dto.PaymentResponse;
 import com.handygrid.payment.entity.Payment;
+import com.handygrid.payment.entity.PaymentStatus;
 import com.handygrid.payment.repository.PaymentRepository;
 import com.handygrid.payment.service.PaymentInitializationService;
 import com.handygrid.payment.service.PaymentInitializationService.InitializedPaymentResult;
@@ -91,6 +92,11 @@ public class PaymentController {
 
         if (!payment.getCustomerId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Payment not found");
+        }
+
+        if (payment.getStatus() == PaymentStatus.INITIALIZED
+                || payment.getStatus() == PaymentStatus.PENDING) {
+            payment = verificationService.verify(payment);
         }
 
         return ResponseEntity.ok(ApiResponse.ok(

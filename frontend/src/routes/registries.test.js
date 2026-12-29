@@ -11,14 +11,14 @@ import { portalEntries as adminEntries } from './adminRoutes'
  */
 
 const REGISTRIES = [
-  ['customer', customerEntries, 7],
+  ['customer', customerEntries, 8],
   ['provider', providerEntries, 11],
   ['admin', adminEntries, 10],
 ]
 
 describe.each(REGISTRIES)('%s registry', (_name, entries, expectedCount) => {
   it('seeds the route map condensed list + owned additions', () => {
-    // Customer: the condensed five + profile-setup (route-only, PR #8) + tracking.
+    // Customer: the condensed five + profile-setup (route-only, PR #8) + tracking + payments/callback.
     // Provider: the condensed nine + tracking + notifications.
     expect(entries).toHaveLength(expectedCount)
   })

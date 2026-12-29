@@ -109,4 +109,41 @@ class PaymentInitializationServiceTest {
         assertThat(gateway.chargeCount()).isEqualTo(1);
         assertThat(gateway.hasCharge(result.reference())).isTrue();
     }
+
+    @Test
+    void reusesStoredAuthorizationUrlForInFlightPayment() {
+        var existing = new com.handygrid.payment.entity.Payment();
+        existing.setId(55);
+        existing.setBookingId(10);
+        existing.setCustomerId(1);
+        existing.setGatewayReference("hg_existing_ref");
+        existing.setAmount(new BigDecimal("250.00"));
+        existing.setCurrency("GHS");
+        existing.setStatus(com.handygrid.payment.entity.PaymentStatus.PENDING);
+        existing.setAuthorizationUrl("https://checkout.paystack.com/existing-code");
+
+        when(bookingPort.findPayableBooking(10))
+                .thenReturn(Optional.of(booking(1, true, "250.00")));
+        when(paymentRepository.findFirstByBookingIdAndStatusInOrderByCreatedAtDesc(any(), any()))
+                .thenReturn(Optional.of(existing));
+
+        var result = service.initialize(10, 1, null);
+
+        assertThat(result.paymentId()).isEqualTo(55);
+        assertThat(result.reference()).isEqualTo("hg_existing_ref");
+        assertThat(result.authorizationUrl()).isEqualTo("https://checkout.paystack.com/existing-code");
+        assertThat(gateway.chargeCount()).isZero();
+    }
+
+    @Test
+    void refusesBookingThatIsAlreadyPaid() {
+        when(bookingPort.findPayableBooking(10))
+                .thenReturn(Optional.of(booking(1, true, "250.00")));
+        when(paymentRepository.existsByBookingIdAndStatus(10, com.handygrid.payment.entity.PaymentStatus.SUCCESS))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> service.initialize(10, 1, null))
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409");
+    }
 }

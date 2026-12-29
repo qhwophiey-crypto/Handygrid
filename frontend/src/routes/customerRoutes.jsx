@@ -38,4 +38,11 @@ export const portalEntries = [
     0,
     () => import('../pages/portal/customer/ProfileSetup'),
   ),
+  // Route-only: Paystack hosted-checkout return landing page (/app/payments/callback).
+  entry(
+    'payments/callback',
+    null,
+    0,
+    () => import('../pages/portal/customer/PaymentCallbackPage'),
+  ),
 ]

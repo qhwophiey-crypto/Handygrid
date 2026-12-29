@@ -1,4 +1,4 @@
-import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter, useSearchParams } from 'react-router'
+import { Navigate, Outlet, RouterProvider, ScrollRestoration, createBrowserRouter, useLocation, useSearchParams } from 'react-router'
 import { AuthProvider } from '../context/AuthContext'
 import { ThemeProvider } from '../context/ThemeContext'
 import { lazy } from 'react'
@@ -23,6 +23,11 @@ function LegacyCreateAccountRedirect() {
   const [searchParams] = useSearchParams()
   const to = searchParams.get('intent') === 'provider' ? '/auth/register/provider' : '/auth/register'
   return <Navigate to={to} replace />
+}
+
+function LegacyPaymentCallbackRedirect() {
+  const { search } = useLocation()
+  return <Navigate to={`/app/payments/callback${search}`} replace />
 }
 
 // Portal shells are their own chunks (grill Q28): a customer never downloads
@@ -227,6 +232,9 @@ export const router = createBrowserRouter([
           { path: 'status/:state', element: <Status /> },
         ],
       },
+      // Backwards-compatible alias so Paystack callback URLs configured with
+      // /customer/payments/callback redirect to /app/payments/callback with ?reference= intact.
+      { path: '/customer/payments/callback', element: <LegacyPaymentCallbackRedirect /> },
       // Designed error screens, public and directly addressable.
       { path: '/401', element: <ErrorScreen status={401} /> },
       { path: '/403', element: <ErrorScreen status={403} /> },

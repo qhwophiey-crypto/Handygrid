@@ -116,16 +116,19 @@ public class PaymentVerificationService {
             return;
         }
 
-        PaymentStatus target = PaymentStateMachine.isAllowed(payment.getStatus(), PaymentStatus.SUCCESS)
-                ? PaymentStatus.SUCCESS
-                : PaymentStatus.PENDING;
         // If the payment is already SUCCESS or refunded, leave it alone; the verify is idempotent.
         if (payment.getStatus() == PaymentStatus.SUCCESS
                 || payment.getStatus() == PaymentStatus.REFUNDED
                 || payment.getStatus() == PaymentStatus.PARTIALLY_REFUNDED) {
             return;
         }
-        payment.setStatus(PaymentStateMachine.requireTransition(payment.getStatus(), target));
+        // Step legally through PENDING when verifying an older INITIALIZED row directly.
+        if (payment.getStatus() == PaymentStatus.INITIALIZED) {
+            payment.setStatus(PaymentStateMachine.requireTransition(
+                    payment.getStatus(), PaymentStatus.PENDING));
+        }
+        payment.setStatus(PaymentStateMachine.requireTransition(
+                payment.getStatus(), PaymentStatus.SUCCESS));
         payment.setPaidAt(toLocalDateTime(verified.paidAtEpochSeconds()));
         payment.setUpdatedAt(LocalDateTime.now());
     }

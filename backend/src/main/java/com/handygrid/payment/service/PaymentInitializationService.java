@@ -92,6 +92,11 @@ public class PaymentInitializationService {
                     HttpStatus.CONFLICT, "This booking is not in a state that can be paid");
         }
 
+        if (paymentRepository.existsByBookingIdAndStatus(bookingId, PaymentStatus.SUCCESS)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "This booking has already been paid");
+        }
+
         Money amount = new Money(booking.amount(), java.util.Currency.getInstance(booking.currency()));
         if (!amount.isPositive()) {
             throw new ResponseStatusException(
@@ -111,13 +116,21 @@ public class PaymentInitializationService {
 
         if (reusable.isPresent()) {
             Payment existing = reusable.get();
-            return new InitializedPaymentResult(
-                    existing.getId(),
-                    existing.getGatewayReference(),
-                    // The authorisation URL is not stored; the browser restarts from the
-                    // reference on a fresh initialize, so a reuse returns the reference only.
-                    null,
-                    Money.of(existing.getAmount(), existing.getCurrency()));
+            if (StringUtils.hasText(existing.getAuthorizationUrl())) {
+                return new InitializedPaymentResult(
+                        existing.getId(),
+                        existing.getGatewayReference(),
+                        existing.getAuthorizationUrl(),
+                        Money.of(existing.getAmount(), existing.getCurrency()));
+            }
+            // Legacy in-flight row with no stored checkout URL: mark cancelled so a fresh
+            // checkout session with a new Paystack reference can be initialised cleanly.
+            if (PaymentStateMachine.isAllowed(existing.getStatus(), PaymentStatus.CANCELLED)) {
+                existing.setStatus(PaymentStateMachine.requireTransition(
+                        existing.getStatus(), PaymentStatus.CANCELLED));
+                existing.setUpdatedAt(java.time.LocalDateTime.now());
+                paymentRepository.save(existing);
+            }
         }
 
         String reference = newPaymentReference();
@@ -142,6 +155,11 @@ public class PaymentInitializationService {
                 booking.bookingId(),
                 saved.getId(),
                 callbackUrl));
+
+        saved.setAuthorizationUrl(gatewayResult.authorizationUrl());
+        saved.setStatus(PaymentStateMachine.requireTransition(saved.getStatus(), PaymentStatus.PENDING));
+        saved.setUpdatedAt(java.time.LocalDateTime.now());
+        paymentRepository.save(saved);
 
         return new InitializedPaymentResult(
                 saved.getId(),

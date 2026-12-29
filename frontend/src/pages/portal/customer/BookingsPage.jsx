@@ -3,12 +3,14 @@ import PortalPage from '../PortalPage'
 import usePageMeta from '../../../hooks/usePageMeta'
 import Icon from '../../../components/common/Icon'
 import ReviewSection from '../../../components/reviews/ReviewSection'
+import PayBookingButton from '../../../components/payments/PayBookingButton'
 import { formatCedis } from '../../../utils/format'
 import {
   cancelBooking,
   confirmBookingCompletion,
   fetchMyBookings,
 } from '../../../services/bookingService'
+import { fetchMyPayments } from '../../../services/paymentService'
 
 /**
  * Customer bookings (registry entry: `bookings`) — real /api/v1 bookings
@@ -55,6 +57,7 @@ export default function BookingsPage() {
   })
 
   const [bookings, setBookings] = useState([])
+  const [payments, setPayments] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
@@ -69,8 +72,12 @@ export default function BookingsPage() {
 
     ;(async () => {
       try {
-        const data = await fetchMyBookings({ signal: controller.signal })
+        const [data, paymentRows] = await Promise.all([
+          fetchMyBookings({ signal: controller.signal }),
+          fetchMyPayments({ signal: controller.signal }).catch(() => []),
+        ])
         setBookings(Array.isArray(data) ? data : [])
+        setPayments(Array.isArray(paymentRows) ? paymentRows : [])
       } catch (error) {
         if (error?.code !== 'REQUEST_CANCELLED') {
           setLoadError(error.message || 'Could not load your bookings right now.')
@@ -96,6 +103,16 @@ export default function BookingsPage() {
       return matchesStatus && matchesQuery
     })
   }, [bookings, filter, search])
+
+  const paymentByBookingId = useMemo(() => {
+    const map = new Map()
+    for (const payment of payments) {
+      if (payment?.bookingId != null && !map.has(payment.bookingId)) {
+        map.set(payment.bookingId, payment)
+      }
+    }
+    return map
+  }, [payments])
 
   const selectedBooking = bookings.find((booking) => booking.id === selectedId) || null
 
@@ -230,7 +247,11 @@ export default function BookingsPage() {
                             </span>
                           </td>
                           <td className="text-end">
-                            <div className="d-inline-flex flex-wrap justify-content-end gap-1">
+                            <div className="d-inline-flex flex-wrap justify-content-end align-items-center gap-1">
+                              <PayBookingButton
+                                booking={booking}
+                                payment={paymentByBookingId.get(booking.id) || null}
+                              />
                               {CANCELLABLE.has(booking.status) && (
                                 <button
                                   type="button"

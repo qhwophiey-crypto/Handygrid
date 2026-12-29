@@ -26,6 +26,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
     Optional<Payment> findFirstByBookingIdAndStatusInOrderByCreatedAtDesc(
             Integer bookingId, Collection<PaymentStatus> statuses);
 
+    Optional<Payment> findFirstByBookingIdOrderByCreatedAtDesc(Integer bookingId);
+
+    boolean existsByBookingIdAndStatus(Integer bookingId, PaymentStatus status);
+
     Optional<Payment> findByIdempotencyKey(String idempotencyKey);
 
     Page<Payment> findByCustomerIdOrderByCreatedAtDesc(Integer customerId, Pageable pageable);

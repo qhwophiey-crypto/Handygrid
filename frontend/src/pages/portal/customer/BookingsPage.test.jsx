@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -22,6 +22,9 @@ vi.mock('../../../context/AuthContext', () => ({
 }))
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
+beforeEach(() => {
+  server.use(http.get('/api/v1/payments/me', () => HttpResponse.json([])))
+})
 afterEach(() => server.resetHandlers())
 afterAll(() => server.close())
 

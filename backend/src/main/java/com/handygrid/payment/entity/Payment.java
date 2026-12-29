@@ -63,6 +63,9 @@ public class Payment {
     @Column(name = "idempotency_key", length = 190, unique = true)
     private String idempotencyKey;
 
+    @Column(name = "authorization_url", length = 500)
+    private String authorizationUrl;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -98,6 +101,9 @@ public class Payment {
 
     public String getIdempotencyKey() { return idempotencyKey; }
     public void setIdempotencyKey(String idempotencyKey) { this.idempotencyKey = idempotencyKey; }
+
+    public String getAuthorizationUrl() { return authorizationUrl; }
+    public void setAuthorizationUrl(String authorizationUrl) { this.authorizationUrl = authorizationUrl; }
 
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }

@@ -3,5 +3,6 @@
 import { setupWorker } from 'msw/browser'
 import { handlers } from './handlers'
 import { catalogHandlers } from './catalogHandlers'
+import { paymentHandlers } from './paymentHandlers'
 
-export const worker = setupWorker(...handlers, ...catalogHandlers)
+export const worker = setupWorker(...handlers, ...catalogHandlers, ...paymentHandlers)

@@ -65,6 +65,7 @@ app:
     paystack:
       secret-key: ${PAYSTACK_SECRET_KEY:}
       webhook-secret: ${PAYSTACK_WEBHOOK_SECRET:}
+      callback-url: ${PAYSTACK_CALLBACK_URL:http://localhost:5173/app/payments/callback}
 
     cloudinary:
       cloud-name: ${CLOUDINARY_CLOUD_NAME:}
@@ -89,7 +90,7 @@ app:
       secret-key: ${PAYSTACK_SECRET_KEY:}
       webhook-secret: ${PAYSTACK_WEBHOOK_SECRET:}
       legacy-webhook-secret: ${PAYSTACK_LEGACY_WEBHOOK_SECRET:}
-      callback-url: ${PAYSTACK_CALLBACK_URL:}
+      callback-url: ${PAYSTACK_CALLBACK_URL:http://localhost:5173/app/payments/callback}
     gateway:
       connect-timeout: ${PAYMENTS_GATEWAY_CONNECT_TIMEOUT:5s}
       read-timeout: ${PAYMENTS_GATEWAY_READ_TIMEOUT:15s}
