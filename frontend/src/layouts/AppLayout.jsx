@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { brand, appVersion } from '../app/brand'
 import BrandMark from '../components/BrandMark'
 import Icon from '../components/common/Icon'
 import ThemeToggle from '../components/ThemeToggle'
+import { ArrowRight, X } from '../components/common/LucideIcons.jsx'
 import EmailVerificationBanner from '../components/auth/EmailVerificationBanner'
 
 /**
@@ -61,6 +62,8 @@ const FOOTER_COLUMNS = [
 export default function AppLayout() {
   const { pathname } = useLocation()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const closeButtonRef = useRef(null)
   const isFullViewportPortal =
     pathname === '/admin' ||
     pathname.startsWith('/admin/') ||
@@ -71,6 +74,7 @@ export default function AppLayout() {
   const isPublicPath = !['/app', '/provider', '/admin', '/auth'].some(
     (base) => pathname === base || pathname.startsWith(`${base}/`),
   )
+  const isHome = pathname === '/'
   // Portal shells mount the verification banner themselves; keep it single
   // on every non-portal page rendered through this layout.
   const isPortalPath = ['/app', '/provider', '/admin'].some(
@@ -82,12 +86,21 @@ export default function AppLayout() {
     setMenuOpen(false)
   }, [pathname])
 
+  // Glass header once the page has moved.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 24)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    return () => window.removeEventListener('scroll', update)
+  }, [])
+
   useEffect(() => {
     if (!menuOpen) return undefined
     function handleKeyDown(event) {
       if (event.key === 'Escape') setMenuOpen(false)
     }
     document.addEventListener('keydown', handleKeyDown)
+    closeButtonRef.current?.focus()
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [menuOpen])
 
@@ -107,169 +120,154 @@ export default function AppLayout() {
       <a className="hg-skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="border-bottom">
-        <div className="container d-flex align-items-center justify-content-between py-3">
-          <a
-            className="d-inline-flex align-items-center gap-2 text-decoration-none"
-            href="/"
-          >
-            <BrandMark size={30} />
-            <span
-              className="fw-semibold"
-              style={{
-                fontFamily: 'var(--hg-font-display)',
-                fontSize: 'var(--hg-text-lg)',
-                letterSpacing: 'var(--hg-tracking-tight)',
-                color: 'var(--hg-fg)',
-              }}
-            >
-              {brand.name}
-            </span>
-          </a>
-          <div className="d-flex align-items-center gap-2 gap-lg-3">
+      <header
+        className={`ln-header${isHome ? ' is-overlay' : ''}${scrolled ? ' is-scrolled' : ''}`}
+      >
+        <div className="ln-wrap">
+          <div className="ln-header__bar">
+            <Link to="/" className="ln-brand" aria-label={`${brand.name} home`}>
+              <BrandMark size={30} />
+              <span className="ln-brand__name">{brand.name}</span>
+            </Link>
+
             {isPublicPath && (
-              <>
-                <nav className="d-none d-lg-flex align-items-center gap-3" aria-label="Public">
-                  {PUBLIC_NAV_LINKS.map((link) => (
-                    <NavLink
-                      key={link.to}
-                      to={link.to}
-                      end={link.end}
-                      className={({ isActive }) =>
-                        `text-decoration-none small fw-semibold${isActive ? ' text-hg-blue' : ''}`
-                      }
-                      style={({ isActive }) => (isActive ? undefined : { color: 'var(--hg-fg)' })}
-                    >
-                      {link.label}
-                    </NavLink>
-                  ))}
-                </nav>
-                <Link to="/auth/login" className="btn btn-sm btn-outline-primary">
-                  Sign in
-                </Link>
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary d-lg-none"
-                  aria-label="Toggle navigation menu"
-                  aria-expanded={menuOpen}
-                  aria-controls="hg-public-mobile-nav"
-                  onClick={() => setMenuOpen((open) => !open)}
-                >
-                  <Icon name={menuOpen ? 'x' : 'list'} />
-                </button>
-              </>
+              <nav className="ln-nav" aria-label="Public">
+                {PUBLIC_NAV_LINKS.map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.end}
+                    className={({ isActive }) => (isActive ? 'is-active' : undefined)}
+                  >
+                    {link.label}
+                  </NavLink>
+                ))}
+              </nav>
             )}
-            <ThemeToggle />
+
+            <div className="ln-header__actions">
+              {isPublicPath && (
+                <>
+                  <Link
+                    to="/auth/login"
+                    className="ln-signin d-none d-sm-inline-flex"
+                  >
+                    Sign in
+                  </Link>
+                  <button
+                    type="button"
+                    className="ln-header__toggle ln-burger"
+                    aria-label="Toggle navigation menu"
+                    aria-expanded={menuOpen}
+                    aria-controls="hg-public-mobile-nav"
+                    onClick={() => setMenuOpen((open) => !open)}
+                  >
+                    <Icon name={menuOpen ? 'x' : 'list'} />
+                  </button>
+                </>
+              )}
+              <ThemeToggle />
+            </div>
           </div>
         </div>
-        {isPublicPath && menuOpen && (
-          <nav
-            id="hg-public-mobile-nav"
-            aria-label="Public mobile"
-            className="d-lg-none border-top hg-mobile-nav"
-          >
-            <div className="container py-2">
-              <ul className="list-unstyled mb-0 d-flex flex-column">
-                {PUBLIC_NAV_LINKS.map((link) => (
-                  <li key={link.to}>
-                    <NavLink
-                      to={link.to}
-                      end={link.end}
-                      onClick={() => setMenuOpen(false)}
-                      className={({ isActive }) =>
-                        `d-flex align-items-center text-decoration-none py-2 fw-semibold${isActive ? ' text-hg-blue' : ''}`
-                      }
-                      style={({ isActive }) => (isActive ? undefined : { color: 'var(--hg-fg)' })}
-                    >
-                      {link.label}
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </nav>
-        )}
       </header>
+
+      {isPublicPath && menuOpen && (
+        <nav
+          id="hg-public-mobile-nav"
+          aria-label="Public mobile"
+          className="ln-drawer"
+          role="dialog"
+          aria-modal="true"
+        >
+          <div className="ln-drawer__top">
+            <Link to="/" className="ln-brand" onClick={() => setMenuOpen(false)}>
+              <BrandMark size={30} />
+              <span className="ln-brand__name">{brand.name}</span>
+            </Link>
+            <span style={{ display: 'inline-flex', gap: '0.5rem' }}>
+              <ThemeToggle />
+              <button
+                ref={closeButtonRef}
+                type="button"
+                className="ln-header__toggle"
+                aria-label="Close navigation menu"
+                onClick={() => setMenuOpen(false)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </span>
+          </div>
+          <ul>
+            {PUBLIC_NAV_LINKS.map((link, i) => (
+              <li key={link.to} style={{ '--i': i }}>
+                <NavLink
+                  to={link.to}
+                  end={link.end}
+                  onClick={() => setMenuOpen(false)}
+                  className={({ isActive }) => (isActive ? 'is-active' : undefined)}
+                >
+                  <span>{link.label}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+          <p style={{ marginTop: '1.6rem', display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+            <Link to="/auth/login" className="ln-btn" onClick={() => setMenuOpen(false)}>
+              Sign in
+            </Link>
+            <Link to="/auth/register" className="ln-btn ln-btn--ghost" onClick={() => setMenuOpen(false)}>
+              Create account
+            </Link>
+          </p>
+        </nav>
+      )}
+
       {!isPortalPath ? <EmailVerificationBanner /> : null}
       {/* Not a main: the portal shells and the Foundation page own their
           one <main id="main"> each — the skip link lands past the portal nav
           (axe landmark rules, PR #9). Keyed by pathname: each route change
-          remounts this wrapper and plays the rise/fade entrance. */}
-      <div key={pathname} className="container py-5 flex-grow-1 hg-route-enter">
-        <Outlet />
-      </div>
-      <footer className="border-top">
-        <div className="container py-5">
-          <div className="row g-4">
-            <div className="col-12 col-md-6 col-lg-4">
-              <span className="d-inline-flex align-items-center gap-2">
-                <BrandMark size={30} />
-                <span
-                  className="fw-semibold"
-                  style={{
-                    fontFamily: 'var(--hg-font-display)',
-                    fontSize: 'var(--hg-text-lg)',
-                    letterSpacing: 'var(--hg-tracking-tight)',
-                    color: 'var(--hg-fg)',
-                  }}
-                >
-                  {brand.name}
-                </span>
-              </span>
-              <p className="small mt-3 mb-2" style={{ color: 'var(--hg-fg-muted)' }}>
-                {brand.tagline} {brand.description}
-              </p>
-              <p className="small mb-0" style={{ color: 'var(--hg-fg-muted)' }}>
-                Based in Takoradi, Ghana, serving Sekondi-Takoradi and beyond.
+          remounts this wrapper and plays the rise/fade entrance. The landing
+          page is full-bleed and manages its own rhythm. */}
+      {isHome ? (
+        <div key={pathname} className="flex-grow-1 hg-route-enter">
+          <Outlet />
+        </div>
+      ) : (
+        <div key={pathname} className="container py-5 flex-grow-1 hg-route-enter">
+          <Outlet />
+        </div>
+      )}
+      <footer className="ln-footer">
+        <div className="ln-wrap">
+          <div className="ln-footer__grid">
+            <div>
+              <span className="ln-footer__word">{brand.name}</span>
+              <p className="ln-footer__blurb">
+                {brand.tagline} {brand.description} Based in Takoradi, Ghana, serving
+                Sekondi-Takoradi and beyond.
               </p>
             </div>
             {FOOTER_COLUMNS.map((column) => (
-              <nav
-                key={column.heading}
-                className="col-6 col-md-3 col-lg-2"
-                aria-label={column.ariaLabel}
-              >
-                <h3 className="h6 fw-semibold mb-3" style={{ color: 'var(--hg-fg)' }}>
-                  {column.heading}
-                </h3>
-                <ul className="list-unstyled d-flex flex-column gap-2 mb-0">
+              <nav key={column.heading} aria-label={column.ariaLabel}>
+                <h3>{column.heading}</h3>
+                <ul>
                   {column.links.map((link) => (
                     <li key={link.to}>
-                      <Link
-                        to={link.to}
-                        className="small text-decoration-none fw-medium"
-                        style={{ color: 'var(--hg-fg-muted)' }}
-                      >
-                        {link.label}
-                      </Link>
+                      <Link to={link.to}>{link.label}</Link>
                     </li>
                   ))}
                 </ul>
               </nav>
             ))}
           </div>
-          <div className="border-top mt-4 pt-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <span className="small" style={{ color: 'var(--hg-fg-muted)' }}>
-              © 2026 HANDY GRID · Takoradi, Ghana
-            </span>
-            <span className="d-inline-flex align-items-center gap-3">
-              <Link
-                to="/terms"
-                className="small text-decoration-none fw-medium"
-                style={{ color: 'var(--hg-fg-muted)' }}
-              >
-                Terms
-              </Link>
-              <Link
-                to="/privacy"
-                className="small text-decoration-none fw-medium"
-                style={{ color: 'var(--hg-fg-muted)' }}
-              >
-                Privacy
-              </Link>
-              <span className="hg-numeric small" style={{ color: 'var(--hg-fg-muted)' }}>
-                v{appVersion}
-              </span>
+          <div className="ln-footer__base">
+            <span>© 2026 {brand.name} · Takoradi, Ghana</span>
+            <span style={{ display: 'inline-flex', gap: '1.2rem' }}>
+              <Link to="/terms">Terms</Link>
+              <Link to="/privacy">Privacy</Link>
+              <span className="hg-numeric">v{appVersion}</span>
             </span>
           </div>
         </div>

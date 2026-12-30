@@ -15,48 +15,51 @@
 :root {
   // ===================================================================
   // Layer 1 — primitives (raw values)
+  // v7 palette: navy (#0E2A5C) carries text and primary actions in
+  // light mode, sky (#2E8FFF) is the highlight; dark mode is near-black
+  // (#05070C) surfaces with sky accents.
   // ===================================================================
 
   // Royal blue — primary (v6 refined values; names kept). 450/500 are
   // unchanged: they are the refined gradient stops (#60A5FA / #3B82F6)
   // and already stronger solids than the refined alpha borders.
-  --hg-iris-100: #e7efff;
-  --hg-iris-400: #7fb0ff;
-  --hg-iris-450: #60a5fa;
-  --hg-iris-500: #3b82f6;
-  --hg-iris-600: #1e40af;
-  --hg-iris-700: #1e3a8a;
-  --hg-iris-900: #132c66;
+  --hg-iris-100: #e6f0ff;
+  --hg-iris-400: #4ba3ff;
+  --hg-iris-450: #6db6ff;
+  --hg-iris-500: #2e8fff;
+  --hg-iris-600: #0e2a5c;
+  --hg-iris-700: #0a1f49;
+  --hg-iris-900: #071633;
 
   // Accent — royal blue (names kept from the amber accent scale).
   // 400 is the dark-theme accent (#7FB0FF on deep royal); 600/700 are
   // the light-theme ring / accent-text blues (both #1E40AF refined).
-  --hg-amber-400: #7fb0ff;
-  --hg-amber-600: #1e40af;
-  --hg-amber-700: #1e40af;
+  --hg-amber-400: #6db6ff;
+  --hg-amber-600: #1553c0;
+  --hg-amber-700: #1553c0;
 
   // Pale blue neutrals — light surfaces (#F8FBFF page, white raised).
   // 300 backs only the dark-theme muted text, so it carries the
   // refined dark muted value.
-  --hg-mist-50: #f8fbff;
-  --hg-mist-100: #eef3ff;
-  --hg-mist-300: #a9c3f6;
-  --hg-slate-700: #2e4470;
-  --hg-slate-900: #081633;
+  --hg-mist-50: #f7faff;
+  --hg-mist-100: #eef4fd;
+  --hg-mist-300: #93a4c9;
+  --hg-slate-700: #4a5b80;
+  --hg-slate-900: #0a1b3d;
 
   // Deep royal navy — dark surfaces
-  --hg-charcoal-800: #122a63;
-  --hg-charcoal-900: #0d1f4c;
-  --hg-charcoal-950: #081633;
+  --hg-charcoal-800: #121b33;
+  --hg-charcoal-900: #0b1120;
+  --hg-charcoal-950: #05070c;
 
   // Lines: 300/700 = decorative separators; 400/600 = control boundaries
   // (WCAG 1.4.11 requires >= 3:1 for control boundaries only). 400/600
   // keep their refined gradient-stop solids, stronger than the
   // refined rgba border blends.
-  --hg-line-300: #c9d9fe;
-  --hg-line-400: #3b82f6;
-  --hg-line-600: #60a5fa;
-  --hg-line-700: #1e3a7d;
+  --hg-line-300: #dce6f5;
+  --hg-line-400: #2e8fff;
+  --hg-line-600: #4ba3ff;
+  --hg-line-700: #1e2a4a;
 
   // Status scales (600 for light-theme text, 400 for dark-theme text) —
   // hues unchanged; warning stays amber so it never reads as danger.
@@ -90,9 +93,9 @@
 
   // Elevation (offset + soft blur; never a zero-offset halo) — deep
   // royal navy rgb(8 22 51) at the template alphas.
-  --hg-shadow-1: 0 1px 2px rgba(8, 22, 51, 0.06), 0 1px 3px rgba(8, 22, 51, 0.05);
-  --hg-shadow-2: 0 2px 4px rgba(8, 22, 51, 0.07), 0 6px 16px rgba(8, 22, 51, 0.06);
-  --hg-shadow-3: 0 4px 8px rgba(8, 22, 51, 0.08), 0 16px 40px rgba(8, 22, 51, 0.1);
+  --hg-shadow-1: 0 1px 2px rgba(10, 27, 61, 0.06), 0 1px 3px rgba(10, 27, 61, 0.05);
+  --hg-shadow-2: 0 2px 4px rgba(10, 27, 61, 0.07), 0 6px 16px rgba(10, 27, 61, 0.06);
+  --hg-shadow-3: 0 4px 8px rgba(10, 27, 61, 0.08), 0 16px 40px rgba(10, 27, 61, 0.1);
 
   // Motion (template standard easing; calm alternatives under reduced motion)
   --hg-motion-fast: 150ms;
