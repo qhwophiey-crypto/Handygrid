@@ -148,9 +148,16 @@ public class ApiV1CatalogController {
     private Map<String, Object> toItem(
             ServiceListing s, Map<Integer, CategoryRow> categories, Map<Integer, Optional<User>> providers) {
         CategoryRow category = s.getCategoryId() == null ? null : categories.get(s.getCategoryId());
+        // ServiceListing.providerId is a provider_profiles id; resolve the
+        // profile first, then its owning user for name/locality.
+        ProviderProfile profile = s.getProviderId() == null ? null
+                : providerRepository.findById(s.getProviderId()).orElse(null);
+        Integer providerUserId = profile == null || profile.getUserId() == null
+                ? s.getProviderId()
+                : profile.getUserId();
         User provider = null;
-        if (s.getProviderId() != null) {
-            Optional<User> found = providers.computeIfAbsent(s.getProviderId(), id -> {
+        if (providerUserId != null) {
+            Optional<User> found = providers.computeIfAbsent(providerUserId, id -> {
                 try {
                     return userRepository.findById(id);
                 } catch (RuntimeException ex) {
@@ -161,10 +168,6 @@ public class ApiV1CatalogController {
         }
         String providerName = "HandyGrid Provider";
         String locationName = "Ghana";
-        // ServiceListing.providerId is a provider_profiles id; resolve the
-        // profile first, then its owning user for name/locality.
-        ProviderProfile profile = s.getProviderId() == null ? null
-                : providerRepository.findById(s.getProviderId()).orElse(null);
         if (profile != null && StringUtils.hasText(profile.getDisplayName())) {
             providerName = profile.getDisplayName();
         } else if (provider != null && StringUtils.hasText(provider.getFullName())) {
@@ -173,6 +176,13 @@ public class ApiV1CatalogController {
         if (provider != null && StringUtils.hasText(provider.getLocality())) {
             locationName = provider.getLocality();
         }
+        String providerType = profile != null && StringUtils.hasText(profile.getProviderType())
+                ? profile.getProviderType()
+                : "INDIVIDUAL";
+        Integer reviewCount = profile != null && profile.getTotalReviews() != null
+                ? profile.getTotalReviews()
+                : 0;
+        Object rating = reviewCount > 0 && profile != null ? profile.getAverageRating() : null;
 
         Map<String, Object> pricing = new LinkedHashMap<>();
         if (s.getBasePrice() == null) {
@@ -188,7 +198,13 @@ public class ApiV1CatalogController {
         out.put("categorySlug", category == null ? "" : category.slug());
         out.put("title", s.getTitle());
         out.put("providerName", providerName);
-        out.put("providerType", "INDIVIDUAL");
+        out.put("providerUserId", profile == null ? null : profile.getUserId());
+        out.put("providerType", providerType);
+        out.put("providerHeadline", profile == null ? null : profile.getHeadline());
+        out.put("providerBiography", profile == null ? null : profile.getBiography());
+        out.put("providerBusinessName", profile == null ? null : profile.getBusinessName());
+        out.put("providerYearsExperience", profile == null ? null : profile.getYearsExperience());
+        out.put("providerCompletedJobs", profile == null ? null : profile.getCompletedJobs());
         out.put("location", locationName);
         out.put("area", "");
         out.put("summary", summarize(s.getDescription()));
@@ -196,8 +212,8 @@ public class ApiV1CatalogController {
         out.put("included", List.of());
         out.put("pricing", pricing);
         out.put("bookingType", Boolean.TRUE.equals(s.getInstantBookingEnabled()) ? "INSTANT" : "REQUEST");
-        out.put("rating", null);
-        out.put("reviewCount", 0);
+        out.put("rating", rating);
+        out.put("reviewCount", reviewCount);
         out.put("rank", s.getId());
         return out;
     }
