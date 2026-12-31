@@ -4,6 +4,7 @@ import com.handygrid.admin.AdminUserRepository;
 import com.handygrid.admin.entity.AdminUser;
 import com.handygrid.location.CityRepository;
 import com.handygrid.location.RegionRepository;
+import com.handygrid.provider.ProviderRepository;
 import com.handygrid.service.ServiceRepository;
 import com.handygrid.user.RoleRepository;
 import com.handygrid.user.UserRepository;
@@ -47,6 +48,7 @@ class DataInitializerAdminVerificationTest {
                 mock(RegionRepository.class),
                 mock(CityRepository.class),
                 mock(ServiceRepository.class),
+                mock(ProviderRepository.class),
                 mock(JdbcTemplate.class),
                 false,
                 "admin@handygrid.gh",

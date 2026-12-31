@@ -20,6 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,7 +79,10 @@ class ApiV1CatalogControllerIT {
 
     @Test
     void serviceDetailReturnsRealProviderProfileAndReviewFields() throws Exception {
-        User providerUser = saveUser("catalog.provider@example.com", "Ama", "Repairs");
+        // Seed an unrelated user first so provider profile ids and user ids
+        // cannot accidentally line up and hide a providerUserId mix-up.
+        saveUser("catalog.other@example.com", "Other", "Person", "Accra");
+        User providerUser = saveUser("catalog.provider@example.com", "Ama", "Repairs", "Sekondi");
         ProviderProfile profile = new ProviderProfile();
         profile.setUserId(providerUser.getId());
         profile.setDisplayName("Ama Repairs");
@@ -93,6 +97,7 @@ class ApiV1CatalogControllerIT {
         profile.setVerificationStatus("APPROVED");
         profile.setProfileVisibility("PUBLIC");
         profile = providerRepository.save(profile);
+        assertThat(profile.getId()).isNotEqualTo(providerUser.getId());
 
         int categoryId = createCategory("home-services", "Home services");
         savePublishedService(profile.getId(), categoryId, "leak-repair", "Leak repair");
@@ -107,6 +112,7 @@ class ApiV1CatalogControllerIT {
                 .andExpect(jsonPath("$.providerBusinessName").value("Ama Repairs Ltd"))
                 .andExpect(jsonPath("$.providerYearsExperience").value(8))
                 .andExpect(jsonPath("$.providerCompletedJobs").value(40))
+                .andExpect(jsonPath("$.location").value("Sekondi"))
                 .andExpect(jsonPath("$.rating").value(4.75))
                 .andExpect(jsonPath("$.reviewCount").value(12));
     }
@@ -131,14 +137,38 @@ class ApiV1CatalogControllerIT {
                 .andExpect(jsonPath("$.reviewCount").value(0));
     }
 
+    @Test
+    void serviceWithoutProviderProfileUsesNeutralFallbackAndDoesNotLeakAnUnrelatedUser() throws Exception {
+        // services.provider_id references provider_profiles.id, never users.id.
+        // Even if stale data points at a number that matches an existing user,
+        // the public response must not expose that unrelated user's details.
+        User unrelated = saveUser("catalog.unrelated@example.com", "Unrelated", "Person", "Kumasi");
+        int categoryId = createCategory("plumbing", "Plumbing");
+        savePublishedService(unrelated.getId(), categoryId, "orphan-service", "Orphan service");
+
+        mockMvc.perform(get("/api/v1/services/orphan-service"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providerName").value("HandyGrid Provider"))
+                .andExpect(jsonPath("$.providerType").value("INDIVIDUAL"))
+                .andExpect(jsonPath("$.location").value("Ghana"))
+                .andExpect(jsonPath("$.providerUserId").doesNotExist())
+                .andExpect(jsonPath("$.providerHeadline").doesNotExist())
+                .andExpect(jsonPath("$.rating").doesNotExist())
+                .andExpect(jsonPath("$.reviewCount").value(0));
+    }
+
     private User saveUser(String email, String firstName, String lastName) {
+        return saveUser(email, firstName, lastName, "Takoradi");
+    }
+
+    private User saveUser(String email, String firstName, String lastName, String locality) {
         User user = new User();
         user.setPublicId(UUID.randomUUID().toString());
         user.setEmail(email);
         user.setPhoneNumber("+23354" + Math.abs(email.hashCode() % 10000000));
         user.setFirstName(firstName);
         user.setLastName(lastName);
-        user.setLocality("Takoradi");
+        user.setLocality(locality);
         user.setPasswordHash(passwordEncoder.encode("StrongPassword123"));
         user.setAccountStatus("ACTIVE");
         user.setEmailVerifiedAt(java.time.LocalDateTime.now());

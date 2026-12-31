@@ -6,6 +6,8 @@ import com.handygrid.location.CityRepository;
 import com.handygrid.location.RegionRepository;
 import com.handygrid.location.entity.City;
 import com.handygrid.location.entity.Region;
+import com.handygrid.provider.ProviderRepository;
+import com.handygrid.provider.entity.ProviderProfile;
 import com.handygrid.service.ServiceRepository;
 import com.handygrid.service.entity.ServiceListing;
 import com.handygrid.user.RoleRepository;
@@ -46,6 +48,7 @@ public class DataInitializer implements CommandLineRunner {
     private final RegionRepository regionRepository;
     private final CityRepository cityRepository;
     private final ServiceRepository serviceRepository;
+    private final ProviderRepository providerRepository;
     private final JdbcTemplate jdbcTemplate;
     private final boolean demoSeedEnabled;
     private final String defaultAdminEmail;
@@ -59,6 +62,7 @@ public class DataInitializer implements CommandLineRunner {
             RegionRepository regionRepository,
             CityRepository cityRepository,
             ServiceRepository serviceRepository,
+            ProviderRepository providerRepository,
             JdbcTemplate jdbcTemplate,
             @Value("${app.demo-seed.enabled:false}") boolean demoSeedEnabled,
             @Value("${app.admin.email:admin@handygrid.gh}") String defaultAdminEmail,
@@ -71,6 +75,7 @@ public class DataInitializer implements CommandLineRunner {
         this.regionRepository = regionRepository;
         this.cityRepository = cityRepository;
         this.serviceRepository = serviceRepository;
+        this.providerRepository = providerRepository;
         this.jdbcTemplate = jdbcTemplate;
         this.demoSeedEnabled = demoSeedEnabled;
         this.defaultAdminEmail = defaultAdminEmail;
@@ -238,16 +243,29 @@ public class DataInitializer implements CommandLineRunner {
             provider.setRoles(Set.of(providerRole));
             provider = userRepository.save(provider);
         }
-        addService(provider, "photography-videography", "Event photography coverage", "event-photography-coverage",
+        ProviderProfile profile = providerRepository.findByUserId(provider.getId()).orElse(null);
+        if (profile == null) {
+            profile = new ProviderProfile();
+            profile.setUserId(provider.getId());
+            profile.setDisplayName("Demo Provider");
+            profile.setProviderType("INDIVIDUAL");
+            profile.setHeadline("Trusted local professional in Takoradi");
+            profile.setVerificationStatus("APPROVED");
+            profile.setProfileVisibility("PUBLIC");
+            profile.setIsAvailable(Boolean.TRUE);
+            profile = providerRepository.save(profile);
+        }
+        // services.provider_id references provider_profiles.id, not users.id.
+        addService(profile, "photography-videography", "Event photography coverage", "event-photography-coverage",
                 "Full-day or half-day photo coverage for weddings, birthdays and corporate events in Takoradi and nearby towns.", "1500", false);
-        addService(provider, "cleaning-home-maintenance", "Home deep cleaning", "home-deep-cleaning",
+        addService(profile, "cleaning-home-maintenance", "Home deep cleaning", "home-deep-cleaning",
                 "Deep cleaning for apartments and family homes, including kitchens, bathrooms and post-renovation resets.", "300", true);
-        addService(provider, "plumbing-electrical", "Plumbing repair callout", "plumbing-repair-callout",
+        addService(profile, "plumbing-electrical", "Plumbing repair callout", "plumbing-repair-callout",
                 "Leak repairs, pipe faults and socket/lighting faults diagnosed and fixed at your home.", "250", true);
     }
 
     private void addService(
-            User provider, String categorySlug, String title, String slug, String description, String price, boolean instant) {
+            ProviderProfile provider, String categorySlug, String title, String slug, String description, String price, boolean instant) {
         Integer categoryId;
         try {
             categoryId = jdbcTemplate.queryForObject("SELECT id FROM categories WHERE slug = ?", Integer.class, categorySlug);

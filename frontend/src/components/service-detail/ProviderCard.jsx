@@ -58,7 +58,7 @@ export default function ProviderCard({ listing }) {
               )}
             </div>
             {hasRating && (
-              <span className="sv-provider__rating" aria-label={ratingLabel}>
+              <span className="sv-provider__rating" role="img" aria-label={ratingLabel}>
                 <Star size={14} fill="currentColor" aria-hidden="true" />
                 <span aria-hidden="true">{listing.rating.toFixed(1)}</span>
                 {reviewCount > 0 && (

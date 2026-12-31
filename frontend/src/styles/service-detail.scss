@@ -1317,14 +1317,27 @@
     radial-gradient(45% 60% at 100% 100%, rgba(109, 182, 255, 0.14), transparent 70%);
 }
 
-[data-bs-theme='dark'] .sv-book__secondary:hover {
-  color: var(--ln-sky-soft, #6db6ff);
+[data-bs-theme='dark'] .sv-page .sv-crumbs a.sv-crumbs__back {
+  color: var(--hg-fg-muted);
+
+  &:hover {
+    color: var(--hg-fg);
+  }
 }
 
-// The legacy dark-mode link rule paints every link pale blue. Buttons inside
-// this page must keep their own label colour, and related card titles stay ink.
+// The legacy dark-mode link rule paints every link pale blue. Buttons and
+// navigation links inside this page keep their own colours, and related card
+// titles stay ink.
 [data-bs-theme='dark'] .sv-page a.ln-btn:not(.btn) {
   color: var(--ln-btn-fg);
+}
+
+[data-bs-theme='dark'] .sv-page .sv-book a.sv-book__secondary {
+  color: var(--hg-accent-text);
+
+  &:hover {
+    color: var(--hg-fg);
+  }
 }
 
 [data-bs-theme='dark'] .sv-page .sv-related__card .sv-related__title a {

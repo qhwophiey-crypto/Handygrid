@@ -113,6 +113,7 @@ export default function ReviewsPanel({ providerUserId }) {
                     </div>
                     <span
                       className="sv-review__rating"
+                      role="img"
                       aria-label={`Rated ${review.rating} out of 5`}
                     >
                       <Star size={14} fill="currentColor" aria-hidden="true" />

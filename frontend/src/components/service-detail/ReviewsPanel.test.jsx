@@ -1,7 +1,8 @@
 import { act, render, screen } from '@testing-library/react'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
+import * as reviewsService from '../../services/reviewsService'
 import ReviewsPanel from './ReviewsPanel'
 
 // Seam: the public provider reviews panel reads the existing public reviews
@@ -11,7 +12,10 @@ import ReviewsPanel from './ReviewsPanel'
 const server = setupServer()
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  server.resetHandlers()
+  vi.restoreAllMocks()
+})
 afterAll(() => server.close())
 
 const sampleReviews = [
@@ -51,7 +55,24 @@ function stubReviews({
 
 describe('ReviewsPanel', () => {
   it('renders the provider review summary and visible reviews', async () => {
-    stubReviews()
+    const seen = {}
+    server.use(
+      http.get('/api/v1/providers/:providerId/rating-summary', ({ request, params }) => {
+        seen.summaryProvider = params.providerId
+        seen.summaryUrl = new URL(request.url)
+        return HttpResponse.json({ averageRating: 4.5, totalReviews: 2 })
+      }),
+      http.get('/api/v1/providers/:providerId/reviews', ({ request, params }) => {
+        seen.reviewsProvider = params.providerId
+        seen.reviewsUrl = new URL(request.url)
+        return HttpResponse.json({
+          items: sampleReviews,
+          total: sampleReviews.length,
+          page: 0,
+          pageSize: 6,
+        })
+      }),
+    )
 
     render(<ReviewsPanel providerUserId={7} />)
 
@@ -68,6 +89,9 @@ describe('ReviewsPanel', () => {
     expect(screen.getByText('Clear pricing and arrived on time.')).toBeInTheDocument()
     expect(screen.getByText('4.0')).toBeInTheDocument()
     expect(screen.getByText('Thank you for having us.')).toBeInTheDocument()
+    expect(seen.summaryProvider).toBe('7')
+    expect(seen.reviewsProvider).toBe('7')
+    expect(seen.reviewsUrl.searchParams.get('pageSize')).toBe('6')
   })
 
   it('renders an honest empty state when the provider has no reviews', async () => {
@@ -109,24 +133,67 @@ describe('ReviewsPanel', () => {
   })
 
   it('renders nothing and makes no request without a provider user id', async () => {
-    let requested = false
-    server.use(
-      http.get('/api/v1/providers/:providerId/rating-summary', () => {
-        requested = true
-        return HttpResponse.json({ averageRating: 5, totalReviews: 1 })
-      }),
-      http.get('/api/v1/providers/:providerId/reviews', () => {
-        requested = true
-        return HttpResponse.json({ items: [], total: 0, page: 0, pageSize: 20 })
-      }),
-    )
+    const summarySpy = vi.spyOn(reviewsService, 'fetchRatingSummary')
+    const reviewsSpy = vi.spyOn(reviewsService, 'fetchProviderReviews')
 
     const { container } = render(<ReviewsPanel providerUserId={null} />)
 
     await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 25))
+      await Promise.resolve()
     })
     expect(container).toBeEmptyDOMElement()
-    expect(requested).toBe(false)
+    expect(summarySpy).not.toHaveBeenCalled()
+    expect(reviewsSpy).not.toHaveBeenCalled()
+  })
+
+  it('aborts in-flight review requests when unmounted', () => {
+    let summarySignal
+    let reviewsSignal
+    vi.spyOn(reviewsService, 'fetchRatingSummary').mockImplementation((id, options = {}) => {
+      summarySignal = options.signal
+      return new Promise(() => {})
+    })
+    vi.spyOn(reviewsService, 'fetchProviderReviews').mockImplementation((id, options = {}) => {
+      reviewsSignal = options.signal
+      return new Promise(() => {})
+    })
+
+    const { unmount } = render(<ReviewsPanel providerUserId={7} />)
+
+    expect(summarySignal).toBeDefined()
+    expect(reviewsSignal).toBeDefined()
+    expect(summarySignal.aborted).toBe(false)
+    expect(reviewsSignal.aborted).toBe(false)
+
+    unmount()
+
+    expect(summarySignal.aborted).toBe(true)
+    expect(reviewsSignal.aborted).toBe(true)
+  })
+
+  it('aborts the previous request when the provider changes', () => {
+    const signals = []
+    vi.spyOn(reviewsService, 'fetchRatingSummary').mockImplementation((id, options = {}) => {
+      signals.push(options.signal)
+      return new Promise(() => {})
+    })
+    vi.spyOn(reviewsService, 'fetchProviderReviews').mockImplementation((id, options = {}) => {
+      signals.push(options.signal)
+      return new Promise(() => {})
+    })
+
+    const { rerender, unmount } = render(<ReviewsPanel providerUserId={7} />)
+    expect(signals).toHaveLength(2)
+    expect(signals[0].aborted).toBe(false)
+
+    rerender(<ReviewsPanel providerUserId={8} />)
+    expect(signals[0].aborted).toBe(true)
+    expect(signals[1].aborted).toBe(true)
+    expect(signals).toHaveLength(4)
+    expect(signals[2].aborted).toBe(false)
+
+    unmount()
+    expect(signals[2].aborted).toBe(true)
+    expect(signals[3].aborted).toBe(true)
   })
 })

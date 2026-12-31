@@ -209,6 +209,7 @@ export default function PublicServicePage() {
           {hasRating && (
             <span
               className="sv-hero__rating"
+              role="img"
               aria-label={`Rated ${listing.rating.toFixed(1)} out of 5${
                 reviewCount > 0 ? ` from ${reviewCount} review${reviewCount === 1 ? '' : 's'}` : ''
               }`}

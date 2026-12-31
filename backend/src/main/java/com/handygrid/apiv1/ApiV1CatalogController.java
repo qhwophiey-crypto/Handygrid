@@ -152,9 +152,7 @@ public class ApiV1CatalogController {
         // profile first, then its owning user for name/locality.
         ProviderProfile profile = s.getProviderId() == null ? null
                 : providerRepository.findById(s.getProviderId()).orElse(null);
-        Integer providerUserId = profile == null || profile.getUserId() == null
-                ? s.getProviderId()
-                : profile.getUserId();
+        Integer providerUserId = profile == null ? null : profile.getUserId();
         User provider = null;
         if (providerUserId != null) {
             Optional<User> found = providers.computeIfAbsent(providerUserId, id -> {
@@ -198,7 +196,7 @@ public class ApiV1CatalogController {
         out.put("categorySlug", category == null ? "" : category.slug());
         out.put("title", s.getTitle());
         out.put("providerName", providerName);
-        out.put("providerUserId", profile == null ? null : profile.getUserId());
+        out.put("providerUserId", providerUserId);
         out.put("providerType", providerType);
         out.put("providerHeadline", profile == null ? null : profile.getHeadline());
         out.put("providerBiography", profile == null ? null : profile.getBiography());
