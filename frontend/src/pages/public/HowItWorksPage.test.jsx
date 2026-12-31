@@ -1,8 +1,32 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import HowItWorksPage from './HowItWorksPage'
+
+const originalScrollIntoView = Element.prototype.scrollIntoView
+const originalMatchMedia = window.matchMedia
+const originalPushState = window.history.pushState
+
+afterEach(() => {
+  if (originalScrollIntoView === undefined) delete Element.prototype.scrollIntoView
+  else Element.prototype.scrollIntoView = originalScrollIntoView
+  window.matchMedia = originalMatchMedia
+  window.history.pushState = originalPushState
+})
+
+function stubAnchorEnvironment({ reduced = false } = {}) {
+  const scrollSpy = vi.fn()
+  Element.prototype.scrollIntoView = scrollSpy
+  window.matchMedia = vi.fn().mockImplementation(() => ({
+    matches: reduced,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }))
+  const pushState = vi.fn()
+  window.history.pushState = pushState
+  return { scrollSpy, pushState }
+}
 
 const FAQ_QUESTIONS = [
   'How are professionals verified in Takoradi?',
@@ -33,6 +57,30 @@ describe('HowItWorksPage', () => {
     expect(screen.getByText('Escrow-protected payments')).toBeInTheDocument()
     expect(screen.getByText('Verified local providers')).toBeInTheDocument()
     expect(screen.getByText('In-app chat and tracking')).toBeInTheDocument()
+  })
+
+  it('moves focus and smooth-scrolls to escrow when the hero anchor is used', async () => {
+    const user = userEvent.setup()
+    const { scrollSpy, pushState } = stubAnchorEnvironment({ reduced: false })
+    renderPage()
+
+    await user.click(screen.getByRole('link', { name: 'How escrow works' }))
+
+    const escrow = document.getElementById('escrow')
+    expect(escrow).toHaveAttribute('tabindex', '-1')
+    expect(escrow).toHaveFocus()
+    expect(pushState).toHaveBeenCalledWith(null, '', '#escrow')
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+  })
+
+  it('uses instant scrolling for the escrow anchor when reduced motion is requested', async () => {
+    const user = userEvent.setup()
+    const { scrollSpy } = stubAnchorEnvironment({ reduced: true })
+    renderPage()
+
+    await user.click(screen.getByRole('link', { name: 'How escrow works' }))
+
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
   })
 
   it('renders the four-step journey section', () => {

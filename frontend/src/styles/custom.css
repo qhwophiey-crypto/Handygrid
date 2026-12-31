@@ -21,6 +21,13 @@
   --bs-body-font-family: "Inter", "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
 }
 
+/* Route changes reset scroll through React Router's ScrollRestoration. Keep
+   those resets instant instead of inheriting Bootstrap's global smooth
+   scrolling; surfaces that want smooth movement opt in explicitly. */
+:root {
+  scroll-behavior: auto;
+}
+
 /* Dark theme flips the card-level navy/brand helpers that sit above the
    token layers (headings, soft tints, section backgrounds) to the deep
    royal navy surfaces from tokens.scss. */

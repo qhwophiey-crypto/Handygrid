@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import usePageMeta from '../../hooks/usePageMeta'
+import { useReducedMotion } from '../../hooks/useMotion'
 import Reveal from '../../components/landing/Reveal'
 import FaqAccordion from '../../components/how-it-works/FaqAccordion'
 import JourneyPath from '../../components/how-it-works/JourneyPath'
@@ -105,11 +106,35 @@ const FAQS = [
 ]
 
 export default function HowItWorksPage() {
+  const reducedMotion = useReducedMotion()
+
   usePageMeta({
     title: 'How HANDY GRID Works in Takoradi',
     description:
       'Learn how to find verified local professionals, compare profiles, and book securely with Mobile Money escrow on HANDY GRID.',
   })
+
+  const handleEscrowClick = (event) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    const target = document.getElementById('escrow')
+    if (!target) return
+    event.preventDefault()
+    window.history.pushState(null, '', '#escrow')
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({
+      behavior: reducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    })
+  }
 
   return (
     <main id="main" className="hiw-page">
@@ -129,7 +154,7 @@ export default function HowItWorksPage() {
                 <span>Find a service</span>
                 <ArrowRight size={16} className="ln-btn__arrow" aria-hidden="true" />
               </Link>
-              <a href="#escrow" className="ln-btn ln-btn--ghost">
+              <a href="#escrow" className="ln-btn ln-btn--ghost" onClick={handleEscrowClick}>
                 How escrow works
               </a>
             </div>
@@ -166,11 +191,20 @@ export default function HowItWorksPage() {
             </div>
           </div>
         </div>
+        <div className="hiw-scroll-cue" aria-hidden="true">
+          <span>Scroll</span>
+          <i />
+        </div>
       </section>
 
       <JourneyPath />
 
-      <section id="escrow" className="hiw-section hiw-escrow" aria-labelledby="hiw-escrow-title">
+      <section
+        id="escrow"
+        className="hiw-section hiw-escrow"
+        aria-labelledby="hiw-escrow-title"
+        tabIndex={-1}
+      >
         <div className="ln-wrap">
           <Reveal className="hiw-escrow__panel">
             <div className="hiw-escrow__head">

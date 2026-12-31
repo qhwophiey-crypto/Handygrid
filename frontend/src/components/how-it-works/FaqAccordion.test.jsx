@@ -41,13 +41,15 @@ describe('FaqAccordion', () => {
     expect(screen.queryByRole('region', { name: ITEMS[0].question })).not.toBeInTheDocument()
   })
 
-  it('links each trigger to its own panel id', () => {
+  it('links each trigger and panel with matching ids', () => {
     render(<FaqAccordion items={ITEMS} />)
 
-    const trigger = screen.getByRole('button', { name: ITEMS[0].question })
-    expect(screen.getByRole('region', { name: ITEMS[0].question })).toHaveAttribute(
-      'id',
-      trigger.getAttribute('aria-controls'),
-    )
+    ITEMS.forEach((item) => {
+      const trigger = screen.getByRole('button', { name: item.question })
+      expect(trigger.id).toBeTruthy()
+      const panel = document.getElementById(trigger.getAttribute('aria-controls'))
+      expect(panel).not.toBeNull()
+      expect(panel).toHaveAttribute('aria-labelledby', trigger.id)
+    })
   })
 })

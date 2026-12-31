@@ -9,10 +9,6 @@
   padding: 0 !important;
 }
 
-html:has(.hiw-page) {
-  scroll-behavior: smooth;
-}
-
 .hiw-page {
   --hiw-section-y: clamp(3.5rem, 8vw, 6.5rem);
   position: relative;
@@ -260,6 +256,60 @@ html:has(.hiw-page) {
   }
 }
 
+.hiw-scroll-cue {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--hg-fg-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  pointer-events: none;
+
+  i {
+    position: relative;
+    display: block;
+    width: 1px;
+    height: 2.4rem;
+    overflow: hidden;
+    background: linear-gradient(var(--ln-sky, #2e8fff), transparent);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--hg-fg);
+      transform: translateY(-100%);
+    }
+  }
+}
+
+[data-bs-theme='dark'] .hiw-scroll-cue i {
+  background: linear-gradient(var(--ln-sky-soft, #6db6ff), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hiw-scroll-cue i::after {
+    animation: hiw-cue 2.1s ease-in-out infinite;
+  }
+}
+
+@keyframes hiw-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  55%,
+  100% {
+    transform: translateY(100%);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Journey
 // ---------------------------------------------------------------------------
@@ -305,6 +355,11 @@ html:has(.hiw-page) {
       transition: width 0.15s linear;
     }
   }
+}
+
+.hiw-path-wrap {
+  position: relative;
+  min-width: 0;
 }
 
 .hiw-path {
@@ -911,7 +966,7 @@ html:has(.hiw-page) {
 
 .hiw-cta .ln-btn--ghost {
   --ln-btn-fg: #eaf1ff;
-  border-color: rgba(109, 182, 255, 0.45);
+  border-color: var(--ln-sky-soft, #6db6ff);
 
   &:hover {
     --ln-btn-bg: rgba(255, 255, 255, 0.1);
@@ -1033,12 +1088,20 @@ html:has(.hiw-page) {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .hiw-hero__art {
+  .hiw-hero__art,
+  .hiw-scroll-cue {
     display: none;
   }
 
   .hiw-escrow__flow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 981px) and (max-height: 640px) {
+  .hiw-journey__sticky,
+  .hiw-faq__intro {
+    position: static;
   }
 }
 
@@ -1111,16 +1174,16 @@ html:has(.hiw-page) {
 // Reduced motion: no float, accordion animation, or decorative hover travel.
 // ---------------------------------------------------------------------------
 @media (prefers-reduced-motion: reduce) {
-  html:has(.hiw-page) {
-    scroll-behavior: auto;
-  }
-
   .hiw-page *,
   .hiw-page *::before,
   .hiw-page *::after {
     animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .hiw-scroll-cue {
+    display: none;
   }
 
   .hiw-hero__float,

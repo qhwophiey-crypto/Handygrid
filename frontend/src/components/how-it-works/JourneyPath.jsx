@@ -84,35 +84,37 @@ export default function JourneyPath() {
             </Reveal>
           </div>
 
-          <ol className="hiw-path" style={{ '--hiw-p': p }}>
+          <div className="hiw-path-wrap">
             <div className="hiw-path__rail" aria-hidden="true">
               <i />
               <b />
             </div>
-            {JOURNEY_STEPS.map((step, index) => {
-              const state = index < done ? 'is-done' : index === active ? 'is-active' : ''
-              const Icon = step.Icon
-              return (
-                <li key={step.title} className={`hiw-step${state ? ` ${state}` : ''}`}>
-                  <span className="hiw-step__node" aria-hidden="true">
-                    <span className="hiw-step__num">{index + 1}</span>
-                    <CheckIcon size={16} className="hiw-step__check" />
-                  </span>
-                  <Reveal delay={index * 90}>
-                    <div className="hiw-step__card">
-                      <span className="hiw-step__eyebrow">Step {step.number}</span>
-                      <h3>{step.title}</h3>
-                      <p>{step.description}</p>
-                      <span className="hiw-step__meta">
-                        <Icon size={14} aria-hidden="true" />
-                        {step.meta}
-                      </span>
-                    </div>
-                  </Reveal>
-                </li>
-              )
-            })}
-          </ol>
+            <ol className="hiw-path">
+              {JOURNEY_STEPS.map((step, index) => {
+                const state = index < done ? 'is-done' : index === active ? 'is-active' : ''
+                const Icon = step.Icon
+                return (
+                  <li key={step.title} className={`hiw-step${state ? ` ${state}` : ''}`}>
+                    <span className="hiw-step__node" aria-hidden="true">
+                      <span className="hiw-step__num">{index + 1}</span>
+                      <CheckIcon size={16} className="hiw-step__check" />
+                    </span>
+                    <Reveal delay={index * 90}>
+                      <div className="hiw-step__card">
+                        <span className="hiw-step__eyebrow">Step {step.number}</span>
+                        <h3>{step.title}</h3>
+                        <p>{step.description}</p>
+                        <span className="hiw-step__meta">
+                          <Icon size={14} aria-hidden="true" />
+                          {step.meta}
+                        </span>
+                      </div>
+                    </Reveal>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
         </div>
       </div>
     </section>
