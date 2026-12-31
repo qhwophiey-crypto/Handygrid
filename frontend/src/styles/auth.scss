@@ -1,0 +1,759 @@
+// v7 auth shell: split panel beside a calm form column (navy + sky on white;
+// navy + sky on near-black). Scoped to .hg-auth-shell so the portal shells,
+// which reuse some of the same field classes, are untouched.
+
+// ---------------------------------------------------------------------------
+// Shell grid
+// ---------------------------------------------------------------------------
+.au-shell {
+  min-height: 100vh;
+  min-height: 100dvh; // keeps the columns honest under mobile browser chrome
+  display: grid;
+  grid-template-columns: minmax(0, 46%) minmax(0, 54%);
+  background: var(--hg-bg);
+  color: var(--hg-fg);
+}
+
+.au-panel {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: clip;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(1.5rem, 3vw, 2.75rem);
+  color: #eaf1ff;
+  background: #05070c;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    background: linear-gradient(170deg, #0a1f49 0%, #071633 50%, #05070c 100%);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(120% 90% at 20% 10%, transparent 50%, rgba(5, 7, 12, 0.6) 100%);
+  }
+}
+
+.au-panel__top,
+.au-panel__bottom {
+  position: relative;
+  z-index: 1;
+}
+
+.au-panel__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: #fff;
+  text-decoration: none;
+  font-family: var(--hg-font-display);
+  font-weight: 600;
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+}
+
+.au-panel__title {
+  font-family: var(--hg-font-display);
+  font-weight: 520;
+  font-variation-settings: 'opsz' 144, 'SOFT' 50;
+  font-size: clamp(2.4rem, 1.2rem + 2.8vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  margin: clamp(1.5rem, 4vh, 3rem) 0 0;
+  color: #fff;
+  max-width: 12ch;
+
+  em {
+    font-style: italic;
+    font-weight: 420;
+    color: #8cc4ff;
+  }
+}
+
+.au-panel__lede {
+  margin: 1.1rem 0 0;
+  color: #b9c7e6;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  max-width: 30rem;
+}
+
+.au-panel__media {
+  position: relative;
+  margin-top: clamp(1.25rem, 4vh, 2.5rem);
+  height: clamp(11rem, 30vh, 19rem);
+  perspective: 900px;
+}
+
+.au-panel__photo {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.5rem;
+  overflow: hidden;
+  border: 1px solid rgba(109, 182, 255, 0.22);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  transition: transform 0.5s var(--hg-ease-out);
+  transform: rotateX(var(--au-rx, 0deg)) rotateY(var(--au-ry, 0deg));
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 55%, rgba(5, 7, 12, 0.65) 100%);
+  }
+}
+
+.au-panel__chip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.9rem;
+  background: rgba(18, 27, 51, 0.8);
+  border: 1px solid rgba(109, 182, 255, 0.26);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #eaf1ff;
+  font-size: 0.8rem;
+  line-height: 1.25;
+
+  strong {
+    display: block;
+    font-size: 0.86rem;
+  }
+  span {
+    color: #93a4c9;
+  }
+
+  &--a {
+    left: 1rem;
+    bottom: 1rem;
+  }
+  &--b {
+    right: 1rem;
+    top: 1rem;
+  }
+}
+
+.au-panel__points {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  color: #b9c7e6;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  svg {
+    color: #8cc4ff;
+    flex: none;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Palette
+// The legacy shell pinned an older royal-blue scale (--hg-primary: #1e40af)
+// on .hg-auth-shell. v7 drops that pin so the forms inherit the system
+// tokens again: navy on white, sky on near-black.
+// ---------------------------------------------------------------------------
+.hg-auth-shell.au-shell {
+  --hg-brand: unset;
+  --hg-brand-hover: unset;
+  --hg-primary: unset;
+  --hg-primary-fg: unset;
+  --hg-iris-100: unset;
+  --hg-iris-400: unset;
+  --hg-iris-500: unset;
+  --hg-iris-600: unset;
+  --hg-brand-soft: unset;
+  --hg-border-blue: unset;
+  --hg-primary-tint: unset;
+  --hg-primary-tint-fg: unset;
+  --bs-link-color: unset;
+  --bs-link-color-rgb: unset;
+  --bs-link-hover-color: unset;
+  --bs-link-hover-color-rgb: unset;
+}
+
+// Same for the submit button's Bootstrap variables.
+.hg-auth-shell.au-shell .btn-primary,
+[data-bs-theme='dark'] .hg-auth-shell.au-shell .btn-primary {
+  --bs-btn-bg: var(--hg-primary);
+  --bs-btn-border-color: var(--hg-primary);
+  --bs-btn-hover-bg: var(--hg-primary-hover);
+  --bs-btn-hover-border-color: var(--hg-primary-hover);
+  --bs-btn-active-bg: var(--hg-primary-active);
+  --bs-btn-active-border-color: var(--hg-primary-active);
+  --bs-btn-color: var(--hg-primary-fg);
+  --bs-btn-hover-color: var(--hg-primary-fg);
+  --bs-btn-active-color: var(--hg-primary-fg);
+  --bs-btn-disabled-bg: var(--hg-primary);
+  --bs-btn-disabled-border-color: var(--hg-primary);
+  --bs-btn-disabled-color: var(--hg-primary-fg);
+}
+
+// Compact band inside the top bar. Phones only: the full panel hides below
+// 992px and this carries the brand instead.
+.au-band {
+  display: none;
+}
+
+// ---------------------------------------------------------------------------
+// Form column
+// ---------------------------------------------------------------------------
+.au-main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.au-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem clamp(1.25rem, 4vw, 2.75rem);
+  border-bottom: 1px solid var(--hg-border);
+}
+
+.au-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--hg-fg);
+  text-decoration: none;
+  font-family: var(--hg-font-display);
+  font-weight: 600;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.au-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.au-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--hg-border);
+  color: var(--hg-fg);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color var(--hg-motion-fast) var(--hg-ease-out),
+    border-color var(--hg-motion-fast) var(--hg-ease-out),
+    transform var(--hg-motion-fast) var(--hg-ease-out);
+
+  &:hover {
+    background: var(--hg-bg-muted);
+    border-color: var(--hg-border-strong);
+    transform: translateY(-1px);
+  }
+  &:focus-visible {
+    outline: var(--hg-focus-ring-width) solid var(--hg-ring);
+    outline-offset: var(--hg-focus-ring-offset);
+  }
+}
+
+.au-form-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1.25rem, 4vw, 2.75rem);
+}
+
+.au-form-inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.au-foot {
+  padding: 1rem clamp(1.25rem, 4vw, 2.75rem);
+  border-top: 1px solid var(--hg-border);
+  color: var(--hg-fg-muted);
+  font-size: 0.85rem;
+}
+
+// The page card loses its box: the column is the surface.
+.hg-auth-shell .hg-login-card {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hg-auth-shell .hg-login-card {
+    animation: au-card-in 0.7s var(--hg-ease-out) both;
+  }
+}
+
+@keyframes au-card-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Headings inside the forms use the editorial display face.
+.hg-auth-shell .hg-login-card h1 {
+  font-family: var(--hg-font-display) !important;
+  font-weight: 560 !important;
+  font-variation-settings: 'opsz' 72, 'SOFT' 40;
+  letter-spacing: -0.02em !important;
+  line-height: 1.1;
+}
+
+// ---------------------------------------------------------------------------
+// Fields, buttons, links
+// ---------------------------------------------------------------------------
+.hg-auth-shell {
+  --hg-field-radius: 0.9rem;
+  --hg-field-padding-y: 0.85rem;
+  --hg-field-padding-x: 1rem;
+  --hg-field-border: var(--hg-line-300);
+  --hg-field-label-size: 0.82rem;
+
+  .hg-field .form-control {
+    transition: border-color var(--hg-motion-fast) var(--hg-ease-out),
+      box-shadow var(--hg-motion-fast) var(--hg-ease-out),
+      background-color var(--hg-motion-fast) var(--hg-ease-out);
+
+    &:hover:not(:focus) {
+      border-color: var(--hg-border-strong);
+    }
+    &:focus {
+      border-color: var(--ln-sky, #2e8fff);
+      box-shadow: 0 0 0 4px rgba(46, 143, 255, 0.16);
+    }
+  }
+
+  .hg-field .form-floating > label {
+    color: var(--hg-fg-muted);
+  }
+
+  .btn-primary {
+    border-radius: 999px;
+    padding-inline: 1.4rem;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(46, 143, 255, 0.22);
+    transition: transform var(--hg-motion-fast) var(--hg-ease-out),
+      box-shadow var(--hg-motion-fast) var(--hg-ease-out),
+      background-color var(--hg-motion-fast) var(--hg-ease-out);
+
+    &:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(46, 143, 255, 0.3);
+    }
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+  }
+
+  .hg-auth-submit .btn-primary,
+  .hg-form-stack > .btn-primary {
+    width: 100%;
+    min-height: 3rem;
+  }
+
+  // Provider sign-up submits with .btn-accent beside an optional Back button:
+  // the same pill as every other auth submit, filling the rest of the row.
+  .hg-login-card .btn-accent {
+    flex: 1 1 auto;
+    min-height: 3rem;
+    padding-inline: 1.4rem;
+    border-color: transparent;
+    border-radius: 999px;
+    background: var(--hg-primary);
+    color: var(--hg-primary-fg);
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(46, 143, 255, 0.22);
+    transition: transform var(--hg-motion-fast) var(--hg-ease-out),
+      background-color var(--hg-motion-fast) var(--hg-ease-out),
+      box-shadow var(--hg-motion-fast) var(--hg-ease-out);
+
+    &:hover:not(:disabled),
+    &:focus:not(:disabled) {
+      background: var(--hg-primary-hover);
+      color: var(--hg-primary-fg);
+      filter: none;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(46, 143, 255, 0.3);
+    }
+    &:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+    &:disabled {
+      background: var(--hg-primary);
+      color: var(--hg-primary-fg);
+    }
+  }
+
+  .btn-outline-secondary,
+  .btn-outline-primary {
+    border-radius: 999px;
+  }
+
+  // Text links in the forms: accent ink (6.9:1 on white), navy on hover.
+  .hg-login-card a:not(.btn) {
+    font-weight: 600;
+    color: var(--hg-accent-text);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: color var(--hg-motion-fast) var(--hg-ease-out);
+
+    &:hover {
+      color: var(--hg-primary);
+    }
+  }
+
+  // Segmented control (Sign in | Create account, Customer | Provider).
+  [role='tablist'],
+  [role='radiogroup'] {
+    border-radius: 999px !important;
+    padding: 0.25rem !important;
+    box-shadow: inset 0 1px 2px rgba(10, 27, 61, 0.05);
+  }
+
+  .hg-consent,
+  .hg-choice {
+    border-radius: 0.9rem;
+    transition: border-color var(--hg-motion-fast) var(--hg-ease-out),
+      background-color var(--hg-motion-fast) var(--hg-ease-out),
+      transform var(--hg-motion-fast) var(--hg-ease-out);
+
+    &:hover {
+      border-color: var(--hg-border-strong);
+    }
+  }
+
+  .hg-choice-selected {
+    box-shadow: 0 0 0 3px rgba(46, 143, 255, 0.18);
+  }
+
+  .hg-otp-single {
+    border-radius: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    transition: border-color var(--hg-motion-fast) var(--hg-ease-out),
+      box-shadow var(--hg-motion-fast) var(--hg-ease-out),
+      transform var(--hg-motion-fast) var(--hg-ease-spring);
+
+    &:focus {
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 4px rgba(46, 143, 255, 0.16);
+    }
+  }
+
+  .hg-password-toggle {
+    border-start-end-radius: var(--hg-field-radius);
+    border-end-end-radius: var(--hg-field-radius);
+  }
+}
+
+[data-bs-theme='dark'] .hg-auth-shell {
+  --hg-field-border: #1e2a4a;
+}
+
+// ---------------------------------------------------------------------------
+// Journey (Account → Verify → Ready) and step progress: dots and a line
+// ---------------------------------------------------------------------------
+.au-journey {
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto 1.75rem;
+}
+
+.au-journey__track {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  position: relative;
+}
+
+.au-journey__line {
+  position: absolute;
+  left: calc(100% / 6);
+  right: calc(100% / 6);
+  top: 1.1rem;
+  height: 2px;
+  background: var(--hg-border);
+  border-radius: 999px;
+  overflow: hidden;
+
+  b {
+    display: block;
+    height: 100%;
+    width: calc((var(--au-stage, 1) - 1) / 2 * 100%);
+    background: linear-gradient(90deg, #0e2a5c, #2e8fff);
+    border-radius: inherit;
+    transition: width 0.6s var(--hg-ease-out);
+  }
+}
+
+[data-bs-theme='dark'] .au-journey__line b {
+  background: linear-gradient(90deg, #4ba3ff, #6db6ff);
+}
+
+.au-journey__step {
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+
+  span {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--hg-fg-muted);
+  }
+  &.is-current span {
+    color: var(--hg-fg);
+  }
+  &.is-done span {
+    color: var(--hg-accent-text);
+  }
+}
+
+.au-dot {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--hg-surface-raised);
+  border: 2px solid var(--hg-border-strong);
+  color: var(--hg-fg-muted);
+  font-weight: 700;
+  font-size: 0.85rem;
+  transition: transform 0.45s var(--hg-ease-spring),
+    background-color 0.3s var(--hg-ease-out),
+    color 0.3s var(--hg-ease-out),
+    border-color 0.3s var(--hg-ease-out),
+    box-shadow 0.3s var(--hg-ease-out);
+
+  .au-dot__check {
+    display: none;
+  }
+}
+
+.au-journey__step.is-current .au-dot {
+  border-color: var(--ln-sky, #2e8fff);
+  color: var(--hg-fg);
+  transform: scale(1.1);
+  box-shadow: 0 0 0 5px rgba(46, 143, 255, 0.18);
+}
+
+.au-journey__step.is-done .au-dot {
+  background: linear-gradient(145deg, #2e8fff, #0e2a5c);
+  border-color: transparent;
+  color: #fff;
+  transform: scale(1.05);
+
+  .au-dot__num {
+    display: none;
+  }
+  .au-dot__check {
+    display: block;
+    animation: au-pop 0.45s var(--hg-ease-spring) both;
+  }
+}
+
+[data-bs-theme='dark'] .au-journey__step.is-done .au-dot {
+  background: linear-gradient(145deg, #6db6ff, #2f6fe0);
+  color: #04101f;
+}
+
+@keyframes au-pop {
+  0% { transform: scale(0); }
+  70% { transform: scale(1.25); }
+  100% { transform: scale(1); }
+}
+
+// Inner wizard progress (provider sign-up: Step n of N) drawn as dots too.
+.au-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.au-steps__dot {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--hg-surface-raised);
+  border: 2px solid var(--hg-border);
+  color: var(--hg-fg-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  transition: transform 0.4s var(--hg-ease-spring),
+    background-color 0.3s var(--hg-ease-out),
+    border-color 0.3s var(--hg-ease-out),
+    color 0.3s var(--hg-ease-out);
+
+  svg {
+    display: none;
+  }
+  &.is-done {
+    background: var(--hg-primary);
+    border-color: var(--hg-primary);
+    color: var(--hg-primary-fg);
+
+    span {
+      display: none;
+    }
+    svg {
+      display: block;
+    }
+  }
+  &.is-current {
+    border-color: var(--ln-sky, #2e8fff);
+    color: var(--hg-fg);
+    transform: scale(1.1);
+  }
+}
+
+.au-steps__bar {
+  flex: 1;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--hg-border);
+  overflow: hidden;
+
+  b {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--hg-primary);
+    border-radius: inherit;
+    transition: width 0.5s var(--hg-ease-out);
+
+    &.is-done {
+      width: 100%;
+    }
+  }
+}
+
+[data-bs-theme='dark'] .au-steps__dot.is-done {
+  background: var(--ln-sky, #2e8fff);
+  border-color: var(--ln-sky, #2e8fff);
+  color: #04101f;
+}
+
+// ---------------------------------------------------------------------------
+// Responsive: the panel becomes a compact band
+// ---------------------------------------------------------------------------
+@media (max-width: 991.98px) {
+  .au-shell {
+    grid-template-columns: 1fr;
+  }
+  .au-panel {
+    display: none;
+  }
+
+  // The top bar becomes two full-bleed rows: the navy band, then
+  // "Back to home" and the theme toggle.
+  .au-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+    border-bottom: 0;
+  }
+  .au-band {
+    display: grid;
+    gap: 0.3rem;
+    padding: 1rem clamp(1.25rem, 4vw, 2.75rem) 1.15rem;
+    color: #eaf1ff;
+    background: linear-gradient(150deg, #0a1f49 0%, #071633 100%);
+  }
+  .au-band__brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--hg-font-display);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .au-band p {
+    margin: 0;
+    color: #b9c7e6;
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+  // (0,2,0) outranks app.scss's `header a[href="/"]` touch-target rule.
+  .au-topbar .au-brand {
+    display: none;
+  }
+  .au-topbar .au-actions {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    padding: 0.6rem clamp(1.25rem, 4vw, 2.75rem) 0.25rem;
+  }
+  .au-main {
+    min-height: 0;
+  }
+  .au-form-wrap {
+    justify-content: flex-start;
+    padding-top: 1.25rem;
+  }
+  .au-foot {
+    border-top: 1px solid var(--hg-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .au-shell *,
+  .au-shell *::before,
+  .au-shell *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

@@ -1,121 +1,206 @@
-import { Suspense } from 'react'
-import { Outlet } from 'react-router'
-import { useRef } from 'react'
+import { Suspense, useRef } from 'react'
+import { Link, Outlet, useLocation } from 'react-router'
+import { ShieldCheck, Star } from '../components/common/LucideIcons.jsx'
+import Icon from '../components/common/Icon'
+import Check from '../components/landing/CheckIcon.jsx'
 import { brand } from '../app/brand'
 import BrandMark from '../components/BrandMark'
 import ThemeToggle from '../components/ThemeToggle'
+import { assetUrl } from '../utils/assetUrl.js'
 
 /**
- * Split-screen auth composition (ui-spec §1: the memorable detail): a branded
- * CSS-3D grid panel with layered depth and a subtle pointer parallax beside a
- * calm form panel. The panel collapses away below 992 px (mobile-first: the
- * form is the whole screen). One authored moment per surface — the panel is
- * it for the auth screens; reduced motion gets a still grid (global media
- * block). No WebGL anywhere.
+ * v7 auth shell: a navy brand panel (photo, promise, trust points) beside a
+ * calm form column. Below 992px the panel gives way to a compact band and
+ * the form fills the screen. The journey (Account → Verify → Ready) is drawn
+ * above the form on the sign-up and verification routes, driven by the
+ * pathname so the page components stay untouched.
  */
+
+const JOURNEY = [
+  { label: 'Account', paths: ['/auth/register'] },
+  { label: 'Verify', paths: ['/auth/verify'] },
+  { label: 'Ready', paths: ['/auth/status'] },
+]
+
+function journeyStage(pathname) {
+  if (pathname.startsWith('/auth/status')) return 3
+  if (pathname.startsWith('/auth/verify')) return 2
+  if (pathname.startsWith('/auth/register')) return 1
+  return 0
+}
+
 export default function AuthLayout() {
   const panelRef = useRef(null)
+  const { pathname } = useLocation()
+  const stage = journeyStage(pathname)
 
-  /** @param {React.PointerEvent<HTMLDivElement>} event */
+  /** Pointer tilt on the panel photo (skipped under reduced motion). */
   function handlePointerMove(event) {
-    const panel = panelRef.current
-    if (!panel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return
-    }
-    const bounds = panel.getBoundingClientRect()
+    const node = panelRef.current
+    if (!node || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const bounds = node.getBoundingClientRect()
     const x = (event.clientX - bounds.left) / bounds.width - 0.5
     const y = (event.clientY - bounds.top) / bounds.height - 0.5
-    panel.style.setProperty('--hg-parallax-x', `${(-x * 6).toFixed(2)}px`)
-    panel.style.setProperty('--hg-parallax-y', `${(-y * 6).toFixed(2)}px`)
+    node.style.setProperty('--au-ry', `${(x * 6).toFixed(2)}deg`)
+    node.style.setProperty('--au-rx', `${(-y * 6).toFixed(2)}deg`)
+  }
+
+  function handlePointerLeave() {
+    const node = panelRef.current
+    if (!node) return
+    node.style.setProperty('--au-ry', '0deg')
+    node.style.setProperty('--au-rx', '0deg')
   }
 
   return (
-    <div className="hg-auth-shell d-flex flex-column min-vh-100">
+    <div className="hg-auth-shell au-shell">
       <a className="hg-skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="border-bottom">
-        <div className="container d-flex align-items-center justify-content-between py-3">
-          <a
-            className="d-inline-flex align-items-center gap-2 text-decoration-none"
-            href="/"
-          >
+
+      <aside className="au-panel" aria-hidden="true">
+        <div className="ln-aurora">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="ln-grid-overlay" />
+
+        <div className="au-panel__top">
+          <span className="au-panel__brand">
             <BrandMark size={30} />
-            <span
-              className="fw-semibold"
-              style={{
-                fontFamily: 'var(--hg-font-display)',
-                fontSize: 'var(--hg-text-lg)',
-                letterSpacing: 'var(--hg-tracking-tight)',
-                color: 'var(--hg-fg)',
-              }}
-            >
+            {brand.name}
+          </span>
+          <h2 className="au-panel__title">
+            Trusted hands, <em>near</em> you.
+          </h2>
+          <p className="au-panel__lede">
+            {brand.description} Compare reviews, chat with your provider and pay only when the job
+            is done.
+          </p>
+
+          <div className="au-panel__media" onPointerMove={handlePointerMove} onPointerLeave={handlePointerLeave}>
+            <div ref={panelRef} className="au-panel__photo">
+              <img
+                src={assetUrl('images/hero_real_human_takoradi_1794929542762.jpg')}
+                alt=""
+                width="1200"
+                height="896"
+                loading="eager"
+                decoding="async"
+              />
+            </div>
+            <div className="au-panel__chip au-panel__chip--a">
+              <ShieldCheck size={18} aria-hidden="true" />
+              <div>
+                <strong>Escrow-secured</strong>
+                <span>funds released on approval</span>
+              </div>
+            </div>
+            <div className="au-panel__chip au-panel__chip--b">
+              <Star size={18} fill="currentColor" aria-hidden="true" />
+              <div>
+                <strong>Real job reviews</strong>
+                <span>from customers near you</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <ul className="au-panel__bottom au-panel__points">
+          <li>
+            <Check size={16} aria-hidden="true" />
+            Identity-checked providers
+          </li>
+          <li>
+            <Check size={16} aria-hidden="true" />
+            On-time arrivals with live tracking
+          </li>
+          <li>
+            <Check size={16} aria-hidden="true" />
+            In-app messaging, card and Mobile Money
+          </li>
+        </ul>
+      </aside>
+
+      <div className="au-main">
+        <header className="au-topbar">
+          {/* Phones only: the side panel collapses into this band. */}
+          <div className="au-band">
+            <span className="au-band__brand">
+              <BrandMark size={22} />
               {brand.name}
             </span>
-          </a>
-          <ThemeToggle />
-        </div>
-      </header>
-      <main id="main" tabIndex={-1} className="flex-grow-1 d-flex">
-        <div className="container-xxl d-flex w-100 align-items-center py-4 py-lg-5">
-          <section
-            ref={panelRef}
-            className="hg-grid-panel d-none d-lg-flex"
-            onPointerMove={handlePointerMove}
-            aria-hidden="true"
-          >
-            <div className="hg-grid-layer hg-grid-back" />
-            <div className="hg-grid-layer hg-grid-mid" />
-            <div className="hg-grid-layer hg-grid-front" />
-            <div className="hg-grid-panel-brand">
-              <BrandMark size={52} />
-              <p
-                className="mt-3 mb-0"
-                style={{
-                  fontFamily: 'var(--hg-font-display)',
-                  fontSize: 'var(--hg-text-xl)',
-                  letterSpacing: 'var(--hg-tracking-tight)',
-                }}
-              >
-                Trusted hands, near you.
-              </p>
-              <p className="mb-0" style={{ color: 'var(--hg-primary-fg)', opacity: 0.8 }}>
-                {brand.description}
-              </p>
-            </div>
-          </section>
-          <section className="hg-auth-panel flex-grow-1 d-flex justify-content-center">
-            <div className="w-100">
-              {/* The page chunks are lazy (eager JS budget); the skeleton
-                  reserves the card's height so the chunk landing does not
-                  reflow the panel (CLS, PR #9 — the panel is vertically
-                  centered, so the small residual delta splits both ways). */}
-              <Suspense fallback={<AuthPageSkeleton />}>
-                <Outlet />
-              </Suspense>
-            </div>
-          </section>
-        </div>
-      </main>
-      <footer className="border-top">
-        <div className="container-xxl py-3" style={{ color: 'var(--hg-fg-muted)' }}>
+            <p>
+              Trusted hands, near you. {brand.description}
+            </p>
+          </div>
+          <Link to="/" className="au-brand">
+            <BrandMark size={28} />
+            <span>{brand.name}</span>
+          </Link>
+          <div className="au-actions">
+            <Link to="/" className="au-back">
+              <Icon name="arrow-left" />
+              <span>Back to home</span>
+            </Link>
+            <ThemeToggle />
+          </div>
+        </header>
+
+        <main id="main" tabIndex={-1} className="au-form-wrap">
+          <div className="au-form-inner">
+            {stage > 0 && (
+              <Journey stage={stage} aria-label={`Sign-up progress: step ${stage} of 3`} />
+            )}
+            {/* The page chunks are lazy; the skeleton reserves the card's
+                height so the chunk landing does not reflow the column. */}
+            <Suspense fallback={<AuthPageSkeleton />}>
+              <Outlet />
+            </Suspense>
+          </div>
+        </main>
+        <footer className="au-foot">
           {brand.name}. {brand.tagline}
-        </div>
-      </footer>
+        </footer>
+      </div>
     </div>
   )
 }
 
+/** Account → Verify → Ready, as dots joined by a line that fills in. */
+function Journey({ stage, 'aria-label': label }) {
+  return (
+    <nav className="au-journey" aria-label={label}>
+      <div className="au-journey__track" style={{ '--au-stage': stage }} aria-hidden="true">
+        <div className="au-journey__line">
+          <b />
+        </div>
+        {JOURNEY.map((step, index) => {
+          const n = index + 1
+          const state = n < stage ? 'is-done' : n === stage ? 'is-current' : ''
+          return (
+            <div key={step.label} className={`au-journey__step ${state}`}>
+              <span className="au-dot">
+                <span className="au-dot__num">{n}</span>
+                <Check size={14} className="au-dot__check" />
+              </span>
+              <span>{step.label}</span>
+            </div>
+          )
+        })}
+      </div>
+      <p className="visually-hidden">
+        Step {stage} of 3: {JOURNEY[stage - 1].label}
+      </p>
+    </nav>
+  )
+}
 
 /**
- * Lazy-page placeholder (PR #9): the same card silhouette with shimmer
- * bars — reserves the height a form card occupies so the chunk landing
- * does not shift the layout (measured CLS 0.204 → under budget).
+ * Lazy-page placeholder: reserves the height a form occupies so the chunk
+ * landing does not shift the layout.
  */
 function AuthPageSkeleton() {
-  // ONE element (the eager budget is at its ceiling — the multi-bar JSX
-  // tipped it 0.01 KB over): the form-shaped bars are CSS gradients.
-  return (
-    <div className="hg-auth-skeleton" aria-hidden="true" data-testid="auth-skeleton" />
-  )
+  return <div className="hg-auth-skeleton" aria-hidden="true" data-testid="auth-skeleton" />
 }
