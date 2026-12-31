@@ -95,7 +95,9 @@ export default function RelatedServices({ categorySlug, currentSlug }) {
                 )}
               </div>
               <div className="sv-related__foot">
-                <strong>{formatPrice(item.pricing)}</strong>
+                <strong>
+                  {item.pricing ? formatPrice(item.pricing) : 'Quote on request'}
+                </strong>
                 {hasRating && (
                   <span className="sv-related__rating">
                     <Star size={13} fill="currentColor" aria-hidden="true" />

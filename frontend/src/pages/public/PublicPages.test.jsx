@@ -60,7 +60,10 @@ describe('public pages', () => {
       await screen.findByRole('heading', { level: 1, name: 'Event photography coverage' }),
     ).toBeInTheDocument()
     await waitFor(() =>
-      expect(screen.getByRole('link', { name: 'Book' })).toHaveAttribute('href', '/auth/login'),
+      expect(screen.getByRole('link', { name: 'Book' })).toHaveAttribute(
+        'href',
+        '/auth/login?returnTo=/services/event-photography-coverage',
+      ),
     )
   })
 
