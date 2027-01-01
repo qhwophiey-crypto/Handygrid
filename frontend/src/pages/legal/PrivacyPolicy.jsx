@@ -1,29 +1,38 @@
-import { Link } from 'react-router'
-import BrandMark from '../../components/BrandMark'
+import usePageMeta from '../../hooks/usePageMeta'
+import LegalLayout from '../../components/legal/LegalLayout'
 
-/**
- * Privacy Policy page (PR #X): the full privacy policy rendered as readable
- * prose with section anchors and a quick-jump list. Semantic HTML keeps the
- * hierarchy accessible.
- */
+const PRIVACY_SECTIONS = [
+  { id: 'who-we-are', title: '1. Who We Are' },
+  { id: 'what-data', title: '2. What Data We Collect' },
+  { id: 'how-why', title: '3. How and Why We Use Your Data' },
+  { id: 'who-share', title: '4. Who We Share Data With' },
+  { id: 'protection', title: '5. How We Protect Your Data' },
+  { id: 'rights', title: '6. Your Rights' },
+  { id: 'cookies', title: '7. Cookies and Browser Storage' },
+  { id: 'children', title: '8. Children' },
+  { id: 'changes', title: '9. Changes and Contact' },
+]
+
 export default function PrivacyPolicy() {
-  return (
-    <div className="mx-auto" style={{ maxWidth: '48rem' }}>
-      <BrandMark size={36} />
-      <h1
-        className="mt-3 mb-1"
-        style={{
-          fontFamily: 'var(--hg-font-display)',
-          fontSize: 'var(--hg-text-2xl)',
-          letterSpacing: 'var(--hg-tracking-tight)',
-        }}
-      >
-        Privacy Policy
-      </h1>
-      <p className="text-muted mb-0">
-        Handy Grid · Anaji, Takoradi, Western Region, Ghana · Data Protection Act, 2012 (Act 843)
-      </p>
+  usePageMeta({
+    title: 'Privacy Policy',
+    description:
+      "Learn how Handy Grid collects, uses, shares, and protects personal data under Ghana's Data Protection Act, 2012 (Act 843).",
+  })
 
+  return (
+    <LegalLayout
+      eyebrow="Legal"
+      title="Privacy Policy"
+      subtitle="Handy Grid, Anaji, Takoradi, Western Region, Ghana. Data Protection Act, 2012 (Act 843)."
+      sections={PRIVACY_SECTIONS}
+      otherDocument={{
+        title: 'Terms of Service',
+        description: 'Read the rules for using Handy Grid, bookings, payments, and provider conduct.',
+        to: '/terms',
+        cta: 'Read the Terms of Service',
+      }}
+    >
       <article className="prose" style={{ lineHeight: '1.7' }}>
         <section id="who-we-are">
           <h2>1. Who We Are</h2>
@@ -237,12 +246,6 @@ export default function PrivacyPolicy() {
           </p>
         </section>
       </article>
-
-      <footer className="mt-5 pt-3 border-top">
-        <Link to="/auth/login" className="btn btn-primary hg-submit">
-          Back to sign in
-        </Link>
-      </footer>
-    </div>
+    </LegalLayout>
   )
 }

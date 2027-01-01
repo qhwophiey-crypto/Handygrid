@@ -1,29 +1,46 @@
-import { Link } from 'react-router'
-import BrandMark from '../../components/BrandMark'
+import usePageMeta from '../../hooks/usePageMeta'
+import LegalLayout from '../../components/legal/LegalLayout'
 
-/**
- * Terms of Service page (PR #X): the full legal terms rendered as readable
- * prose with section anchors and a quick-jump list. Semantic HTML keeps the
- * hierarchy accessible; print stylesheet is a separate concern.
- */
+const TERMS_SECTIONS = [
+  { id: 'using-handy-grid', title: '1. Using Handy Grid' },
+  { id: 'your-account', title: '2. Your Account' },
+  { id: 'marketplace-role', title: '3. Our Role as a Marketplace' },
+  { id: 'provider-verification', title: '4. Provider Verification' },
+  { id: 'services-pricing', title: '5. Services and Pricing' },
+  { id: 'bookings', title: '6. Bookings, Job Progress, and Cancellations' },
+  { id: 'payments', title: '7. Payments, Commissions, and Payouts' },
+  { id: 'subscriptions', title: '8. Optional Subscriptions' },
+  { id: 'promotions', title: '9. Promotions' },
+  { id: 'reviews', title: '10. Reviews' },
+  { id: 'acceptable-use', title: '11. Messaging and Acceptable Use' },
+  { id: 'reports', title: '12. Reports, Suspension, and Closing Your Account' },
+  { id: 'intellectual-property', title: '13. Content and Intellectual Property' },
+  { id: 'privacy', title: '14. Privacy' },
+  { id: 'disclaimers', title: '15. Disclaimers, Liability Limits, and Indemnity' },
+  { id: 'general', title: '16. General Provisions' },
+  { id: 'governing-law', title: '17. Governing Law, Disputes, Updates, and Contact' },
+]
+
 export default function TermsOfService() {
-  return (
-    <div className="mx-auto" style={{ maxWidth: '48rem' }}>
-      <BrandMark size={36} />
-      <h1
-        className="mt-3 mb-1"
-        style={{
-          fontFamily: 'var(--hg-font-display)',
-          fontSize: 'var(--hg-text-2xl)',
-          letterSpacing: 'var(--hg-tracking-tight)',
-        }}
-      >
-        Terms of Service
-      </h1>
-      <p className="text-muted mb-0">
-        Handy Grid · Anaji, Takoradi, Western Region, Ghana · Governed by the laws of Ghana
-      </p>
+  usePageMeta({
+    title: 'Terms of Service',
+    description:
+      'Read the Terms of Service for using Handy Grid, including accounts, bookings, payments, provider conduct, and disputes.',
+  })
 
+  return (
+    <LegalLayout
+      eyebrow="Legal"
+      title="Terms of Service"
+      subtitle="Handy Grid, Anaji, Takoradi, Western Region, Ghana. Governed by the laws of Ghana."
+      sections={TERMS_SECTIONS}
+      otherDocument={{
+        title: 'Privacy Policy',
+        description: 'See how we collect, use, share, and protect personal data.',
+        to: '/privacy',
+        cta: 'Read the Privacy Policy',
+      }}
+    >
       <article className="prose" style={{ lineHeight: '1.7' }}>
         <section id="using-handy-grid">
           <h2>1. Using Handy Grid</h2>
@@ -452,12 +469,6 @@ export default function TermsOfService() {
           </p>
         </section>
       </article>
-
-      <footer className="mt-5 pt-3 border-top">
-        <Link to="/auth/login" className="btn btn-primary hg-submit">
-          Back to sign in
-        </Link>
-      </footer>
-    </div>
+    </LegalLayout>
   )
 }
