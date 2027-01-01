@@ -13,6 +13,7 @@
 // 8. how-it-works.scss   : v7 How It Works page
 // 9. about.scss          : v7 About page
 // 10. contact.scss       : v7 Contact page
+// 11. for-providers.scss : v7 For Providers page
 @import 'landing';
 @import 'browse';
 @import 'auth';
@@ -20,6 +21,7 @@
 @import 'how-it-works';
 @import 'about';
 @import 'contact';
+@import 'for-providers';
 
 // ─── Self-hosted variable fonts (ADR-003; PR #9: preloaded in index.html) ──
 // Manual declarations replacing the fontsource CSS import: same family
