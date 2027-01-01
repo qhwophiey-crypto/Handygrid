@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import usePageMeta from '../../hooks/usePageMeta'
 import { useReducedMotion } from '../../hooks/useMotion'
@@ -54,6 +54,13 @@ export default function ContactPage() {
   })
   const [errors, setErrors] = useState({})
   const [draftHref, setDraftHref] = useState('')
+  const [pendingFocus, setPendingFocus] = useState(null)
+
+  useEffect(() => {
+    if (!pendingFocus) return
+    document.getElementById(`contact-${pendingFocus}`)?.focus()
+    setPendingFocus(null)
+  }, [pendingFocus])
 
   const updateField = (field, value) => {
     setValues((current) => ({ ...current, [field]: value }))
@@ -72,10 +79,7 @@ export default function ContactPage() {
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors)
       setDraftHref('')
-      const firstInvalid = ['name', 'email', 'message'].find((field) => nextErrors[field])
-      if (firstInvalid) {
-        document.getElementById(`contact-${firstInvalid}`)?.focus()
-      }
+      setPendingFocus(['name', 'email', 'message'].find((field) => nextErrors[field]) || null)
       return
     }
     setErrors({})
@@ -274,15 +278,17 @@ export default function ContactPage() {
               </p>
             </form>
 
-            {draftHref && (
-              <div className="ct-draft" role="status">
-                <p className="ct-draft__title">Your email draft is ready.</p>
-                <p>If your email app did not open, use the link below.</p>
-                <a href={draftHref} className="ln-btn ln-btn--ghost ct-draft__link">
-                  Open your email app
-                </a>
-              </div>
-            )}
+            <div className="ct-draft-region" role="status" aria-live="polite">
+              {draftHref && (
+                <div className="ct-draft">
+                  <p className="ct-draft__title">Your email draft is ready.</p>
+                  <p>If your email app did not open, use the link below.</p>
+                  <a href={draftHref} className="ln-btn ln-btn--ghost ct-draft__link">
+                    Open your email app
+                  </a>
+                </div>
+              )}
+            </div>
           </Reveal>
 
           <aside className="ct-aside" aria-label="Support details">

@@ -181,7 +181,109 @@ describe('ContactPage', () => {
     await user.type(screen.getByLabelText('Message'), ' Thanks')
 
     expect(screen.queryByText('Your email draft is ready.')).not.toBeInTheDocument()
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  })
+
+  it('focuses the first invalid field after error state is applied', async () => {
+    const user = userEvent.setup()
+    let stateAtFocus = null
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function captureFocus() {
+      if (this.id === 'contact-name') {
+        stateAtFocus = {
+          id: this.id,
+          invalid: this.getAttribute('aria-invalid'),
+          describedBy: this.getAttribute('aria-describedby'),
+          errorMounted: Boolean(document.getElementById('contact-name-error')),
+        }
+      }
+    })
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Open email draft' }))
+
+    expect(stateAtFocus).toEqual({
+      id: 'contact-name',
+      invalid: 'true',
+      describedBy: 'contact-name-error',
+      errorMounted: true,
+    })
+  })
+
+  it('clears a field error as soon as that field is edited', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(screen.getByRole('button', { name: 'Open email draft' }))
+    expect(screen.getByText('Please enter your name.')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Your name'), 'Ama')
+
+    expect(screen.queryByText('Please enter your name.')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Your name')).not.toHaveAttribute('aria-invalid')
+    expect(screen.getByText('Please enter your email address.')).toBeInTheDocument()
+  })
+
+  it('encodes special characters from the form into the draft link', async () => {
+    const user = userEvent.setup()
+    const openSpy = vi.spyOn(supportMailto, 'openMailto').mockImplementation(() => {})
+    renderPage()
+
+    await user.type(screen.getByLabelText('Your name'), 'Kojo & Ama')
+    await user.type(screen.getByLabelText('Email address'), 'kojo+ama@example.com')
+    await user.selectOptions(
+      screen.getByLabelText('What is this about?'),
+      'Account and payments',
+    )
+    await user.type(screen.getByLabelText('Message'), 'Question? A+B=C & more.')
+    await user.click(screen.getByRole('button', { name: 'Open email draft' }))
+
+    const href = openSpy.mock.calls[0][0]
+    const url = new URL(href)
+    expect(url.searchParams.get('subject')).toBe('HandyGrid support: Account and payments')
+    expect(url.searchParams.get('body')).toBe(
+      'Name: Kojo & Ama\nEmail: kojo+ama@example.com\nTopic: Account and payments\n\nQuestion? A+B=C & more.',
+    )
+    expect(screen.getByRole('link', { name: 'Open your email app' })).toHaveAttribute(
+      'href',
+      href,
+    )
+  })
+
+  it('submits the form when Enter is pressed in a single-line field', async () => {
+    const user = userEvent.setup()
+    const openSpy = vi.spyOn(supportMailto, 'openMailto').mockImplementation(() => {})
+    renderPage()
+
+    await user.type(screen.getByLabelText('Your name'), 'Ama Mensah')
+    await user.type(screen.getByLabelText('Email address'), 'ama@example.com')
+    await user.type(
+      screen.getByLabelText('Message'),
+      'My kitchen tap is leaking and needs a visit this week.',
+    )
+    await user.click(screen.getByLabelText('Email address'))
+    await user.keyboard('{Enter}')
+
+    expect(openSpy).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Your email draft is ready.')).toBeInTheDocument()
+  })
+
+  it('does not hijack modified clicks on the Send a message anchor', () => {
+    const { scrollSpy, pushState } = stubAnchorEnvironment({ reduced: false })
+    renderPage()
+    const link = screen.getByRole('link', { name: 'Send a message' })
+
+    const event = new MouseEvent('click', {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      ctrlKey: true,
+    })
+    const notCancelled = link.dispatchEvent(event)
+
+    expect(notCancelled).toBe(true)
+    expect(pushState).not.toHaveBeenCalled()
+    expect(scrollSpy).not.toHaveBeenCalled()
+    expect(link).not.toHaveFocus()
   })
 
   it('moves focus and smooth-scrolls to the form when Send a message is used', async () => {

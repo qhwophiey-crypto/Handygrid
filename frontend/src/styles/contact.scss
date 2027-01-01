@@ -291,7 +291,7 @@
   min-height: 3rem;
   padding: 0.75rem 0.9rem;
   border-radius: 0.8rem;
-  border: 1px solid var(--hg-border);
+  border: 1px solid var(--hg-input-border);
   background: var(--hg-field-bg, var(--hg-surface-raised));
   color: var(--hg-fg);
   font: inherit;
@@ -478,6 +478,10 @@
 }
 
 .ct-page a.ct-support-card__mail {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  max-width: 100%;
   color: var(--hg-accent-text);
   font-weight: 600;
   text-decoration: underline;
