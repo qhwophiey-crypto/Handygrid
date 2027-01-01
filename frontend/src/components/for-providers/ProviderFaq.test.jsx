@@ -72,8 +72,11 @@ describe('ProviderFaq', () => {
     expect(screen.queryByRole('region', { name: ITEMS[0].question })).not.toBeInTheDocument()
   })
 
-  it('links each trigger and panel with matching ids', () => {
+  it('keeps every trigger and panel id linked after toggling', async () => {
+    const user = userEvent.setup()
     render(<ProviderFaq items={ITEMS} />)
+
+    await user.click(screen.getByRole('button', { name: ITEMS[1].question }))
 
     ITEMS.forEach((item) => {
       const trigger = screen.getByRole('button', { name: item.question })

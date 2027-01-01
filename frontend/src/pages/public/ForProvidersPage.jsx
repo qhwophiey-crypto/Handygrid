@@ -140,9 +140,10 @@ export default function ForProvidersPage() {
       'Receive verified customer bookings, build a trusted reputation, and get paid promptly via Mobile Money or bank transfer on HANDY GRID.',
   })
 
-  const { hash } = useLocation()
+  const { hash, key } = useLocation()
   const reduced = useReducedMotion()
   const heroRef = useRef(null)
+  const reducedRef = useRef(reduced)
   const heroProgress = useScrollProgress(heroRef, { disabled: reduced, fromTop: true })
   const heroP = Math.min(1, Math.max(0, heroProgress))
   const heroPhotoStyle = reduced
@@ -150,15 +151,25 @@ export default function ForProvidersPage() {
     : { transform: `translate3d(0, ${Math.round(heroP * 26)}px, 0) scale(${1 + heroP * 0.04})` }
 
   useEffect(() => {
+    reducedRef.current = reduced
+  }, [reduced])
+
+  useEffect(() => {
     if (!hash) return
-    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    let id
+    try {
+      id = decodeURIComponent(hash.slice(1))
+    } catch {
+      return
+    }
+    const target = document.getElementById(id)
     if (!target) return
     target.focus({ preventScroll: true })
     target.scrollIntoView({
-      behavior: reduced ? 'auto' : 'smooth',
+      behavior: reducedRef.current ? 'auto' : 'smooth',
       block: 'start',
     })
-  }, [hash, reduced])
+  }, [hash, key])
 
   return (
     <main id="main" className="fp-page">

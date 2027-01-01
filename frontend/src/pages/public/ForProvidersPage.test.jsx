@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ForProvidersPage from './ForProvidersPage'
 
@@ -125,7 +125,12 @@ describe('ForProvidersPage', () => {
     expect(heroScope.getByText('Keep your own schedule')).toBeInTheDocument()
     expect(heroScope.getByText('Escrow-secured payments')).toBeInTheDocument()
     expect(heroScope.getByText('Build verified reviews')).toBeInTheDocument()
-    expect(heroScope.getByAltText(HERO_ALT)).toBeInTheDocument()
+    const heroImg = heroScope.getByAltText(HERO_ALT)
+    expect(heroImg).toBeInTheDocument()
+    expect(heroImg).toHaveAttribute(
+      'src',
+      expect.stringContaining('provider_opportunity_ghana_1794927093790.jpg'),
+    )
     expect(heroScope.getByText('For local professionals across Sekondi-Takoradi')).toBeInTheDocument()
   })
 
@@ -257,26 +262,82 @@ describe('ForProvidersPage', () => {
     expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
   })
 
-  it('keeps the hero photo transform unset under reduced motion', () => {
+  it('focuses and scrolls when navigating to #approval through a Link, including repeat clicks', async () => {
+    const user = userEvent.setup()
+    const { scrollSpy } = stubEnvironment({ reduced: false })
+    render(
+      <MemoryRouter initialEntries={['/for-providers']}>
+        <Routes>
+          <Route
+            path="/for-providers"
+            element={
+              <>
+                <Link to="/for-providers#approval">Jump to approval</Link>
+                <ForProvidersPage />
+              </>
+            }
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+    const link = screen.getByRole('link', { name: 'Jump to approval' })
+    const approval = document.getElementById('approval')
+
+    await user.click(link)
+    expect(approval).toHaveFocus()
+    expect(scrollSpy).toHaveBeenLastCalledWith({ behavior: 'smooth', block: 'start' })
+
+    scrollSpy.mockClear()
+    await user.click(link)
+
+    await waitFor(() => expect(approval).toHaveFocus())
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' })
+  })
+
+  it('ignores a malformed percent-encoded hash without crashing', () => {
+    const { scrollSpy } = stubEnvironment({ reduced: false })
+
+    expect(() => renderPage('/for-providers#%')).not.toThrow()
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Grow Your Trade Across Takoradi, Sekondi & Tarkwa',
+      }),
+    ).toBeInTheDocument()
+    expect(scrollSpy).not.toHaveBeenCalled()
+  })
+
+  it('keeps the hero photo transform unset and registers no scroll listeners under reduced motion', () => {
     stubEnvironment({ reduced: true })
+    const addSpy = vi.spyOn(window, 'addEventListener')
+
     renderPage()
 
     expect(document.querySelector('.fp-hero__photo').style.transform).toBe('')
+    expect(
+      addSpy.mock.calls.filter(([type]) => type === 'scroll' || type === 'resize'),
+    ).toHaveLength(0)
+    const reveals = [...document.querySelectorAll('.ln-reveal')]
+    expect(reveals.length).toBeGreaterThan(0)
+    reveals.forEach((node) => expect(node).toHaveClass('ln-reveal--in'))
   })
 
-  it('cleans up scroll listeners on unmount', () => {
+  it('cleans up scroll and resize listeners on unmount', () => {
     stubEnvironment({ reduced: false })
     const addSpy = vi.spyOn(window, 'addEventListener')
     const removeSpy = vi.spyOn(window, 'removeEventListener')
 
     const { unmount } = renderPage()
 
-    const scrollAdds = addSpy.mock.calls.filter(([type]) => type === 'scroll').length
-    expect(scrollAdds).toBeGreaterThan(0)
+    const added = (type) => addSpy.mock.calls.filter(([eventType]) => eventType === type).length
+    const removed = (type) =>
+      removeSpy.mock.calls.filter(([eventType]) => eventType === type).length
+    expect(added('scroll')).toBeGreaterThan(0)
+    expect(added('resize')).toBeGreaterThan(0)
 
     unmount()
 
-    const scrollRemoves = removeSpy.mock.calls.filter(([type]) => type === 'scroll').length
-    expect(scrollRemoves).toBeGreaterThanOrEqual(scrollAdds)
+    expect(removed('scroll')).toBeGreaterThanOrEqual(added('scroll'))
+    expect(removed('resize')).toBeGreaterThanOrEqual(added('resize'))
   })
 })
