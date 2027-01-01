@@ -195,12 +195,14 @@ export default function AboutPage() {
             {TRUST_PILLARS.map((pillar, index) => {
               const Icon = pillar.Icon
               return (
-                <Reveal key={pillar.title} delay={index * 60} className="ab-pillar">
-                  <span className="ab-pillar__icon" aria-hidden="true">
-                    <Icon size={22} />
-                  </span>
-                  <h3>{pillar.title}</h3>
-                  <p>{pillar.description}</p>
+                <Reveal key={pillar.title} delay={index * 60} className="ab-pillar-wrap">
+                  <article className="ab-pillar">
+                    <span className="ab-pillar__icon" aria-hidden="true">
+                      <Icon size={22} />
+                    </span>
+                    <h3>{pillar.title}</h3>
+                    <p>{pillar.description}</p>
+                  </article>
                 </Reveal>
               )
             })}
@@ -219,43 +221,47 @@ export default function AboutPage() {
 
           <div className="ab-stories__grid">
             {TESTIMONIALS.map((item, index) => (
-              <Reveal key={item.id} as="article" delay={index * 80} className="ab-story">
-                <div className="ab-story__media">
-                  <ResilientImage
-                    src={item.image}
-                    alt={`Portrait of ${item.name}`}
-                    initials={initialsFor(item.name)}
-                    className="ab-story__img"
-                  />
-                </div>
-                <div className="ab-story__body">
-                  <div
-                    className="ab-story__rating"
-                    role="img"
-                    aria-label={`${item.rating} out of 5 stars`}
-                  >
-                    {Array.from({ length: item.rating }).map((_, starIndex) => (
-                      <Star
-                        key={starIndex}
-                        size={15}
-                        fill="currentColor"
-                        aria-hidden="true"
-                      />
-                    ))}
+              <Reveal key={item.id} delay={index * 80} className="ab-story-wrap">
+                <article className="ab-story">
+                  <div className="ab-story__media">
+                    <ResilientImage
+                      src={item.image}
+                      alt={`Portrait of ${item.name}`}
+                      initials={initialsFor(item.name)}
+                      loading="lazy"
+                      decoding="async"
+                      className="ab-story__img"
+                    />
                   </div>
-                  <blockquote className="ab-story__quote">
-                    <p>{item.quote}</p>
-                  </blockquote>
-                  <footer className="ab-story__foot">
-                    <div>
-                      <p className="ab-story__name">{item.name}</p>
-                      <p className="ab-story__meta">
-                        {item.role}, {item.locality}
-                      </p>
+                  <div className="ab-story__body">
+                    <div
+                      className="ab-story__rating"
+                      role="img"
+                      aria-label={`${item.rating} out of 5 stars`}
+                    >
+                      {Array.from({ length: item.rating }).map((_, starIndex) => (
+                        <Star
+                          key={starIndex}
+                          size={15}
+                          fill="currentColor"
+                          aria-hidden="true"
+                        />
+                      ))}
                     </div>
-                    <span className="ab-story__service">{item.serviceUsed}</span>
-                  </footer>
-                </div>
+                    <blockquote className="ab-story__quote">
+                      <p>{item.quote}</p>
+                    </blockquote>
+                    <footer className="ab-story__foot">
+                      <div>
+                        <p className="ab-story__name">{item.name}</p>
+                        <p className="ab-story__meta">
+                          {item.role}, {item.locality}
+                        </p>
+                      </div>
+                      <span className="ab-story__service">{item.serviceUsed}</span>
+                    </footer>
+                  </div>
+                </article>
               </Reveal>
             ))}
           </div>
@@ -310,6 +316,8 @@ export default function AboutPage() {
                   src={assetUrl('images/provider_carpenter_clean_1794928920701.jpg')}
                   alt="Ghanaian carpenter measuring timber at a sunlit workshop bench"
                   initials="HG"
+                  loading="lazy"
+                  decoding="async"
                   className="ab-provider__img"
                 />
               </div>

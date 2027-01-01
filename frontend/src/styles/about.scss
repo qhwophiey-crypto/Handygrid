@@ -225,7 +225,7 @@ img.ab-hero__img {
     margin-bottom: 0.6rem;
   }
 
-  p {
+  p:not(.ln-eyebrow) {
     margin: 0 0 1rem;
     max-width: 60ch;
     font-size: 1.02rem;
@@ -306,8 +306,19 @@ img.ab-hero__img {
   gap: 1rem;
 }
 
-.ab-pillar {
+.ab-pillar-wrap {
   grid-column: span 2;
+  display: flex;
+  min-width: 0;
+
+  &:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
+.ab-pillar {
+  width: 100%;
+  height: 100%;
   padding: clamp(1.2rem, 2.4vw, 1.65rem);
   border-radius: 1.35rem;
   border: 1px solid var(--hg-border);
@@ -317,10 +328,6 @@ img.ab-hero__img {
     transform var(--hg-motion-normal) var(--hg-ease-out),
     border-color var(--hg-motion-normal) var(--hg-ease-out),
     box-shadow var(--hg-motion-normal) var(--hg-ease-out);
-
-  &:nth-child(n + 4) {
-    grid-column: span 3;
-  }
 
   &:hover {
     transform: translateY(-3px);
@@ -367,14 +374,20 @@ img.ab-hero__img {
 
 .ab-stories__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   align-items: stretch;
   gap: 1.1rem;
+}
+
+.ab-story-wrap {
+  display: flex;
+  min-width: 0;
 }
 
 .ab-story {
   display: flex;
   flex-direction: column;
+  width: 100%;
   height: 100%;
   overflow: hidden;
   border-radius: 1.5rem;
@@ -493,6 +506,7 @@ img.ab-hero__img {
 }
 
 .ab-provider__panel {
+  --hg-ring: #6db6ff;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -616,6 +630,7 @@ img.ab-provider__img {
 }
 
 .ab-cta {
+  --hg-ring: #6db6ff;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -768,8 +783,8 @@ img.ab-provider__img {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .ab-pillar,
-  .ab-pillar:nth-child(n + 4) {
+  .ab-pillar-wrap,
+  .ab-pillar-wrap:nth-child(n + 4) {
     grid-column: auto;
   }
 
@@ -884,6 +899,12 @@ img.ab-provider__img {
   }
 
   .ab-story:hover .ab-story__img {
+    transform: none;
+  }
+
+  .ab-page .ln-btn:hover,
+  .ab-page .ln-btn:active,
+  .ab-page .ln-btn:hover .ln-btn__arrow {
     transform: none;
   }
 }

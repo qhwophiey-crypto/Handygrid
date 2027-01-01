@@ -1,8 +1,18 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { TESTIMONIALS } from '../../data/marketplaceData.js'
 import AboutPage from './AboutPage'
+
+const originalMatchMedia = window.matchMedia
+
+afterEach(() => {
+  window.matchMedia = originalMatchMedia
+  vi.restoreAllMocks()
+})
+
+const HERO_ALT = 'Smiling local plumber repairing a kitchen tap in Takoradi'
+const PROVIDER_ALT = 'Ghanaian carpenter measuring timber at a sunlit workshop bench'
 
 const PILLARS = [
   [
@@ -68,9 +78,9 @@ describe('AboutPage', () => {
     expect(heroScope.getByText('Local to Sekondi-Takoradi')).toBeInTheDocument()
     expect(heroScope.getByText('Verified local providers')).toBeInTheDocument()
     expect(heroScope.getByText('Escrow-protected payments')).toBeInTheDocument()
-    expect(
-      heroScope.getByAltText('Smiling local plumber repairing a kitchen tap in Takoradi'),
-    ).toBeInTheDocument()
+    const heroImg = heroScope.getByAltText(HERO_ALT)
+    expect(heroImg).toBeInTheDocument()
+    expect(heroImg).not.toHaveAttribute('loading')
     expect(
       heroScope.getByText('Built in Takoradi for local households and businesses'),
     ).toBeInTheDocument()
@@ -124,7 +134,9 @@ describe('AboutPage', () => {
     ).toBeInTheDocument()
     TESTIMONIALS.forEach((item) => {
       expect(screen.getByText(item.name)).toBeInTheDocument()
-      expect(screen.getByAltText(`Portrait of ${item.name}`)).toBeInTheDocument()
+      const portrait = screen.getByAltText(`Portrait of ${item.name}`)
+      expect(portrait).toBeInTheDocument()
+      expect(portrait).toHaveAttribute('loading', 'lazy')
       expect(screen.getByText(item.quote)).toBeInTheDocument()
       expect(screen.getByText(item.serviceUsed)).toBeInTheDocument()
     })
@@ -143,9 +155,9 @@ describe('AboutPage', () => {
     PROVIDER_BENEFITS.forEach((benefit) => {
       expect(screen.getByText(benefit)).toBeInTheDocument()
     })
-    expect(
-      screen.getByAltText('Ghanaian carpenter measuring timber at a sunlit workshop bench'),
-    ).toBeInTheDocument()
+    const providerImg = screen.getByAltText(PROVIDER_ALT)
+    expect(providerImg).toBeInTheDocument()
+    expect(providerImg).toHaveAttribute('loading', 'lazy')
     expect(screen.getByRole('link', { name: 'Join as a provider' })).toHaveAttribute(
       'href',
       '/auth/register/provider',
@@ -163,7 +175,8 @@ describe('AboutPage', () => {
       level: 2,
       name: 'Your next trusted professional is just a click away.',
     })
-    const cta = heading.closest('section') || document.body
+    const cta = heading.closest('section')
+    expect(cta).not.toBeNull()
     const ctaScope = within(cta)
     expect(
       ctaScope.getByText(
@@ -178,5 +191,54 @@ describe('AboutPage', () => {
       'href',
       '/contact',
     )
+  })
+
+  it('renders ResilientImage fallbacks with initials when local images fail', () => {
+    renderPage()
+
+    fireEvent.error(screen.getByAltText(HERO_ALT))
+    expect(screen.getByRole('img', { name: HERO_ALT })).toHaveTextContent('HG')
+
+    const name = TESTIMONIALS[0].name
+    fireEvent.error(screen.getByAltText(`Portrait of ${name}`))
+    expect(screen.getByRole('img', { name: `Portrait of ${name}` })).toHaveTextContent('NY')
+
+    fireEvent.error(screen.getByAltText(PROVIDER_ALT))
+    expect(screen.getByRole('img', { name: PROVIDER_ALT })).toHaveTextContent('HG')
+  })
+
+  it('does not render the old marketplace About sections', () => {
+    renderPage()
+
+    expect(screen.queryByText(/Why Choose HANDY GRID/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('Join as a Provider')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Become a Provider/i })).not.toBeInTheDocument()
+  })
+
+  it('keeps hero and provider photo transforms unset under reduced motion', () => {
+    window.matchMedia = vi.fn().mockImplementation(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }))
+
+    renderPage()
+
+    expect(document.querySelector('.ab-hero__photo').style.transform).toBe('')
+    expect(document.querySelector('.ab-provider__photo').style.transform).toBe('')
+  })
+
+  it('cleans up scroll listeners on unmount', () => {
+    const addSpy = vi.spyOn(window, 'addEventListener')
+    const removeSpy = vi.spyOn(window, 'removeEventListener')
+
+    const { unmount } = renderPage()
+    const scrollAdds = addSpy.mock.calls.filter(([type]) => type === 'scroll').length
+    expect(scrollAdds).toBeGreaterThan(0)
+
+    unmount()
+
+    const scrollRemoves = removeSpy.mock.calls.filter(([type]) => type === 'scroll').length
+    expect(scrollRemoves).toBeGreaterThanOrEqual(scrollAdds)
   })
 })

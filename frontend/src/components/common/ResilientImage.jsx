@@ -2,7 +2,7 @@
  * Owner: Member 2 (Design System)
  * Purpose: Resilient image component with graceful avatar fallback matching handy-grid.
  */
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 export function ResilientImage({
   src,
@@ -10,6 +10,8 @@ export function ResilientImage({
   initials = 'HG',
   subtitle,
   className = '',
+  loading,
+  decoding,
 }) {
   const [hasError, setHasError] = useState(false);
 
@@ -35,6 +37,8 @@ export function ResilientImage({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      loading={loading}
+      decoding={decoding}
       onError={() => setHasError(true)}
       className={className}
     />
