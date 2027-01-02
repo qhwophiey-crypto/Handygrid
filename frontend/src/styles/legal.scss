@@ -388,12 +388,11 @@
 // ---------------------------------------------------------------------------
 @media (max-width: 980px) {
   .lp-page {
-    --lp-anchor: 9.5rem;
+    --lp-anchor: 10rem;
   }
 
   .lp-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1.25rem;
+    display: block;
     padding-block: 1.25rem clamp(2.5rem, 8vw, 4rem);
   }
 
@@ -403,6 +402,7 @@
     z-index: 20;
     max-height: none;
     overflow: visible;
+    margin-bottom: 1.25rem;
     padding: 0.5rem 0.65rem;
     border-radius: 0.95rem;
     background: color-mix(in srgb, var(--hg-surface-raised) 90%, transparent);
@@ -434,7 +434,7 @@
     overflow-x: auto;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 0.1rem;
+    padding-block: 0.3rem;
 
     &::-webkit-scrollbar {
       display: none;
@@ -447,7 +447,7 @@
 
   .lp-toc__link {
     white-space: nowrap;
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding: 0.5rem 0.8rem;
     border-radius: 999px;
     border: 1px solid var(--hg-border);
@@ -563,6 +563,11 @@
     overflow: visible !important;
   }
 
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
   .lp-hero {
     padding: 0 0 1rem !important;
     border: 0 !important;
@@ -572,6 +577,10 @@
 
   .lp-page .ln-eyebrow {
     color: #333333 !important;
+  }
+
+  .lp-page .ln-eyebrow::before {
+    background: #333333 !important;
   }
 
   .lp-hero__inner,
@@ -619,6 +628,10 @@
     }
 
     strong {
+      color: #000000 !important;
+    }
+
+    li::marker {
       color: #000000 !important;
     }
 

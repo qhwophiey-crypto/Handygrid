@@ -8,9 +8,11 @@ const SECTIONS = [
   { id: 'second', title: '2. Second' },
 ]
 
-function renderLayout() {
+const originalScrollIntoView = Element.prototype.scrollIntoView
+
+function renderLayout(initialEntry = '/terms') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <LegalLayout
         eyebrow="Legal"
         title="Terms of Service"
@@ -39,6 +41,8 @@ function renderLayout() {
 }
 
 afterEach(() => {
+  if (originalScrollIntoView === undefined) delete Element.prototype.scrollIntoView
+  else Element.prototype.scrollIntoView = originalScrollIntoView
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -112,6 +116,10 @@ describe('LegalLayout', () => {
     const [firstLink, secondLink] = within(
       screen.getByRole('navigation', { name: 'On this page' }),
     ).getAllByRole('link')
+    const firstSection = document.getElementById('first')
+    const secondSection = document.getElementById('second')
+    firstSection.getBoundingClientRect = vi.fn(() => ({ top: -120 }))
+    secondSection.getBoundingClientRect = vi.fn(() => ({ top: 250 }))
 
     expect(instance.observe).toHaveBeenCalledTimes(2)
     expect(firstLink).toHaveAttribute('aria-current', 'location')
@@ -120,8 +128,8 @@ describe('LegalLayout', () => {
       instance.callback([
         {
           isIntersecting: true,
-          target: document.getElementById('second'),
-          boundingClientRect: { top: 120 },
+          target: secondSection,
+          boundingClientRect: { top: 250 },
         },
       ])
     })
@@ -129,7 +137,47 @@ describe('LegalLayout', () => {
     expect(secondLink).toHaveAttribute('aria-current', 'location')
     expect(firstLink).not.toHaveAttribute('aria-current')
 
+    firstSection.getBoundingClientRect = vi.fn(() => ({ top: -120 }))
+    secondSection.getBoundingClientRect = vi.fn(() => ({ top: 420 }))
+    act(() => {
+      instance.callback([
+        {
+          isIntersecting: false,
+          target: secondSection,
+          boundingClientRect: { top: 420 },
+        },
+      ])
+    })
+
+    expect(firstLink).toHaveAttribute('aria-current', 'location')
+    expect(secondLink).not.toHaveAttribute('aria-current')
+
     unmount()
     expect(instance.disconnect).toHaveBeenCalled()
+  })
+
+  it('focuses and scrolls to a hashed section on direct load', () => {
+    const scrollSpy = vi.fn()
+    Element.prototype.scrollIntoView = scrollSpy
+
+    renderLayout('/terms#second')
+
+    const second = document.getElementById('second')
+    expect(second).toHaveAttribute('tabindex', '-1')
+    expect(second).toHaveFocus()
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' })
+    expect(within(screen.getByRole('navigation', { name: 'On this page' })).getAllByRole('link')[1]).toHaveAttribute(
+      'aria-current',
+      'location',
+    )
+  })
+
+  it('ignores a malformed hash without throwing', () => {
+    const scrollSpy = vi.fn()
+    Element.prototype.scrollIntoView = scrollSpy
+
+    expect(() => renderLayout('/terms#%')).not.toThrow()
+    expect(screen.getByRole('heading', { level: 1, name: 'Terms of Service' })).toBeInTheDocument()
+    expect(scrollSpy).not.toHaveBeenCalled()
   })
 })

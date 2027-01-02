@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useScrollProgress } from '../../hooks/useMotion'
 
 /**
@@ -15,6 +15,7 @@ export default function LegalLayout({
   otherDocument,
   children,
 }) {
+  const { hash, key } = useLocation()
   const pageRef = useRef(null)
   const progress = useScrollProgress(pageRef, { fromTop: true })
   const [activeId, setActiveId] = useState(sections[0]?.id || '')
@@ -24,8 +25,8 @@ export default function LegalLayout({
     const targets = sections.map((section) => document.getElementById(section.id)).filter(Boolean)
     if (targets.length === 0) return undefined
 
+    const threshold = Math.min(window.innerHeight, 300)
     const updateActive = () => {
-      const threshold = window.innerHeight * 0.35
       let current = sections[0]?.id || ''
       for (const section of sections) {
         const target = document.getElementById(section.id)
@@ -40,12 +41,32 @@ export default function LegalLayout({
     }
 
     const observer = new IntersectionObserver(updateActive, {
-      rootMargin: '-15% 0px -65% 0px',
+      rootMargin: `0px 0px -${Math.max(0, window.innerHeight - threshold)}px 0px`,
       threshold: 0,
     })
     targets.forEach((target) => observer.observe(target))
     return () => observer.disconnect()
   }, [sections])
+
+  useEffect(() => {
+    if (!hash) return
+    let id
+    try {
+      id = decodeURIComponent(hash.slice(1))
+    } catch {
+      return
+    }
+    const target = document.getElementById(id)
+    if (!target) return
+    if (sections.some((section) => section.id === id)) {
+      setActiveId(id)
+    }
+    if (!target.hasAttribute('tabindex')) {
+      target.setAttribute('tabindex', '-1')
+    }
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ behavior: 'auto', block: 'start' })
+  }, [hash, key, sections])
 
   return (
     <main
