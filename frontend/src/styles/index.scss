@@ -14,6 +14,7 @@
 // 9. about.scss          : v7 About page
 // 10. contact.scss       : v7 Contact page
 // 11. for-providers.scss : v7 For Providers page
+// 12. legal.scss         : v7 Terms and Privacy reading layout
 @import 'landing';
 @import 'browse';
 @import 'auth';
@@ -22,6 +23,7 @@
 @import 'about';
 @import 'contact';
 @import 'for-providers';
+@import 'legal';
 
 // ─── Self-hosted variable fonts (ADR-003; PR #9: preloaded in index.html) ──
 // Manual declarations replacing the fontsource CSS import: same family
