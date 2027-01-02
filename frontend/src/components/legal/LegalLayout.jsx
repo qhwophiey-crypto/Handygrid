@@ -24,17 +24,25 @@ export default function LegalLayout({
     const targets = sections.map((section) => document.getElementById(section.id)).filter(Boolean)
     if (targets.length === 0) return undefined
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        if (visible[0]?.target?.id) {
-          setActiveId(visible[0].target.id)
+    const updateActive = () => {
+      const threshold = window.innerHeight * 0.35
+      let current = sections[0]?.id || ''
+      for (const section of sections) {
+        const target = document.getElementById(section.id)
+        if (!target) continue
+        if (target.getBoundingClientRect().top <= threshold) {
+          current = section.id
+        } else {
+          break
         }
-      },
-      { rootMargin: '-15% 0px -65% 0px', threshold: 0 },
-    )
+      }
+      setActiveId(current)
+    }
+
+    const observer = new IntersectionObserver(updateActive, {
+      rootMargin: '-15% 0px -65% 0px',
+      threshold: 0,
+    })
     targets.forEach((target) => observer.observe(target))
     return () => observer.disconnect()
   }, [sections])
@@ -50,7 +58,7 @@ export default function LegalLayout({
         <b />
       </div>
 
-      <header className="lp-hero" aria-labelledby="lp-title">
+      <section className="lp-hero" aria-labelledby="lp-title">
         <div className="ln-wrap lp-hero__inner">
           <p className="ln-eyebrow">{eyebrow}</p>
           <h1 id="lp-title" className="lp-hero__title">
@@ -59,7 +67,7 @@ export default function LegalLayout({
           <p className="lp-hero__subtitle">{subtitle}</p>
           <p className="lp-hero__meta">{sections.length} sections</p>
         </div>
-      </header>
+      </section>
 
       <div className="ln-wrap lp-layout">
         <nav className="lp-toc" aria-label="On this page">

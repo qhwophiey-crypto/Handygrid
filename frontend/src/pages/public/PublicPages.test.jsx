@@ -104,6 +104,9 @@ describe('public pages', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Terms of Service' }),
     ).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'Browse Services' }),
+    ).toHaveAttribute('href', '/services')
 
     await router.navigate('/privacy')
     expect(

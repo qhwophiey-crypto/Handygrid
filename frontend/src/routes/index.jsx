@@ -139,6 +139,8 @@ export const router = createBrowserRouter([
           { path: 'about', element: <AboutPage /> },
           { path: 'contact', element: <ContactPage /> },
           { path: 'for-providers', element: <ForProvidersPage /> },
+          { path: 'terms', element: <TermsOfService /> },
+          { path: 'privacy', element: <PrivacyPolicy /> },
           // Dedicated admin sign in. Declared ahead of the admin portal so
           // /admin/login never resolves through the portal registry. The
           // AppLayout already renders /admin paths without public chrome,
@@ -239,9 +241,6 @@ export const router = createBrowserRouter([
       { path: '/401', element: <ErrorScreen status={401} /> },
       { path: '/403', element: <ErrorScreen status={403} /> },
       { path: '/404', element: <ErrorScreen status={404} /> },
-      // Legal pages the register consent links to.
-      { path: '/terms', element: <TermsOfService /> },
-      { path: '/privacy', element: <PrivacyPolicy /> },
     ],
   },
 ], {
